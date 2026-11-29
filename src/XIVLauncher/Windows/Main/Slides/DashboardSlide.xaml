@@ -506,7 +506,7 @@
 
         <!-- 下半区：内置特色功能 + 官方服务瓷砖网格 -->
         <StackPanel Grid.Row="3">
-            <!-- 超域传送独立功能条 -->
+            <!--~1~ 超域传送独立功能条 @1@
             <Button Margin="0,0,0,10"
                     Command="{Binding DashboardPage.OpenDCTravelCommand}">
                 <Button.Style>
@@ -579,7 +579,7 @@
                                              VerticalAlignment="Center"
                                              Opacity="0.45" />
                 </Grid>
-            </Button>
+            </Button>-->
 
             <!-- 官方服务分区 -->
             <TextBlock Text="官方服务"
