@@ -99,19 +99,24 @@ public static class NativeAclFix
 
             PInvoke.ResumeThread(lpProcessInformation.hThread);
 
+            var stopwatch = Stopwatch.StartNew();
             try
             {
-                do
-                {
-                    process.WaitForInputIdle();
+                do {
+                    if (stopwatch.Elapsed.TotalSeconds > 30)
+                        throw new TimeoutException("等待游戏窗口出现超时");
+
+                    if (process.HasExited)
+                        throw new GameExitedException(process.ExitCode);
 
                     Thread.Sleep(100);
                 }
                 while (IntPtr.Zero == TryFindGameWindow(process));
             }
-            catch (InvalidOperationException)
+            catch (Exception ex)
             {
-                throw new GameExitedException();
+                Log.Error(ex, "[NativeAclFix] Caught error when waiting for game");
+                throw;
             }
 
             if (PInvoke.GetSecurityInfo
