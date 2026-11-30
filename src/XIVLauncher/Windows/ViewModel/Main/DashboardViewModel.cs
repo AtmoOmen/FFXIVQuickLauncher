@@ -7,36 +7,18 @@ using XIVLauncher.Login.Models;
 
 namespace XIVLauncher.Windows.ViewModel.Main;
 
-public sealed partial class DashboardViewModel : ObservableObject
+public sealed partial class DashboardViewModel
+(
+    Action<LoginAfterAction>   requestStartGameAction,
+    Action                     requestSwitchAccountAction,
+    Action                     requestOpenDCTravelAction,
+    Action                     requestOpenDeviceProfileAction,
+    Func<string, string, Task> requestOpenAuthenticatedSiteAction,
+    Action<LoginArea>          requestSetAreaAction
+)
+    : ObservableObject
 {
-    private readonly Action<LoginAfterAction>   requestStartGameAction;
-    private readonly Action                     requestSwitchAccountAction;
-    private readonly Action                     requestOpenDCTravelAction;
-    private readonly Action                     requestOpenDeviceProfileAction;
-    private readonly Func<string, string, Task> requestOpenAuthenticatedSiteAction;
-    private readonly Action<LoginArea>          requestSetAreaAction;
-
-    public DashboardViewModel
-    (
-        Action<LoginAfterAction>   requestStartGameAction,
-        Action                     requestSwitchAccountAction,
-        Action                     requestOpenDCTravelAction,
-        Action                     requestOpenDeviceProfileAction,
-        Func<string, string, Task> requestOpenAuthenticatedSiteAction,
-        Action<LoginArea>          requestSetAreaAction
-    )
-    {
-        this.requestStartGameAction             = requestStartGameAction;
-        this.requestSwitchAccountAction         = requestSwitchAccountAction;
-        this.requestOpenDCTravelAction          = requestOpenDCTravelAction;
-        this.requestOpenDeviceProfileAction     = requestOpenDeviceProfileAction;
-        this.requestOpenAuthenticatedSiteAction = requestOpenAuthenticatedSiteAction;
-        this.requestSetAreaAction               = requestSetAreaAction;
-
-        Areas = [];
-    }
-
-    public ObservableCollection<LoginArea> Areas { get; }
+    public ObservableCollection<LoginArea> Areas { get; } = [];
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SwitchAccountCommand))]
