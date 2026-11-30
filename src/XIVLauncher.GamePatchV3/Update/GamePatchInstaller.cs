@@ -98,9 +98,7 @@ public sealed class GamePatchInstaller : IDisposable
         Log.Information("[V3Patch] 完整性清单解析完成, 版本 {SourceVersion}, 文件数 {FileCount}", sourceVersion, sourceFiles.Count);
 
         var reachedTargetFiles = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
-        var precheckTicks      = 0L;
-        var extractTicks       = 0L;
-        var mergeTicks         = 0L;
+        var state              = new PackageApplyState();
 
         for (var packageIndex = 0; packageIndex < plan.Packages.Count; packageIndex++)
         {
@@ -160,49 +158,7 @@ public sealed class GamePatchInstaller : IDisposable
 
             Log.Information("[V3Patch] 更新包清单解析完成, 文件数 {FileCount}, 下载大小 {TotalDownload}", fileList.FileList.Count, totalDownload);
 
-            long downloaded              = 0;
-            long networkDownloaded       = 0;
-            long lastDownloadReportTicks = 0;
-            var  downloadStartTicks      = Stopwatch.GetTimestamp();
-            var  minDownloadReportTicks  = Stopwatch.Frequency * Math.Max(1, (int)progressUpdateInterval.TotalMilliseconds) / 1000;
-            var  reusedPackageFileCount  = new int[1];
-
-            void ReportDownloadProgress
-            (
-                string fileName,
-                long   byteDelta,
-                bool   force
-            )
-            {
-                var current = Interlocked.Add(ref downloaded, byteDelta);
-                if (byteDelta != 0)
-                    Interlocked.Add(ref networkDownloaded, byteDelta);
-
-                var ticks    = Stopwatch.GetTimestamp();
-                var previous = Interlocked.Read(ref lastDownloadReportTicks);
-                if (!force && ticks - previous < minDownloadReportTicks)
-                    return;
-
-                if (!force && Interlocked.CompareExchange(ref lastDownloadReportTicks, ticks, previous) != previous)
-                    return;
-
-                var elapsedTicks = ticks - downloadStartTicks;
-                var speed = elapsedTicks <= 0 ?
-                                0 :
-                                Math.Max(0, Interlocked.Read(ref networkDownloaded)) * Stopwatch.Frequency / elapsedTicks;
-                progress?.Report
-                (
-                    new()
-                    {
-                        PhaseText      = $"正在下载更新包{packagePhaseSuffix}",
-                        CurrentFile    = fileName,
-                        Progress       = Math.Clamp(current, 0, totalDownload),
-                        Total          = totalDownload,
-                        Speed          = speed,
-                        IsByteProgress = true
-                    }
-                );
-            }
+            state.BeginPackage(progressUpdateInterval);
 
             await Parallel.ForAsync
             (
@@ -226,8 +182,8 @@ public sealed class GamePatchInstaller : IDisposable
                         if (fileInfo.Length == entry.Size && await IsFileValidAsync(localFilePath, entry.Md5, token).ConfigureAwait(false))
                         {
                             Log.Information("[V3Patch] 更新包文件已存在且校验通过 {FileName}, 大小 {Size}", fileName, entry.Size);
-                            Interlocked.Add(ref downloaded, entry.Size);
-                            Interlocked.Increment(ref reusedPackageFileCount[0]);
+                            Interlocked.Add(ref state.Downloaded, entry.Size);
+                            Interlocked.Increment(ref state.ReusedPackageFileCount);
                             ReportDownloadProgress(fileName, 0, true);
                             return;
                         }
@@ -263,302 +219,90 @@ public sealed class GamePatchInstaller : IDisposable
                 }
             ).ConfigureAwait(false);
 
-            List<KeyValuePair<string, string>>? deltaMap        = null;
-            var                                 deltaEntries    = new Dictionary<string, (int PackageFileIndex, string EntryName)>(StringComparer.OrdinalIgnoreCase);
-            var                                 packageArchives = new List<ZipArchive>(packageFiles.Length);
+            List<KeyValuePair<string, string>>? deltaMap     = null;
+            var                                 deltaEntries = new Dictionary<string, (int PackageFileIndex, string EntryName)>(StringComparer.OrdinalIgnoreCase);
+            var                                 deltaSources = new (int PackageFileIndex, string EntryName)[fileList.FileList.Count];
 
-            try
+            for (var packageFileIndex = 0; packageFileIndex < packageFiles.Length; packageFileIndex++)
             {
-                for (var packageFileIndex = 0; packageFileIndex < packageFiles.Length; packageFileIndex++)
-                {
-                    var archive = await ZipFile.OpenReadAsync(packageFiles[packageFileIndex], cancellationToken);
-                    packageArchives.Add(archive);
-
-                    if (deltaMap == null)
-                    {
-                        var mapEntry = archive.GetEntry("patch_delta_direct.dat");
-
-                        if (mapEntry != null)
-                        {
-                            await using var stream   = await mapEntry.OpenAsync(cancellationToken);
-                            var             document = await XDocument.LoadAsync(stream, LoadOptions.None, cancellationToken).ConfigureAwait(false);
-
-                            deltaMap = document.Descendants("DeltaPathSubItem")
-                                               .Select
-                                               (element => new KeyValuePair<string, string>
-                                                    (element.Attribute("Key")?.Value ?? string.Empty, element.Attribute("Value")?.Value ?? string.Empty)
-                                               )
-                                               .Where(item => !string.IsNullOrWhiteSpace(item.Key) && !string.IsNullOrWhiteSpace(item.Value))
-                                               .ToList();
-                        }
-                    }
-
-                    foreach (var entry in archive.Entries)
-                    {
-                        if (!entry.FullName.EndsWith(".delta", StringComparison.OrdinalIgnoreCase))
-                            continue;
-
-                        deltaEntries.TryAdd(entry.FullName.Replace('\\', '/'), (packageFileIndex, entry.FullName));
-                    }
-                }
+                await using var archive = await ZipFile.OpenReadAsync(packageFiles[packageFileIndex], cancellationToken).ConfigureAwait(false);
 
                 if (deltaMap == null)
-                    throw new InvalidDataException("更新包缺少 patch_delta_direct.dat");
-
-                var applyTotal           = deltaMap.Count;
-                var applied              = 0L;
-                var verifyExistingFiles  = Volatile.Read(ref reusedPackageFileCount[0]) > 0;
-                var extractGate          = new SemaphoreSlim(1, 1);
-                var lastApplyReportTicks = 0L;
-                var minApplyReportTicks  = Stopwatch.Frequency * Math.Max(1, (int)progressUpdateInterval.TotalMilliseconds) / 1000;
-
-                Log.Information("[V3Patch] 更新包差分索引解析完成, 差分数 {DeltaCount}, 压缩包数 {ArchiveCount}", applyTotal, packageArchives.Count);
-                Log.Information("[V3Patch] 目标文件预检 {PrecheckTargetFiles}, 包 {PackageName}", verifyExistingFiles, packageName);
-
-                void ReportApplyProgress
-                (
-                    string phaseText,
-                    string currentFile,
-                    double fileFraction,
-                    bool   force = false
-                )
                 {
-                    var ticks    = Stopwatch.GetTimestamp();
-                    var previous = Interlocked.Read(ref lastApplyReportTicks);
+                    var mapEntry = archive.GetEntry("patch_delta_direct.dat");
 
-                    if (!force && ticks - previous < minApplyReportTicks)
-                        return;
+                    if (mapEntry != null)
+                    {
+                        await using var stream   = await mapEntry.OpenAsync(cancellationToken).ConfigureAwait(false);
+                        var             document = await XDocument.LoadAsync(stream, LoadOptions.None, cancellationToken).ConfigureAwait(false);
 
-                    if (!force && Interlocked.CompareExchange(ref lastApplyReportTicks, ticks, previous) != previous)
-                        return;
-
-                    var currentApplied = Interlocked.Read(ref applied);
-                    progress?.Report
-                    (
-                        new()
-                        {
-                            PhaseText      = phaseText,
-                            CurrentFile    = currentFile,
-                            Progress       = currentApplied + fileFraction,
-                            Total          = applyTotal,
-                            StatusText     = $"{currentApplied}/{applyTotal}",
-                            IsByteProgress = false
-                        }
-                    );
+                        deltaMap =
+                        [
+                            .. document.Descendants("DeltaPathSubItem")
+                                       .Select
+                                       (element => new KeyValuePair<string, string>
+                                            (element.Attribute("Key")?.Value ?? string.Empty, element.Attribute("Value")?.Value ?? string.Empty)
+                                       )
+                                       .Where(item => !string.IsNullOrWhiteSpace(item.Key) && !string.IsNullOrWhiteSpace(item.Value))
+                        ];
+                    }
                 }
 
-                await Parallel.ForAsync
-                (
-                    0,
-                    applyTotal,
-                    new ParallelOptions
-                    {
-                        MaxDegreeOfParallelism = Math.Min(Math.Max(Environment.ProcessorCount, 1), MAX_CONCURRENT_MERGES),
-                        CancellationToken      = cancellationToken
-                    },
-                    async (deltaIndex, token) =>
-                    {
-                        var targetRelativePath = deltaMap[deltaIndex].Key;
-                        var deltaEntryPath     = deltaMap[deltaIndex].Value;
-                        if (!GamePathNormalizer.TryNormalizeGameRelativePath(targetRelativePath, out var gameRelativePath))
-                            throw new InvalidDataException($"更新包目标路径无效: {targetRelativePath}");
+                foreach (var entry in archive.Entries)
+                {
+                    if (!entry.FullName.EndsWith(".delta", StringComparison.OrdinalIgnoreCase))
+                        continue;
 
-                        if (!deltaEntries.TryGetValue(deltaEntryPath.Replace('\\', '/'), out var entryInfo))
-                            throw new FileNotFoundException($"更新包缺少差分文件: {deltaEntryPath}");
-
-                        var deltaEntry = packageArchives[entryInfo.PackageFileIndex].GetEntry(entryInfo.EntryName);
-
-                        if (deltaEntry == null)
-                            throw new FileNotFoundException($"更新包缺少差分文件: {deltaEntryPath}");
-
-                        var targetPath = GamePathNormalizer.CombineWithRootPath(gamePath.FullName, gameRelativePath);
-                        if (!File.Exists(targetPath))
-                            throw new FileNotFoundException($"缺少待更新文件: {targetRelativePath}");
-
-                        if (reachedTargetFiles.ContainsKey(gameRelativePath))
-                        {
-                            var skipped = Interlocked.Increment(ref applied);
-                            Log.Information("[V3Patch] 文件已回退至目标版本, 跳过后续差分 {Path}, 进度 {Applied}/{Total}", targetRelativePath, skipped, applyTotal);
-                            ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
-                            return;
-                        }
-
-                        var expectedTargetMd5  = string.Empty;
-                        var expectedTargetSize = -1L;
-                        var targetDownloadPath = GamePathNormalizer.ToCanonicalSdoPathFromGameRelativePath(gameRelativePath);
-                        var hasTargetFile      = sourceFiles.TryGetValue(gameRelativePath, out var targetFile);
-
-                        if (hasTargetFile)
-                        {
-                            expectedTargetMd5  = targetFile.Md5;
-                            expectedTargetSize = targetFile.Size;
-                            targetDownloadPath = targetFile.DownloadPath;
-                        }
-                        else if (string.Equals
-                                     (gameRelativePath, "game/ffxivgame.ver", StringComparison.OrdinalIgnoreCase) &&
-                                 !string.IsNullOrWhiteSpace(plan.TargetGameVersion))
-                        {
-                            var targetVersionBytes = Encoding.ASCII.GetBytes(plan.TargetGameVersion);
-                            expectedTargetMd5  = Convert.ToHexString(MD5.HashData(targetVersionBytes));
-                            expectedTargetSize = targetVersionBytes.Length;
-                        }
-
-                        if (isFinalHop && (expectedTargetSize < 0 || string.IsNullOrWhiteSpace(expectedTargetMd5)))
-                            throw new InvalidDataException($"目标完整性清单缺少更新文件: {targetRelativePath}");
-
-                        if (verifyExistingFiles && !string.IsNullOrWhiteSpace(expectedTargetMd5))
-                        {
-                            var precheckStartTicks = Stopwatch.GetTimestamp();
-                            var targetInfo         = new FileInfo(targetPath);
-                            var isTargetVersion    = (expectedTargetSize < 0 || targetInfo.Length == expectedTargetSize) &&
-                                                     await IsFileValidAsync(targetPath, expectedTargetMd5, token).ConfigureAwait(false);
-                            Interlocked.Add(ref precheckTicks, Stopwatch.GetTimestamp() - precheckStartTicks);
-
-                            if (isTargetVersion)
-                            {
-                                var skipped = Interlocked.Increment(ref applied);
-                                reachedTargetFiles.TryAdd(gameRelativePath, 0);
-                                Log.Information("[V3Patch] 更新文件已是目标版本, 跳过 {Path}, 进度 {Applied}/{Total}", targetRelativePath, skipped, applyTotal);
-                                ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
-                                return;
-                            }
-                        }
-
-                        ReportApplyProgress($"正在准备更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
-
-                        if (deltaEntry.Length > int.MaxValue)
-                            throw new InvalidDataException($"V3 差分文件过大: {deltaEntryPath}");
-
-                        var deltaEntryLength = (int)deltaEntry.Length;
-                        ReportApplyProgress($"正在解压更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
-
-                        byte[] deltaData;
-
-                        await extractGate.WaitAsync(token).ConfigureAwait(false);
-
-                        try
-                        {
-                            var extractStartTicks = Stopwatch.GetTimestamp();
-                            deltaData = GC.AllocateUninitializedArray<byte>(deltaEntryLength);
-                            var readTotal = 0;
-
-                            await using var deltaSource = await deltaEntry.OpenAsync(token).ConfigureAwait(false);
-
-                            while (readTotal < deltaEntryLength)
-                            {
-                                var read = await deltaSource.ReadAsync(deltaData.AsMemory(readTotal, deltaEntryLength - readTotal), token).ConfigureAwait(false);
-                                if (read == 0)
-                                    throw new EndOfStreamException("V3 差分数据提前结束");
-
-                                readTotal += read;
-
-                                var fileFraction = expectedTargetSize > 0 ?
-                                                       Math.Clamp((double)readTotal / expectedTargetSize, 0, 1) :
-                                                       0;
-                                ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, fileFraction);
-                            }
-
-                            Interlocked.Add(ref extractTicks, Stopwatch.GetTimestamp() - extractStartTicks);
-                        }
-                        finally
-                        {
-                            extractGate.Release();
-                        }
-
-                        var deltaProgress = new InlineProgress<(long Progress, long Total)>
-                        (value =>
-                            {
-                                var fileFraction = expectedTargetSize > 0 ?
-                                                       Math.Clamp((double)value.Progress / expectedTargetSize, 0, 1) :
-                                                       0;
-                                ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, fileFraction);
-                            }
-                        );
-
-                        try
-                        {
-                            var verifyMd5       = isFinalHop ? expectedTargetMd5 : string.Empty;
-                            var verifySize      = isFinalHop ? expectedTargetSize : -1L;
-                            var mergeStartTicks = Stopwatch.GetTimestamp();
-
-                            await vcdiffClient.ApplyVcdiff
-                                              (
-                                                  targetPath,
-                                                  deltaData,
-                                                  targetPath,
-                                                  verifyMd5,
-                                                  verifySize,
-                                                  deltaProgress,
-                                                  token
-                                              )
-                                              .ConfigureAwait(false);
-
-                            Interlocked.Add(ref mergeTicks, Stopwatch.GetTimestamp() - mergeStartTicks);
-                        }
-                        catch (Exception ex) when
-                            (!token.IsCancellationRequested &&
-                             ex is IOException or InvalidDataException or TimeoutException or InvalidOperationException or Win32Exception)
-                        {
-                            Log.Warning(ex, "[V3Patch] 差分合并失败, 回退下载目标版本完整文件 {Path}", targetRelativePath);
-
-                            if (string.IsNullOrWhiteSpace(sourceBaseUrl) || !hasTargetFile)
-                            {
-                                Log.Error("[V3Patch] 目标清单缺少文件或缺少下载地址, 无法回退 {Path}", targetRelativePath);
-                                throw;
-                            }
-
-                            ReportApplyProgress($"正在修复更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
-
-                            using var fallbackDownloader = new GameFileDownloader();
-                            fallbackDownloader.ProgressReportInterval = Math.Max(1, (int)progressUpdateInterval.TotalMilliseconds);
-                            fallbackDownloader.Construct
-                            (
-                                [
-                                    new IntegrityPathEntry
-                                    (
-                                        0,
-                                        targetDownloadPath,
-                                        GamePathNormalizer.ToCanonicalSdoPathFromGameRelativePath(gameRelativePath),
-                                        gameRelativePath,
-                                        gameRelativePath["game/".Length..],
-                                        expectedTargetMd5,
-                                        (ulong)expectedTargetSize
-                                    )
-                                ],
-                                sourceBaseUrl,
-                                sourceVersion
-                            );
-
-                            await fallbackDownloader.VerifyFiles(gamePath.FullName, false, 1, token).ConfigureAwait(false);
-
-                            if (fallbackDownloader.GetBrokenFiles().Count > 0)
-                            {
-                                fallbackDownloader.QueueInstall(0, targetDownloadPath);
-                                await fallbackDownloader.Install(gamePath.FullName, 1, token).ConfigureAwait(false);
-                            }
-
-                            var repairedInfo = new FileInfo(targetPath);
-                            if (repairedInfo.Length != expectedTargetSize ||
-                                !await IsFileValidAsync(targetPath, expectedTargetMd5, token).ConfigureAwait(false))
-                                throw new InvalidDataException($"完整目标文件回退校验失败: {targetRelativePath}", ex);
-
-                            reachedTargetFiles.TryAdd(gameRelativePath, 0);
-                            Log.Information("[V3Patch] 完整目标文件回退完成 {Path}", targetRelativePath);
-                        }
-
-                        var completed = Interlocked.Increment(ref applied);
-                        Log.Information("[V3Patch] 更新文件安装完成 {Path}, 进度 {Applied}/{Total}", targetRelativePath, completed, applyTotal);
-                        ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
-                    }
-                );
-
-                extractGate.Dispose();
+                    deltaEntries.TryAdd(entry.FullName.Replace('\\', '/'), (packageFileIndex, entry.FullName));
+                }
             }
-            finally
+
+            if (deltaMap == null)
+                throw new InvalidDataException("更新包缺少 patch_delta_direct.dat");
+
+            for (var deltaIndex = 0; deltaIndex < deltaMap.Count; deltaIndex++)
             {
-                foreach (var archive in packageArchives)
-                    archive.Dispose();
+                var deltaEntryPath = deltaMap[deltaIndex].Value.Replace('\\', '/');
+
+                if (!deltaEntries.TryGetValue(deltaEntryPath, out var source))
+                    throw new FileNotFoundException($"更新包缺少差分文件: {deltaEntryPath}");
+
+                deltaSources[deltaIndex] = source;
             }
+
+            var applyTotal          = deltaMap.Count;
+            var verifyExistingFiles = state.ReusedPackageFileCount > 0;
+
+            Log.Information("[V3Patch] 更新包差分索引解析完成, 差分数 {DeltaCount}, 压缩包数 {ArchiveCount}", applyTotal,          packageFiles.Length);
+            Log.Information("[V3Patch] 目标文件预检 {PrecheckTargetFiles}, 包 {PackageName}",      verifyExistingFiles, packageName);
+
+            var regularIndices = new List<int>(applyTotal);
+            var versionIndices = new List<int>(applyTotal);
+
+            for (var deltaIndex = 0; deltaIndex < applyTotal; deltaIndex++)
+            {
+                var isVersion = deltaMap[deltaIndex].Key.EndsWith(".ver", StringComparison.OrdinalIgnoreCase);
+
+                if (isVersion)
+                    versionIndices.Add(deltaIndex);
+                else
+                    regularIndices.Add(deltaIndex);
+            }
+
+            await Parallel.ForAsync
+            (
+                0,
+                regularIndices.Count,
+                new ParallelOptions
+                {
+                    MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, MAX_CONCURRENT_MERGES),
+                    CancellationToken      = cancellationToken
+                },
+                async (index, token) => await ApplyOneAsync(regularIndices[index], token).ConfigureAwait(false)
+            ).ConfigureAwait(false);
+
+            foreach (var deltaIndex in versionIndices)
+                await ApplyOneAsync(deltaIndex, cancellationToken).ConfigureAwait(false);
 
             if (!keepPatches)
             {
@@ -567,15 +311,320 @@ public sealed class GamePatchInstaller : IDisposable
             }
 
             Log.Information("[V3Patch] 更新包处理完成 {PackageName}", packageName);
+
+            continue;
+
+            void ReportApplyProgress
+            (
+                string phaseText,
+                string currentFile,
+                double fileFraction,
+                bool   force = false
+            )
+            {
+                var ticks    = Stopwatch.GetTimestamp();
+                var previous = Interlocked.Read(ref state.LastApplyReportTicks);
+
+                if (!force &&
+                    (ticks - previous < state.ReportIntervalTicks || Interlocked.CompareExchange(ref state.LastApplyReportTicks, ticks, previous) != previous))
+                    return;
+
+                var currentApplied = Interlocked.Read(ref state.Applied);
+                progress?.Report
+                (
+                    new()
+                    {
+                        PhaseText      = phaseText,
+                        CurrentFile    = currentFile,
+                        Progress       = currentApplied + fileFraction,
+                        Total          = applyTotal,
+                        StatusText     = $"{currentApplied}/{applyTotal}",
+                        IsByteProgress = false
+                    }
+                );
+            }
+
+            async Task ApplyOneAsync
+            (
+                int               deltaIndex,
+                CancellationToken token
+            )
+            {
+                var targetRelativePath = deltaMap[deltaIndex].Key;
+
+                if (!GamePathNormalizer.TryNormalizeGameRelativePath(targetRelativePath, out var gameRelativePath))
+                    throw new InvalidDataException($"更新包目标路径无效: {targetRelativePath}");
+
+                var (packageFileIndex, entryName) = deltaSources[deltaIndex];
+                var archivePath = packageFiles[packageFileIndex];
+                var targetPath  = GamePathNormalizer.CombineWithRootPath(gamePath.FullName, gameRelativePath);
+                var fileExists  = File.Exists(targetPath);
+
+                if (!fileExists && !gameRelativePath.EndsWith(".ver", StringComparison.OrdinalIgnoreCase))
+                {
+                    var isNewFile = !sourceFiles.ContainsKey(gameRelativePath);
+
+                    if (!isNewFile)
+                        throw new FileNotFoundException($"缺少待更新文件: {targetRelativePath}");
+                }
+
+                if (reachedTargetFiles.ContainsKey(gameRelativePath))
+                {
+                    var skipped = Interlocked.Increment(ref state.Applied);
+                    Log.Information("[V3Patch] 文件已回退至目标版本, 跳过后续差分 {Path}, 进度 {Applied}/{Total}", targetRelativePath, skipped, applyTotal);
+                    ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
+                    return;
+                }
+
+                var expectedTargetMd5  = string.Empty;
+                var expectedTargetSize = -1L;
+                var targetDownloadPath = GamePathNormalizer.ToCanonicalSdoPathFromGameRelativePath(gameRelativePath);
+                var hasTargetFile      = sourceFiles.TryGetValue(gameRelativePath, out var targetFile);
+
+                if (hasTargetFile)
+                {
+                    expectedTargetMd5  = targetFile.Md5;
+                    expectedTargetSize = targetFile.Size;
+                    targetDownloadPath = targetFile.DownloadPath;
+                }
+                else if (string.Equals
+                             (gameRelativePath, "game/ffxivgame.ver", StringComparison.OrdinalIgnoreCase) &&
+                         !string.IsNullOrWhiteSpace(plan.TargetGameVersion))
+                {
+                    var targetVersionBytes = Encoding.ASCII.GetBytes(plan.TargetGameVersion);
+                    expectedTargetMd5  = Convert.ToHexString(MD5.HashData(targetVersionBytes));
+                    expectedTargetSize = targetVersionBytes.Length;
+                }
+
+                if (isFinalHop && (expectedTargetSize < 0 || string.IsNullOrWhiteSpace(expectedTargetMd5)))
+                    throw new InvalidDataException($"目标完整性清单缺少更新文件: {targetRelativePath}");
+
+                var isVersionFile    = gameRelativePath.EndsWith(".ver", StringComparison.OrdinalIgnoreCase);
+                var isSmallFile      = expectedTargetSize is >= 0 and < SMALL_FILE_MD5_THRESHOLD;
+                var isSmallOrVersion = isSmallFile || isVersionFile;
+                var isLargeFile      = expectedTargetSize >= LARGE_FILE_THRESHOLD;
+                var allowInPlace     = !isSmallOrVersion && fileExists;
+                var computeMd5       = isFinalHop        && isSmallOrVersion;
+
+                if (verifyExistingFiles && fileExists && isSmallOrVersion && !string.IsNullOrWhiteSpace(expectedTargetMd5))
+                {
+                    var precheckStartTicks = Stopwatch.GetTimestamp();
+                    var targetInfo         = new FileInfo(targetPath);
+                    var isTargetVersion = (expectedTargetSize < 0 || targetInfo.Length == expectedTargetSize) &&
+                                          await IsFileValidAsync(targetPath, expectedTargetMd5, token).ConfigureAwait(false);
+                    Interlocked.Add(ref state.PrecheckTicks, Stopwatch.GetTimestamp() - precheckStartTicks);
+
+                    if (isTargetVersion)
+                    {
+                        var skipped = Interlocked.Increment(ref state.Applied);
+                        reachedTargetFiles.TryAdd(gameRelativePath, 0);
+                        Log.Information("[V3Patch] 更新文件已是目标版本, 跳过 {Path}, 进度 {Applied}/{Total}", targetRelativePath, skipped, applyTotal);
+                        ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
+                        return;
+                    }
+                }
+
+                ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
+
+                var fileProgress = new InlineProgress<double>
+                    (fraction => ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, fraction));
+
+                var gateHeld = false;
+
+                if (isLargeFile)
+                {
+                    await state.LargeFileGate.WaitAsync(token).ConfigureAwait(false);
+                    gateHeld = true;
+                }
+
+                try
+                {
+                    var               mergeStartTicks = Stopwatch.GetTimestamp();
+                    VcdiffApplyResult applyResult;
+
+                    try
+                    {
+                        applyResult = await vcdiffClient.ApplyVcdiffAsync
+                                                        (
+                                                            fileExists ?
+                                                                targetPath :
+                                                                string.Empty,
+                                                            targetPath,
+                                                            archivePath,
+                                                            entryName,
+                                                            expectedTargetSize,
+                                                            allowInPlace,
+                                                            computeMd5,
+                                                            fileProgress,
+                                                            token
+                                                        )
+                                                        .ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when
+                        (!token.IsCancellationRequested &&
+                         ex is IOException or InvalidDataException or TimeoutException or InvalidOperationException or Win32Exception or UnauthorizedAccessException)
+                    {
+                        Interlocked.Add(ref state.MergeTicks, Stopwatch.GetTimestamp() - mergeStartTicks);
+
+                        if (!string.IsNullOrWhiteSpace(expectedTargetMd5) &&
+                            File.Exists(targetPath)                       &&
+                            await IsFileValidAsync(targetPath, expectedTargetMd5, token).ConfigureAwait(false))
+                        {
+                            var skipped = Interlocked.Increment(ref state.Applied);
+                            reachedTargetFiles.TryAdd(gameRelativePath, 0);
+                            Log.Information("[V3Patch] 更新文件已是目标版本, 跳过 {Path}, 进度 {Applied}/{Total}", targetRelativePath, skipped, applyTotal);
+                            ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
+                            return;
+                        }
+
+                        Log.Warning(ex, "[V3Patch] 差分合并失败, 回退下载目标版本完整文件 {Path}", targetRelativePath);
+
+                        if (string.IsNullOrWhiteSpace(sourceBaseUrl) || !hasTargetFile)
+                        {
+                            Log.Error("[V3Patch] 目标清单缺少文件或缺少下载地址, 无法回退 {Path}", targetRelativePath);
+                            throw;
+                        }
+
+                        ReportApplyProgress($"正在修复更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
+
+                        using var fallbackDownloader = new GameFileDownloader();
+                        fallbackDownloader.ProgressReportInterval = Math.Max(1, (int)progressUpdateInterval.TotalMilliseconds);
+                        fallbackDownloader.Construct
+                        (
+                            [
+                                new IntegrityPathEntry
+                                (
+                                    0,
+                                    targetDownloadPath,
+                                    GamePathNormalizer.ToCanonicalSdoPathFromGameRelativePath(gameRelativePath),
+                                    gameRelativePath,
+                                    gameRelativePath["game/".Length..],
+                                    expectedTargetMd5,
+                                    (ulong)expectedTargetSize
+                                )
+                            ],
+                            sourceBaseUrl,
+                            sourceVersion
+                        );
+
+                        await fallbackDownloader.VerifyFiles(gamePath.FullName, false, 1, token).ConfigureAwait(false);
+
+                        if (fallbackDownloader.GetBrokenFiles().Count > 0)
+                        {
+                            fallbackDownloader.QueueInstall(0, targetDownloadPath);
+                            await fallbackDownloader.Install(gamePath.FullName, 1, token).ConfigureAwait(false);
+                        }
+
+                        var repairedInfo = new FileInfo(targetPath);
+                        if (repairedInfo.Length != expectedTargetSize ||
+                            !await IsFileValidAsync(targetPath, expectedTargetMd5, token).ConfigureAwait(false))
+                            throw new InvalidDataException($"完整目标文件回退校验失败: {targetRelativePath}", ex);
+
+                        Interlocked.Increment(ref state.RebuildFileCount);
+                        reachedTargetFiles.TryAdd(gameRelativePath, 0);
+                        var repaired = Interlocked.Increment(ref state.Applied);
+                        Log.Information("[V3Patch] 完整目标文件回退完成 {Path}, 进度 {Applied}/{Total}", targetRelativePath, repaired, applyTotal);
+                        ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
+                        return;
+                    }
+
+                    Interlocked.Add(ref state.MergeTicks, Stopwatch.GetTimestamp() - mergeStartTicks);
+
+                    if (applyResult.UsedInPlace)
+                    {
+                        Interlocked.Increment(ref state.InPlaceFileCount);
+                        Interlocked.Add(ref state.TotalSkippedBytes, applyResult.SkippedBytes);
+                    }
+                    else
+                    {
+                        Interlocked.Increment(ref state.RebuildFileCount);
+                    }
+
+                    Interlocked.Add(ref state.TotalWrittenBytes, applyResult.WrittenBytes);
+
+                    if (computeMd5 && !VcdiffDigestMatches(applyResult, expectedTargetMd5))
+                        throw new InvalidDataException($"V3 差分产物校验失败: {targetRelativePath}");
+
+                    var completed = Interlocked.Increment(ref state.Applied);
+                    Log.Information
+                    (
+                        "[V3Patch] 更新文件安装完成 {Path}, 原位 {InPlace}, 跳过 {SkippedBytes}, 写入 {WrittenBytes}, 进度 {Applied}/{Total}",
+                        targetRelativePath,
+                        applyResult.UsedInPlace,
+                        applyResult.SkippedBytes,
+                        applyResult.WrittenBytes,
+                        completed,
+                        applyTotal
+                    );
+                    ReportApplyProgress($"正在安装更新文件{packagePhaseSuffix}", targetRelativePath, 0, true);
+                }
+                finally
+                {
+                    if (gateHeld)
+                        state.LargeFileGate.Release();
+                }
+            }
+
+
+            void ReportDownloadProgress
+            (
+                string fileName,
+                long   byteDelta,
+                bool   force
+            )
+            {
+                var current = Interlocked.Add(ref state.Downloaded, byteDelta);
+                if (byteDelta != 0)
+                    Interlocked.Add(ref state.NetworkDownloaded, byteDelta);
+
+                var ticks    = Stopwatch.GetTimestamp();
+                var previous = Interlocked.Read(ref state.LastDownloadReportTicks);
+                if (!force &&
+                    (ticks - previous < state.ReportIntervalTicks || Interlocked.CompareExchange(ref state.LastDownloadReportTicks, ticks, previous) != previous))
+                    return;
+
+                var elapsedTicks = ticks - state.DownloadStartTicks;
+                var speed = elapsedTicks <= 0 ?
+                                0 :
+                                Math.Max(0, Interlocked.Read(ref state.NetworkDownloaded)) * Stopwatch.Frequency / elapsedTicks;
+
+                progress?.Report
+                (
+                    new()
+                    {
+                        PhaseText      = $"正在下载更新包{packagePhaseSuffix}",
+                        CurrentFile    = fileName,
+                        Progress       = Math.Clamp(current, 0, totalDownload),
+                        Total          = totalDownload,
+                        Speed          = speed,
+                        IsByteProgress = true
+                    }
+                );
+            }
         }
 
         Log.Information
         (
-            "[V3Patch] V3 更新安装流程完成, 累计预检 {PrecheckMs} ms, 累计解压 {ExtractMs} ms, 累计合并 {MergeMs} ms",
-            ToMilliseconds(Interlocked.Read(ref precheckTicks)),
-            ToMilliseconds(Interlocked.Read(ref extractTicks)),
-            ToMilliseconds(Interlocked.Read(ref mergeTicks))
+            "[V3Patch] V3 更新安装流程完成, 原位安装 {InPlaceFiles} 个文件, 全量重建 {RebuildFiles} 个文件, 跳过字节 {SkippedBytes}, 写入字节 {WrittenBytes}, 累计预检 {PrecheckMs} ms, 累计合并 {MergeMs} ms",
+            state.InPlaceFileCount,
+            state.RebuildFileCount,
+            state.TotalSkippedBytes,
+            state.TotalWrittenBytes,
+            ToMilliseconds(Interlocked.Read(ref state.PrecheckTicks)),
+            ToMilliseconds(Interlocked.Read(ref state.MergeTicks))
         );
+    }
+
+    private static bool VcdiffDigestMatches
+    (
+        VcdiffApplyResult result,
+        string            expectedMd5
+    )
+    {
+        if (string.IsNullOrWhiteSpace(expectedMd5))
+            return true;
+
+        return result.Digest.Length >= 16 && string.Equals(Convert.ToHexString(result.Digest.AsSpan(0, 16)), expectedMd5, StringComparison.OrdinalIgnoreCase);
     }
 
     internal static string[] BuildPackageFilePaths
@@ -591,6 +640,7 @@ public sealed class GamePatchInstaller : IDisposable
         {
             var entry    = entries[entryIndex];
             var fileName = Path.GetFileName(entry.Path.Replace('\\', '/'));
+
             if (string.IsNullOrWhiteSpace(fileName))
                 fileName = Path.GetFileName(entry.Url.Replace('\\', '/'));
 
@@ -605,6 +655,7 @@ public sealed class GamePatchInstaller : IDisposable
             if (!usedNames.Add(uniqueName))
             {
                 uniqueName = $"{entryIndex:D4}_{fileName}";
+
                 while (!usedNames.Add(uniqueName))
                     uniqueName = $"{entryIndex:D4}_{uniqueName}";
             }
@@ -634,6 +685,7 @@ public sealed class GamePatchInstaller : IDisposable
                                 absoluteUrl! :
                                 new Uri(new Uri(baseUrl.TrimEnd('/') + "/"), relativeUrl.TrimStart('/'));
             var signedUrl = CDNLinkSigner.Sign(sourceUrl);
+
             if (seen.Add(signedUrl.AbsoluteUri))
                 urls.Add(signedUrl);
         }
@@ -641,10 +693,9 @@ public sealed class GamePatchInstaller : IDisposable
         if (urls.Count == 0 && hasAbsoluteUrl)
             urls.Add(CDNLinkSigner.Sign(absoluteUrl!));
 
-        if (urls.Count == 0)
-            throw new InvalidDataException($"V3 下载地址无效: {relativeUrl}");
-
-        return urls;
+        return urls.Count > 0 ?
+                   urls :
+                   throw new InvalidDataException($"V3 下载地址无效: {relativeUrl}");
     }
 
     private async Task<string> DownloadStringAsync
@@ -801,7 +852,7 @@ public sealed class GamePatchInstaller : IDisposable
         if (string.IsNullOrWhiteSpace(expectedMd5))
             return true;
 
-        await using var stream = File.OpenRead(filePath);
+        await using var stream     = File.OpenRead(filePath);
         var             directHash = await MD5.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
         return string.Equals(Convert.ToHexString(directHash), expectedMd5, StringComparison.OrdinalIgnoreCase);
     }
@@ -824,11 +875,48 @@ public sealed class GamePatchInstaller : IDisposable
             callback(value);
     }
 
+    private sealed class PackageApplyState
+    {
+        public long Applied;
+        public long Downloaded;
+        public long DownloadStartTicks;
+        public long LastApplyReportTicks;
+        public long LastDownloadReportTicks;
+        public long MergeTicks;
+        public long NetworkDownloaded;
+        public long PrecheckTicks;
+        public long ReportIntervalTicks;
+        public long TotalSkippedBytes;
+        public long TotalWrittenBytes;
+        public int  InPlaceFileCount;
+        public int  RebuildFileCount;
+        public int  ReusedPackageFileCount;
+
+        public SemaphoreSlim LargeFileGate { get; } = new(1, 1);
+
+        public void BeginPackage
+        (
+            TimeSpan progressUpdateInterval
+        )
+        {
+            Downloaded              = 0;
+            NetworkDownloaded       = 0;
+            LastDownloadReportTicks = 0;
+            DownloadStartTicks      = Stopwatch.GetTimestamp();
+            ReportIntervalTicks     = Stopwatch.Frequency * Math.Max(1, (int)progressUpdateInterval.TotalMilliseconds) / 1000;
+            ReusedPackageFileCount  = 0;
+            Applied                 = 0;
+            LastApplyReportTicks    = 0;
+        }
+    }
+
     #region Constants
 
     private const int    FILE_STREAM_BUFFER_SIZE          = 131072;
     private const int    MAX_PACKAGE_DOWNLOAD_CONCURRENCY = 4;
     private const int    MAX_CONCURRENT_MERGES            = 4;
+    private const long   SMALL_FILE_MD5_THRESHOLD         = 16L * 1024 * 1024;
+    private const long   LARGE_FILE_THRESHOLD             = 64L * 1024 * 1024;
     private const string TEMP_EXTENSION                   = ".tmp";
     private const string USER_AGENT                       = "FF14v3autopatch";
 

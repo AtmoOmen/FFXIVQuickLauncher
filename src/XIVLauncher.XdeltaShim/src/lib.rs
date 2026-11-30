@@ -1,4 +1,4 @@
-use std::os::raw::{c_char, c_int, c_uchar};
+use std::os::raw::{c_char, c_int, c_uchar, c_void};
 
 unsafe extern "C" {
     fn xdelta_decode_file(
@@ -13,6 +13,20 @@ unsafe extern "C" {
         delta_size: usize,
         target_path: *const c_char,
         digest_out: *mut c_uchar,
+    ) -> c_int;
+
+    fn xdelta_apply_patch_utf8(
+        source_path: *const c_char,
+        delta_data: *const c_uchar,
+        delta_size: usize,
+        target_path: *const c_char,
+        temp_path: *const c_char,
+        expected_size: i64,
+        flags: u32,
+        progress_callback: *const c_void,
+        user_data: *mut c_void,
+        digest_out: *mut c_uchar,
+        stats_out: *mut c_void,
     ) -> c_int;
 
     fn xdelta_bridge_get_last_error() -> *const c_char;
@@ -39,11 +53,46 @@ pub unsafe extern "C" fn xdelta_decode_file_with_delta_memory_utf8(
     target_path: *const c_char,
     digest_out: *mut c_uchar,
 ) -> c_int {
-    if source_path.is_null() || target_path.is_null() || digest_out.is_null() || (delta_data.is_null() && delta_size != 0) {
+    if target_path.is_null() || digest_out.is_null() || (delta_data.is_null() && delta_size != 0) {
         return 2;
     }
 
     unsafe { xdelta_decode_file_with_delta_memory(source_path, delta_data, delta_size, target_path, digest_out) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn xdelta_apply_patch(
+    source_path: *const c_char,
+    delta_data: *const c_uchar,
+    delta_size: usize,
+    target_path: *const c_char,
+    temp_path: *const c_char,
+    expected_size: i64,
+    flags: u32,
+    progress_callback: *const c_void,
+    user_data: *mut c_void,
+    digest_out: *mut c_uchar,
+    stats_out: *mut c_void,
+) -> c_int {
+    if target_path.is_null() || temp_path.is_null() || delta_data.is_null() || delta_size == 0 {
+        return 2;
+    }
+
+    unsafe {
+        xdelta_apply_patch_utf8(
+            source_path,
+            delta_data,
+            delta_size,
+            target_path,
+            temp_path,
+            expected_size,
+            flags,
+            progress_callback,
+            user_data,
+            digest_out,
+            stats_out,
+        )
+    }
 }
 
 #[unsafe(no_mangle)]

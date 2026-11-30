@@ -28,5 +28,6 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="XIVLauncher.Test"/>
+        <InternalsVisibleTo Include="XIVLauncher.VcdiffShim"/>
     </ItemGroup>
 </Project>

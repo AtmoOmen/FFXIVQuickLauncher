@@ -2,7 +2,7 @@
     <PropertyGroup>
         <Product>XIVLauncher Vcdiff Shim</Product>
         <AssemblyTitle>XIVLauncher Vcdiff Shim</AssemblyTitle>
-        <Description>32-bit vcdiff merge worker for V3 game patching.</Description>
+        <Description>64-bit vcdiff merge worker for V3 game patching.</Description>
         <VersionPrefix>1.0.0</VersionPrefix>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
@@ -30,6 +30,9 @@
         <PackageReference Include="Serilog.Sinks.Console"/>
         <PackageReference Include="Serilog.Sinks.File"/>
         <PackageReference Include="SharedMemory"/>
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\XIVLauncher.GamePatchV3\XIVLauncher.GamePatchV3.csproj"/>
     </ItemGroup>
     <Target Name="BuildXdeltaShim"
             BeforeTargets="BeforeBuild"

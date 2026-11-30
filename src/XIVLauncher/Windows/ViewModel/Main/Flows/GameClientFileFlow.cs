@@ -198,19 +198,22 @@ public sealed class GameClientFileFlow
             var adminAccessRequired = GameRepairer.AdminAccessRequired(gamePath.FullName);
             var shimRuntimePath     = DotNetRuntimeManager.GetRuntimeDirectory("win-x64");
 
-            ApplySnapshot(viewModel, CreateRunningSnapshot(TITLE, "正在准备运行时"));
-            var runtimeVersion = await DotNetRuntimeManager.GetLatestVersionAsync(cancellationTokenSource.Token).ConfigureAwait(false);
-            await DotNetRuntimeManager.EnsureRuntimeAsync
-                                      (
-                                          shimRuntimePath,
-                                          runtimeVersion,
-                                          "win-x64",
-                                          "补丁安装器 .NET 运行时",
-                                          message => ApplySnapshot(viewModel,                CreateRunningSnapshot(TITLE, message)),
-                                          (total, downloaded, _) => ApplySnapshot(viewModel, CreateRuntimeDownloadSnapshot(TITLE, total, downloaded)),
-                                          cancellationTokenSource.Token
-                                      )
-                                      .ConfigureAwait(false);
+            if (adminAccessRequired)
+            {
+                ApplySnapshot(viewModel, CreateRunningSnapshot(TITLE, "正在准备运行时"));
+                var runtimeVersion = await DotNetRuntimeManager.GetLatestVersionAsync(cancellationTokenSource.Token).ConfigureAwait(false);
+                await DotNetRuntimeManager.EnsureRuntimeAsync
+                                          (
+                                              shimRuntimePath,
+                                              runtimeVersion,
+                                              "win-x64",
+                                              "补丁安装器 .NET 运行时",
+                                              message => ApplySnapshot(viewModel,                CreateRunningSnapshot(TITLE, message)),
+                                              (total, downloaded, _) => ApplySnapshot(viewModel, CreateRuntimeDownloadSnapshot(TITLE, total, downloaded)),
+                                              cancellationTokenSource.Token
+                                          )
+                                          .ConfigureAwait(false);
+            }
 
             Log.Information
             (

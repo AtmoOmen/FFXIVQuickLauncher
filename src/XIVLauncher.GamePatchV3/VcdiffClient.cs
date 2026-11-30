@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+using System.IO.Compression;
 using System.Text;
 using Serilog;
 
@@ -6,13 +6,11 @@ namespace XIVLauncher.GamePatchV3;
 
 public sealed class VcdiffClient : IDisposable
 {
-    private readonly string                               workerExecutablePath;
-    private readonly string?                              dotnetRootPath;
-    private readonly bool                                 asAdmin;
-    private readonly SemaphoreSlim                        channelGate;
-    private readonly ConcurrentQueue<VcdiffWorkerChannel> idleChannels = new();
-    private readonly ConcurrentBag<VcdiffWorkerChannel>   allChannels  = [];
-    private          bool                                 isDisposed;
+    private readonly NativeXdeltaBridge?  directBridge;
+    private readonly VcdiffWorkerChannel? workerChannel;
+    private readonly SemaphoreSlim        workerGate;
+
+    private bool isDisposed;
 
     public VcdiffClient
     (
@@ -21,13 +19,12 @@ public sealed class VcdiffClient : IDisposable
         bool    asAdmin        = false
     )
     {
-        this.workerExecutablePath = workerExecutablePath;
-        this.dotnetRootPath       = dotnetRootPath;
-        this.asAdmin              = asAdmin;
+        workerGate = new(1, 1);
 
-        var channelCount = Math.Clamp(Environment.ProcessorCount, 1, MAX_CONCURRENT_MERGES);
-
-        channelGate = new(channelCount, channelCount);
+        if (asAdmin)
+            workerChannel = new VcdiffWorkerChannel(workerExecutablePath, dotnetRootPath, true);
+        else
+            directBridge = new NativeXdeltaBridge(NativeXdeltaBridge.ResolveLibraryPath(Path.GetDirectoryName(workerExecutablePath) ?? AppContext.BaseDirectory));
     }
 
     public void Dispose()
@@ -37,77 +34,95 @@ public sealed class VcdiffClient : IDisposable
 
         isDisposed = true;
 
-        foreach (var channel in allChannels)
-            channel.Dispose();
-
-        channelGate.Dispose();
+        workerChannel?.Dispose();
+        directBridge?.Dispose();
+        workerGate.Dispose();
     }
 
-    public async Task ApplyVcdiff
+    public async Task<VcdiffApplyResult> ApplyVcdiffAsync
     (
-        string                                  sourceFile,
-        ReadOnlyMemory<byte>                    deltaData,
-        string                                  targetFile,
-        string                                  expectedMd5,
-        long                                    expectedSize,
-        IProgress<(long Progress, long Total)>? progress          = null,
-        CancellationToken                       cancellationToken = default
+        string             sourceFile,
+        string             targetFile,
+        string             archivePath,
+        string             entryName,
+        long               expectedSize,
+        bool               allowInPlace,
+        bool               computeMd5,
+        IProgress<double>? progress,
+        CancellationToken  cancellationToken
     )
     {
-        var requestData = BuildRequestData(sourceFile, targetFile, expectedMd5, expectedSize, deltaData.Span);
-        await ApplyVcdiffRequest(sourceFile, deltaData.Length, targetFile, expectedSize, requestData, progress, cancellationToken).ConfigureAwait(false);
+        if (directBridge != null)
+        {
+            var deltaData = await ReadArchiveEntryAsync(archivePath, entryName, cancellationToken).ConfigureAwait(false);
+
+            return directBridge.Apply(sourceFile, deltaData, targetFile, expectedSize, allowInPlace, computeMd5, progress, cancellationToken);
+        }
+
+        var requestData = BuildArchiveRequest
+        (
+            sourceFile,
+            targetFile,
+            archivePath,
+            entryName,
+            expectedSize,
+            allowInPlace,
+            computeMd5
+        );
+
+        return await SendRequestAsync(sourceFile, targetFile, requestData, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task ApplyVcdiffRequest
+    public async Task<VcdiffApplyResult> ApplyVcdiffAsync
     (
-        string                                  sourceFile,
-        int                                     deltaLength,
-        string                                  targetFile,
-        long                                    expectedSize,
-        byte[]                                  requestData,
-        IProgress<(long Progress, long Total)>? progress,
-        CancellationToken                       cancellationToken
+        string               sourceFile,
+        string               targetFile,
+        ReadOnlyMemory<byte> deltaData,
+        long                 expectedSize,
+        bool                 allowInPlace,
+        bool                 computeMd5,
+        IProgress<double>?   progress,
+        CancellationToken    cancellationToken
+    )
+    {
+        if (directBridge != null)
+            return directBridge.Apply(sourceFile, deltaData.Span, targetFile, expectedSize, allowInPlace, computeMd5, progress, cancellationToken);
+
+        var requestData = BuildMemoryRequest(sourceFile, targetFile, expectedSize, allowInPlace, computeMd5, deltaData.Span);
+
+        return await SendRequestAsync(sourceFile, targetFile, requestData, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<VcdiffApplyResult> SendRequestAsync
+    (
+        string            sourceFile,
+        string            targetFile,
+        byte[]            requestData,
+        CancellationToken cancellationToken
     )
     {
         Log.Information
-            ("[VcdiffClient] 请求 V3 差分合并, 源 {SourceFile}, 差分大小 {DeltaSize}, 目标 {TargetFile}, 期望大小 {ExpectedSize}", sourceFile, deltaLength, targetFile, expectedSize);
+        (
+            "[VcdiffClient] 请求 V3 差分合并, 源 {SourceFile}, 请求大小 {RequestSize}, 目标 {TargetFile}",
+            sourceFile,
+            requestData.Length,
+            targetFile
+        );
 
-        var channel  = await AcquireChannelAsync(cancellationToken).ConfigureAwait(false);
-        var tempPath = string.Concat(targetFile, TEMP_EXTENSION);
+        await workerGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         try
         {
-            var rpcBuffer  = channel.EnsureStarted();
-            var resultTask = rpcBuffer.RemoteRequestAsync(requestData, REQUEST_TIMEOUT_MS, cancellationToken);
+            var channel   = workerChannel ?? throw new InvalidOperationException();
+            var rpcBuffer = channel.EnsureStarted();
+            var response  = await rpcBuffer.RemoteRequestAsync(requestData, REQUEST_TIMEOUT_MS, cancellationToken).ConfigureAwait(false);
 
-            while (await Task.WhenAny(resultTask, Task.Delay(MERGE_POLL_INTERVAL_MS, cancellationToken)).ConfigureAwait(false) != resultTask)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (channel.WorkerProcess is { HasExited: true } exitedWorkerProcess)
-                    throw new IOException($"V3 差分进程已退出，退出码 {exitedWorkerProcess.ExitCode}");
-
-                try
-                {
-                    var current = File.Exists(tempPath) ?
-                                      new FileInfo(tempPath).Length :
-                                      0;
-                    var total = expectedSize > 0 ? expectedSize : current > 0 ? Math.Max(current, 1) : 0;
-                    progress?.Report((current, total));
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    Log.Debug(ex, "[VcdiffClient] 无法读取差分临时文件进度 {Path}", tempPath);
-                }
-            }
-
-            var response = await resultTask.ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
             if (!response.Success)
             {
-                if (channel.WorkerProcess is { HasExited: true })
-                    throw new IOException($"V3 差分进程在响应前退出，退出码 {channel.WorkerProcess.ExitCode}");
+                if (channel.WorkerProcess is { HasExited: true } exitedWorkerProcess)
+                    throw new IOException($"V3 差分进程在响应前退出，退出码 {exitedWorkerProcess.ExitCode}");
 
                 throw new TimeoutException("V3 差分进程未在预期时间内返回响应");
             }
@@ -115,132 +130,174 @@ public sealed class VcdiffClient : IDisposable
             if (response.Data is null || response.Data.Length < sizeof(int))
                 throw new IOException("V3 差分进程返回了空响应");
 
-            using var reader = new BinaryReader(new MemoryStream(response.Data));
-            var       result = reader.ReadInt32();
-
-            if (result == RESULT_ERROR)
-                throw new IOException($"V3 差分合并失败: {reader.ReadString()}");
-
-            if (result != RESULT_PASS)
-                throw new InvalidOperationException("未知的 V3 差分结果码");
-
-            if (progress != null)
-            {
-                var completedSize = File.Exists(targetFile) ?
-                                        new FileInfo(targetFile).Length :
-                                        expectedSize;
-                progress.Report((completedSize, completedSize));
-            }
-
-            Log.Information("[VcdiffClient] V3 差分合并完成 {TargetFile}", targetFile);
+            return ParseResponse(targetFile, response.Data);
         }
         finally
         {
-            ReleaseChannel(channel);
+            workerGate.Release();
         }
     }
 
-    private async Task<VcdiffWorkerChannel> AcquireChannelAsync
+    private static VcdiffApplyResult ParseResponse
     (
+        string targetFile,
+        byte[] responseData
+    )
+    {
+        using var reader = new BinaryReader(new MemoryStream(responseData));
+        var       result = reader.ReadInt32();
+
+        if (result == RESULT_ERROR)
+            throw new IOException($"V3 差分合并失败: {reader.ReadString()}");
+
+        if (result != RESULT_PASS)
+            throw new InvalidOperationException("未知的 V3 差分结果码");
+
+        var usedInPlace      = reader.ReadInt32() != 0;
+        var totalTargetBytes = reader.ReadInt64();
+        var skippedBytes     = reader.ReadInt64();
+        var writtenBytes     = reader.ReadInt64();
+        var totalWindows     = reader.ReadInt32();
+        var modifiedWindows  = reader.ReadInt32();
+        var digest           = reader.ReadBytes(MD5_SIZE);
+
+        Log.Information
+        (
+            "[VcdiffClient] V3 差分合并完成 {TargetFile}, 原位 {UsedInPlace}, 跳过 {SkippedBytes}, 写入 {WrittenBytes}",
+            targetFile,
+            usedInPlace,
+            skippedBytes,
+            writtenBytes
+        );
+
+        return new VcdiffApplyResult
+        {
+            UsedInPlace      = usedInPlace,
+            TotalTargetBytes = totalTargetBytes,
+            SkippedBytes     = skippedBytes,
+            WrittenBytes     = writtenBytes,
+            TotalWindows     = totalWindows,
+            ModifiedWindows  = modifiedWindows,
+            Digest           = digest
+        };
+    }
+
+    private static async Task<byte[]> ReadArchiveEntryAsync
+    (
+        string            archivePath,
+        string            entryName,
         CancellationToken cancellationToken
     )
     {
-        await channelGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await using var stream  = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
+        await using var archive = new ZipArchive(stream, ZipArchiveMode.Read, true);
+        var             entry   = archive.GetEntry(entryName) ?? throw new FileNotFoundException($"更新包缺少差分文件: {entryName}", entryName);
 
-        if (idleChannels.TryDequeue(out var channel))
-            return channel;
+        if (entry.Length > int.MaxValue)
+            throw new InvalidDataException($"V3 差分文件过大: {entryName}");
 
-        channel = new VcdiffWorkerChannel(workerExecutablePath, dotnetRootPath, asAdmin);
-        allChannels.Add(channel);
-        return channel;
+        var buffer = GC.AllocateUninitializedArray<byte>((int)entry.Length);
+
+        await using var entryStream = await entry.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        var readTotal = 0;
+
+        while (readTotal < buffer.Length)
+        {
+            var read = await entryStream.ReadAsync(buffer.AsMemory(readTotal), cancellationToken).ConfigureAwait(false);
+
+            if (read == 0)
+                throw new EndOfStreamException($"V3 差分数据提前结束: {entryName}");
+
+            readTotal += read;
+        }
+
+        return buffer;
     }
 
-    private void ReleaseChannel
+    internal static byte[] BuildArchiveRequest
     (
-        VcdiffWorkerChannel channel
+        string sourceFile,
+        string targetFile,
+        string archivePath,
+        string entryName,
+        long   expectedSize,
+        bool   allowInPlace,
+        bool   computeMd5
     )
     {
-        if (channel.WorkerProcess is { HasExited: false })
-            idleChannels.Enqueue(channel);
-        else
-            channel.Dispose();
+        var stream = new MemoryStream();
 
-        channelGate.Release();
+        using (var writer = new BinaryWriter(stream, Encoding.UTF8, true))
+        {
+            writer.Write(ARCHIVE_OPCODE);
+            writer.Write(sourceFile);
+            writer.Write(targetFile);
+            writer.Write(archivePath);
+            writer.Write(entryName);
+            writer.Write(expectedSize);
+            writer.Write
+            (
+                allowInPlace ?
+                    1 :
+                    0
+            );
+            writer.Write
+            (
+                computeMd5 ?
+                    1 :
+                    0
+            );
+        }
+
+        return stream.ToArray();
     }
 
-    internal static byte[] BuildRequestData
+    internal static byte[] BuildMemoryRequest
     (
         string             sourceFile,
         string             targetFile,
-        string             expectedMd5,
         long               expectedSize,
+        bool               allowInPlace,
+        bool               computeMd5,
         ReadOnlySpan<byte> deltaData
     )
     {
-        var requestData = CreateRequestData(sourceFile, targetFile, expectedMd5, expectedSize, deltaData.Length, out var deltaOffset);
-        deltaData.CopyTo(requestData.AsSpan(deltaOffset));
-        return requestData;
-    }
+        var stream = new MemoryStream();
 
-    private static byte[] CreateRequestData
-    (
-        string  sourceFile,
-        string  targetFile,
-        string  expectedMd5,
-        long    expectedSize,
-        int     deltaLength,
-        out int deltaOffset
-    )
-    {
-        var requestLength = checked
-        (
-            sizeof(int)                          +
-            GetSerializedStringSize(sourceFile)  +
-            GetSerializedStringSize(targetFile)  +
-            GetSerializedStringSize(expectedMd5) +
-            sizeof(long)                         +
-            sizeof(int)                          +
-            deltaLength
-        );
-        var       requestData   = GC.AllocateUninitializedArray<byte>(requestLength);
-        using var requestStream = new MemoryStream(requestData, true);
-        using var writer        = new BinaryWriter(requestStream, Encoding.UTF8, true);
-        writer.Write(VCDIFF_OPCODE);
-        writer.Write(sourceFile);
-        writer.Write(targetFile);
-        writer.Write(expectedMd5);
-        writer.Write(expectedSize);
-        writer.Write(deltaLength);
-        deltaOffset = checked((int)requestStream.Position);
-        return requestData;
-    }
-
-    private static int GetSerializedStringSize
-    (
-        string value
-    )
-    {
-        var byteCount = Encoding.UTF8.GetByteCount(value);
-        var prefixSize = byteCount switch
+        using (var writer = new BinaryWriter(stream, Encoding.UTF8, true))
         {
-            < 1 << 7  => 1,
-            < 1 << 14 => 2,
-            < 1 << 21 => 3,
-            < 1 << 28 => 4,
-            _         => 5
-        };
-        return checked(prefixSize + byteCount);
+            writer.Write(MEMORY_OPCODE);
+            writer.Write(sourceFile);
+            writer.Write(targetFile);
+            writer.Write(expectedSize);
+            writer.Write
+            (
+                allowInPlace ?
+                    1 :
+                    0
+            );
+            writer.Write
+            (
+                computeMd5 ?
+                    1 :
+                    0
+            );
+            writer.Write(deltaData.Length);
+            writer.Write(deltaData);
+        }
+
+        return stream.ToArray();
     }
 
     #region Constants
 
-    private const int    VCDIFF_OPCODE          = 0;
-    private const int    RESULT_PASS            = 0;
-    private const int    RESULT_ERROR           = 2;
-    private const int    MAX_CONCURRENT_MERGES  = 4;
-    private const int    MERGE_POLL_INTERVAL_MS = 250;
-    private const int    REQUEST_TIMEOUT_MS     = 864000000;
-    private const string TEMP_EXTENSION         = ".tmp";
+    internal const int MEMORY_OPCODE      = 0;
+    internal const int ARCHIVE_OPCODE     = 1;
+    internal const int RESULT_PASS        = 0;
+    internal const int RESULT_ERROR       = 2;
+    internal const int MD5_SIZE           = 16;
+    private const  int REQUEST_TIMEOUT_MS = 864000000;
 
     #endregion
 }
