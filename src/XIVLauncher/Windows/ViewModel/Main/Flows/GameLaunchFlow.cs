@@ -572,6 +572,11 @@ internal sealed class GameLaunchFlow
 
                         break;
 
+                    case TimeoutException:
+                        summaries.Add("游戏启动超时");
+                        descriptions.Add(null);
+                        break;
+
                     case BinaryNotPresentException:
                         summaries.Add("找不到游戏可执行文件");
                         actionables.Add("可能需要重新安装游戏");
