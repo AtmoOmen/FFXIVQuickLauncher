@@ -48,8 +48,6 @@ internal sealed class GameLaunchFlow
             return null;
         }
 
-        SyncGameLaunchContextAreaFromAccount(gameLaunchContext);
-
         if (!await EnsureFreshSessionIdAsync(gameLaunchContext).ConfigureAwait(false))
             return null;
 
@@ -96,61 +94,12 @@ internal sealed class GameLaunchFlow
             return null;
         }
 
-        Process? StartGame
-        (
-            GameStartRequest request
-        )
-        {
-            Log.Information($"Game Exe:{request.ExePath}");
-
-            if (dalamudOk)
-            {
-                var compat = "RunAsInvoker ";
-                compat += request.DpiAwareness switch
-                {
-                    DPIAwareness.Aware   => "HighDPIAware",
-                    DPIAwareness.Unaware => "DPIUnaware",
-                    _                    => throw new ArgumentOutOfRangeException()
-                };
-                request.Environment.Add("__COMPAT_LAYER", compat);
-
-                var prevDalamudRuntime = Environment.GetEnvironmentVariable("DALAMUD_RUNTIME");
-                if (string.IsNullOrWhiteSpace(prevDalamudRuntime))
-                    request.Environment.Add("DALAMUD_RUNTIME", dotnetRuntimePath.FullName);
-
-                var prevDotnetRoot = Environment.GetEnvironmentVariable("DOTNET_ROOT");
-                if (string.IsNullOrWhiteSpace(prevDotnetRoot))
-                    request.Environment.Add("DOTNET_ROOT", dotnetRuntimePath.FullName);
-
-                var prevDotnetLookup = Environment.GetEnvironmentVariable("DOTNET_MULTILEVEL_LOOKUP");
-                if (string.IsNullOrWhiteSpace(prevDotnetLookup))
-                    request.Environment.Add("DOTNET_MULTILEVEL_LOOKUP", "0");
-
-                return dalamudSession.LaunchGame(new FileInfo(request.ExePath), request.Arguments, request.Environment);
-            }
-
-            return NativeAclFix.LaunchGame
-            (
-                request.WorkingDirectory,
-                request.ExePath,
-                request.Arguments,
-                request.Environment,
-                request.DpiAwareness,
-                process =>
-                {
-                    var argFix = new GameArgumentInterop.Fixer(process);
-                    argFix.Fix();
-                }
-            );
-        }
-
         // We won't do any sanity checks here anymore, since that should be handled in StartLogin
-        var launched = vm.Launcher.LaunchGame
+        var launched = Launcher.LaunchGame
         (
             StartGame,
             loginResult.OAuthLogin!.SessionID,
             loginResult.OAuthLogin!.SndaID,
-            gameLaunchContext.DcTravelPort,
             gameLaunchContext.Area.AreaID,
             gameLaunchContext.Area.AreaLobby,
             gameLaunchContext.Area.AreaGM,
@@ -227,6 +176,54 @@ internal sealed class GameLaunchFlow
         Log.Verbose("游戏进程已退出");
 
         return launched;
+
+        Process? StartGame
+        (
+            GameStartRequest request
+        )
+        {
+            Log.Information("Game Exe:{ExePath}", request.ExePath);
+
+            if (dalamudOk)
+            {
+                var compat = "RunAsInvoker ";
+                compat += request.DpiAwareness switch
+                {
+                    DPIAwareness.Aware   => "HighDPIAware",
+                    DPIAwareness.Unaware => "DPIUnaware",
+                    _                    => throw new ArgumentOutOfRangeException(null, request.DpiAwareness, "未知的 DPI 感知级别")
+                };
+                request.Environment.Add("__COMPAT_LAYER", compat);
+
+                var prevDalamudRuntime = Environment.GetEnvironmentVariable("DALAMUD_RUNTIME");
+                if (string.IsNullOrWhiteSpace(prevDalamudRuntime))
+                    request.Environment.Add("DALAMUD_RUNTIME", dotnetRuntimePath.FullName);
+
+                var prevDotnetRoot = Environment.GetEnvironmentVariable("DOTNET_ROOT");
+                if (string.IsNullOrWhiteSpace(prevDotnetRoot))
+                    request.Environment.Add("DOTNET_ROOT", dotnetRuntimePath.FullName);
+
+                var prevDotnetLookup = Environment.GetEnvironmentVariable("DOTNET_MULTILEVEL_LOOKUP");
+                if (string.IsNullOrWhiteSpace(prevDotnetLookup))
+                    request.Environment.Add("DOTNET_MULTILEVEL_LOOKUP", "0");
+
+                return dalamudSession.LaunchGame(new FileInfo(request.ExePath), request.Arguments, request.Environment);
+            }
+
+            return NativeAclFix.LaunchGame
+            (
+                request.WorkingDirectory,
+                request.ExePath,
+                request.Arguments,
+                request.Environment,
+                request.DpiAwareness,
+                process =>
+                {
+                    var argFix = new GameArgumentInterop.Fixer(process);
+                    argFix.Fix();
+                }
+            );
+        }
     }
 
     /// <summary>
@@ -283,54 +280,6 @@ internal sealed class GameLaunchFlow
         }
 
         return true;
-    }
-
-    private static void SyncGameLaunchContextAreaFromAccount
-    (
-        GameLaunchContext gameLaunchContext
-    )
-    {
-        var account = App.AccountManager.CurrentAccount;
-        if (account?.AreaName == null)
-            return;
-
-        if (string.Equals
-            (
-                account.AreaName,
-                gameLaunchContext.Area.AreaName,
-                StringComparison.Ordinal
-            ))
-            return;
-
-        var matched = gameLaunchContext.Areas.FirstOrDefault
-        (a =>
-             string.Equals
-             (
-                 a.AreaName,
-                 account.AreaName,
-                 StringComparison.Ordinal
-             )
-        );
-
-        if (matched != null)
-        {
-            gameLaunchContext.Area = matched;
-            Log.Information
-            (
-                "[DCTravel] 启动前检测到大区与账号不同步，已更新为 \"{AreaName}\" (ID={AreaID})",
-                account.AreaName,
-                matched.AreaID
-            );
-        }
-        else
-        {
-            Log.Warning
-            (
-                "[DCTravel] 启动前检测到大区与账号不同步 (账号: \"{AccountArea}\", 上下文: \"{ContextArea}\")，但无法在大区列表中找到匹配项",
-                account.AreaName,
-                gameLaunchContext.Area.AreaName
-            );
-        }
     }
 
     public void FakeStartGame()
@@ -662,7 +611,7 @@ internal sealed class GameLaunchFlow
                                 }
                                 catch (Exception ex2)
                                 {
-                                    Log.Warning(ex2, "结束进程失败 (PID={0}, name={1})", process.Id, process.ProcessName);
+                                    Log.Warning(ex2, "结束进程失败 (PID={ProcessId}, name={ProcessName})", process.Id, process.ProcessName);
                                 }
                                 finally
                                 {

@@ -504,83 +504,8 @@
                 VerticalAlignment="Center"
                 Margin="0,4" />
 
-        <!-- 下半区：内置特色功能 + 官方服务瓷砖网格 -->
+        <!-- 下半区：官方服务瓷砖网格 -->
         <StackPanel Grid.Row="3">
-            <!--~1~ 超域传送独立功能条 @1@
-            <Button Margin="0,0,0,10"
-                    Command="{Binding DashboardPage.OpenDCTravelCommand}">
-                <Button.Style>
-                    <Style TargetType="Button" BasedOn="{StaticResource DashboardActionRowButtonStyle}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding DashboardPage.IsDCTravelUnderMaintenance}"
-                                         Value="True">
-                                <Setter Property="Opacity" Value="0.55" />
-                                <Setter Property="ToolTip">
-                                    <Setter.Value>
-                                        <ToolTip>
-                                            <TextBlock Text="超域旅行服务维护中，请稍后再试" FontSize="12" />
-                                        </ToolTip>
-                                    </Setter.Value>
-                                </Setter>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
-
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0"
-                            Width="28"
-                            Height="28"
-                            CornerRadius="8"
-                            Background="#22FF9800"
-                            Margin="0,0,10,0"
-                            VerticalAlignment="Center">
-                        <materialDesign:PackIcon Kind="RocketLaunchOutline"
-                                                 Width="16"
-                                                 Height="16"
-                                                 HorizontalAlignment="Center"
-                                                 VerticalAlignment="Center"
-                                                 Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
-                    </Border>
-
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="超域传送"
-                                   FontSize="12.5"
-                                   FontWeight="SemiBold" />
-                        <TextBlock FontSize="10" Margin="0,1,0,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Text" Value="跨大区角色传送" />
-                                    <Setter Property="Opacity" Value="0.52" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding DashboardPage.IsDCTravelUnderMaintenance}"
-                                                     Value="True">
-                                            <Setter Property="Text" Value="服务维护中，请稍后再试" />
-                                            <Setter Property="Opacity" Value="0.9" />
-                                            <Setter Property="Foreground"
-                                                    Value="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-
-                    <materialDesign:PackIcon Grid.Column="2"
-                                             Kind="ChevronRight"
-                                             Width="16"
-                                             Height="16"
-                                             VerticalAlignment="Center"
-                                             Opacity="0.45" />
-                </Grid>
-            </Button>-->
-
             <!-- 官方服务分区 -->
             <TextBlock Text="官方服务"
                        Style="{StaticResource DashboardSectionLabelStyle}"

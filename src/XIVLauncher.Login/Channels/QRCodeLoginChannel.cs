@@ -13,7 +13,11 @@ public sealed class QRCodeLoginChannel
     private const int       QR_CODE_EXPIRATION_TIME = 300 * 1000;
     private const int       AUTO_LOGIN_KEEP_DAYS    = 30;
 
-    public async Task<LoginResult> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
+    public async Task<LoginResult> LoginAsync
+    (
+        LoginRequest      request,
+        CancellationToken cancellationToken = default
+    )
     {
         if (request.LoginCancellationTokenSource == null)
             throw new LoginException((int)LoginExceptionCode.ScanTimeoutOrCanceled, "登录取消令牌不能为空");
@@ -25,8 +29,8 @@ public sealed class QRCodeLoginChannel
 
         while (!request.LoginCancellationTokenSource.IsCancellationRequested)
         {
-            var qrCodeResult = await context.GetQRCodeAsync(QR_CODE_EXPIRATION_TIME, cancellationToken).ConfigureAwait(false);
-            using var expiration = qrCodeResult.CTS;
+            var       qrCodeResult = await context.GetQRCodeAsync(QR_CODE_EXPIRATION_TIME, cancellationToken).ConfigureAwait(false);
+            using var expiration   = qrCodeResult.CTS;
             request.ShowQRCode?.Invoke(qrCodeResult.QRCode);
             (sndaID, tgt, account) = await WaitForScanAsync(qrCodeResult.CodeKey, guid, expiration, request.LoginCancellationTokenSource).ConfigureAwait(false);
             if (sndaID != null)
@@ -35,16 +39,35 @@ public sealed class QRCodeLoginChannel
 
         cancellationToken.ThrowIfCancellationRequested();
         var newAccount = await context.GetAccountGroupAsync(tgt!, sndaID!, cancellationToken).ConfigureAwait(false);
-        account = string.IsNullOrEmpty(account) ? newAccount : account;
+        account = string.IsNullOrEmpty(account) ?
+                      newAccount :
+                      account;
         string? autoLoginSessionKey = null;
         if (request.QuickLoginEnabled)
             (tgt, autoLoginSessionKey) = await context.AccountGroupLoginAsync(tgt!, sndaID!, AUTO_LOGIN_KEEP_DAYS, cancellationToken).ConfigureAwait(false);
 
-        context.BindLoginSessionRefresh(request.LoginSessionRefreshSink, tgt!, guid);
-        return LoginChannelContext.BuildOkLoginResult(account!, sndaID!, null, request.QuickLoginEnabled ? autoLoginSessionKey : null, LoginType.QRCode, tgt, guid, request.DeviceProfile);
+        return LoginChannelContext.BuildOkLoginResult
+        (
+            account!,
+            sndaID!,
+            null,
+            request.QuickLoginEnabled ?
+                autoLoginSessionKey :
+                null,
+            LoginType.QRCode,
+            tgt,
+            guid,
+            request.DeviceProfile
+        );
     }
 
-    private async Task<(string sndaId, string tgt, string account)> WaitForScanAsync(string codeKey, string guid, CancellationTokenSource qrCodeExpiration, CancellationTokenSource userCancel)
+    private async Task<(string sndaId, string tgt, string account)> WaitForScanAsync
+    (
+        string                  codeKey,
+        string                  guid,
+        CancellationTokenSource qrCodeExpiration,
+        CancellationTokenSource userCancel
+    )
     {
         while (!qrCodeExpiration.IsCancellationRequested && !userCancel.IsCancellationRequested)
         {
@@ -68,7 +91,7 @@ public sealed class QRCodeLoginChannel
             if (result.Data.FailReason == "二维码不存在或已过期，请重试")
                 throw new LoginException((int)LoginExceptionCode.ScanTimeoutOrCanceled, result.Data.FailReason);
 
-            throw new Exceptions.OAuthLoginException(result.Data.FailReason);
+            throw new OAuthLoginException(result.Data.FailReason);
         }
 
         if (userCancel.IsCancellationRequested)

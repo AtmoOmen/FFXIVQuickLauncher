@@ -17,7 +17,6 @@ public sealed class LoginWorkflowService
     IWeGameTokenCaptureCoordinator weGameTokenCaptureCoordinator
 )
 {
-    private readonly LoginClient                        loginClient                        = new();
     private readonly SavedAccountLoginResolver          savedAccountLoginResolver          = new(accountManager, weGameTokenCaptureCoordinator);
     private readonly NewAccountDeviceProfileCoordinator newAccountDeviceProfileCoordinator = new(accountManager);
 
@@ -91,8 +90,6 @@ public sealed class LoginWorkflowService
                           ).ConfigureAwait(false);
         }
 
-        Func<Task<string>>? refreshGameSessionIdByQuickLoginFunc = null;
-
         var isAccountPersisted = false;
         var isNewAccount       = false;
 
@@ -106,67 +103,18 @@ public sealed class LoginWorkflowService
             {
                 isAccountPersisted = true;
                 isNewAccount       = !existedBefore;
-
-                switch (accountToSave.AccountType)
-                {
-                    case XIVAccountType.Sdo
-                        when accountToSave.QuickLoginEnabled &&
-                             loginResult.OAuthLogin is { InputUserID: { Length: > 0 } refreshUsername, QuickLoginSecret: { Length: > 0 } autoLoginSessionKey }:
-                    {
-                        var cachedDeviceProfile = deviceProfileSnapshot;
-                        refreshGameSessionIdByQuickLoginFunc = async () =>
-                        {
-                            var newLoginResult = await loginClient.LoginBySessionKey
-                                                 (
-                                                     refreshUsername,
-                                                     autoLoginSessionKey,
-                                                     request.LoginSessionRefreshSink,
-                                                     cachedDeviceProfile
-                                                 ).ConfigureAwait(false);
-                            return await ResolveSessionIdFromResultAsync(newLoginResult, cachedDeviceProfile).ConfigureAwait(false);
-                        };
-                        break;
-                    }
-
-                    case XIVAccountType.WeGame
-                        when (accountToSave.QuickLoginEnabled                                    &&
-                              resolvedLoginState.FinalLoginType == LoginType.WeGame              &&
-                              loginResult.OAuthLogin?.InputUserID is { Length: > 0 } inputUserId &&
-                              resolvedLoginState.Secret is { Length: > 0 } weGameToken):
-                    {
-                        var cachedDeviceProfile = deviceProfileSnapshot;
-                        refreshGameSessionIdByQuickLoginFunc = async () =>
-                        {
-                            var newLoginResult = await loginClient.LoginAsync
-                                                 (
-                                                     LoginType.WeGame,
-                                                     new LoginRequest
-                                                     {
-                                                         Account                 = inputUserId,
-                                                         Secret                  = weGameToken,
-                                                         QuickLoginEnabled       = false,
-                                                         DeviceProfile           = cachedDeviceProfile,
-                                                         LoginSessionRefreshSink = request.LoginSessionRefreshSink
-                                                     }
-                                                 ).ConfigureAwait(false);
-                            return await ResolveSessionIdFromResultAsync(newLoginResult, cachedDeviceProfile).ConfigureAwait(false);
-                        };
-                        break;
-                    }
-                }
             }
         }
 
         return new LoginWorkflowResult
         {
-            GameLaunchContext                    = new GameLaunchContext(loginResult, resolvedLoginState.Area, request.LoginAreas, resolvedLoginState.AccountType),
-            IsAccountPersisted                   = isAccountPersisted,
-            IsNewAccount                         = isNewAccount,
-            RefreshGameSessionIdByQuickLoginFunc = refreshGameSessionIdByQuickLoginFunc
+            GameLaunchContext  = new GameLaunchContext(loginResult, resolvedLoginState.Area, request.LoginAreas, resolvedLoginState.AccountType),
+            IsAccountPersisted = isAccountPersisted,
+            IsNewAccount       = isNewAccount
         };
     }
 
-    private Task<LoginResult> LoginAsync
+    private static Task<LoginResult> LoginAsync
     (
         LoginWorkflowRequest  request,
         LoginType             type,
@@ -176,7 +124,7 @@ public sealed class LoginWorkflowService
         bool                  quickLoginEnabled,
         DeviceProfileSnapshot deviceProfile
     ) =>
-        loginClient.LoginWithFallback
+        LoginClient.LoginWithFallback
         (
             type,
             fallbackLoginType,
@@ -186,7 +134,6 @@ public sealed class LoginWorkflowService
                 secret,
                 quickLoginEnabled,
                 deviceProfile,
-                request.LoginSessionRefreshSink,
                 request.LoginCancellationTokenSource,
                 qrBytes =>
                 {
@@ -335,7 +282,6 @@ public sealed class LoginWorkflowService
             session                    = session with { TGT = response.Data.Tgt };
             account.LoginSessionSecret = await accountManager.Encrypt(JsonSerializer.Serialize(session));
             accountManager.Save(account);
-            context.BindLoginSessionRefresh(request.LoginSessionRefreshSink, session.TGT, session.GUID);
 
             var loginResult = LoginChannelContext.BuildOkLoginResult
             (
@@ -366,32 +312,5 @@ public sealed class LoginWorkflowService
         {
             await accountManager.CredProvider.ClearCache();
         }
-    }
-
-    /// <summary>
-    ///     从登录结果中解析 session ticket。
-    ///     如果 SessionID 为空但 TGT 存在（延迟模式），则通过 TGT 实时获取。
-    ///     用于 DC Travel 的 session 刷新回调。
-    /// </summary>
-    private static async Task<string> ResolveSessionIdFromResultAsync
-    (
-        LoginResult           loginResult,
-        DeviceProfileSnapshot deviceProfile
-    )
-    {
-        var oauth = loginResult.OAuthLogin;
-        if (oauth == null)
-            return string.Empty;
-
-        if (!string.IsNullOrEmpty(oauth.SessionID))
-            return oauth.SessionID;
-
-        if (!string.IsNullOrEmpty(oauth.TGT) && !string.IsNullOrEmpty(oauth.Guid))
-        {
-            var loginCtx = new LoginChannelContext(deviceProfile);
-            return await loginCtx.GetSessionIdAsync(oauth.TGT, oauth.Guid).ConfigureAwait(false);
-        }
-
-        return string.Empty;
     }
 }

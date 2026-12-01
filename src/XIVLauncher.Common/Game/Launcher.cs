@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using System.Threading;
 using Serilog;
 using XIVLauncher.Common.Constant;
 using XIVLauncher.Common.Game.Exceptions;
@@ -10,17 +9,19 @@ namespace XIVLauncher.Common.Game;
 
 public partial class Launcher
 {
-    public delegate Process? GameStarter(GameStartRequest request);
+    public delegate Process? GameStarter
+    (
+        GameStartRequest request
+    );
 
     public RestartMonitor RestartMonitor { get; } = new();
     public HttpClient     MockHttpClient { get; } = new(new HttpClientHandler { UseCookies = true });
 
-    public FFXIVProcess? LaunchGame
+    public static FFXIVProcess? LaunchGame
     (
         GameStarter   startGame,
         string        sessionID,
         string        sndaID,
-        int           dcTravelPort,
         string        areaID,
         string        lobbyHost,
         string        gmHost,
@@ -48,8 +49,7 @@ public partial class Launcher
                               .Append("DEV.MaxEntitledExpansionID", "1")
                               .Append("DEV.TestSID",                sessionID)
                               .Append("XL.SndaId",                  sndaID)
-                              .Append("XL.LobbyHosts",              areasInfo)
-                              .Append("XL.DcTraveler",              $"{dcTravelPort}");
+                              .Append("XL.LobbyHosts",              areasInfo);
 
         if (!string.IsNullOrEmpty(additionalArguments))
         {
@@ -61,18 +61,24 @@ public partial class Launcher
             throw new BinaryNotPresentException(exePath);
 
         var workingDir = Path.Combine(gamePath.FullName, "game");
-        var arguments = encryptArguments
-                            ? argumentBuilder.BuildEncrypted()
-                            : argumentBuilder.Build();
+        var arguments = encryptArguments ?
+                            argumentBuilder.BuildEncrypted() :
+                            argumentBuilder.Build();
 
         var process = startGame(new GameStartRequest(exePath, workingDir, arguments, environment, dpiAwareness));
-        return process != null ? new FFXIVProcess(process) : null;
+        return process != null ?
+                   new FFXIVProcess(process) :
+                   null;
     }
 
     /// <summary>
     ///     假装以游戏官方启动器的身份下载资源
     /// </summary>
-    public async Task<byte[]> DownloadAsLauncher(string url, string contentType = "")
+    public async Task<byte[]> DownloadAsLauncher
+    (
+        string url,
+        string contentType = ""
+    )
     {
         var request = new HttpRequestMessage(HttpMethod.Get, url);
 

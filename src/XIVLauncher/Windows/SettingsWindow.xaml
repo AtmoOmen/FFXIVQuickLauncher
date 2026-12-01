@@ -774,23 +774,6 @@
                                     </StackPanel>
                                 </materialDesign:Card>
 
-                                <TextBlock Style="{StaticResource SectionTitleStyle}" Text="实验性功能" />
-                                <materialDesign:Card Style="{StaticResource SettingCardStyle}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Margin="0,0,24,0">
-                                            <TextBlock Style="{StaticResource SettingTitleStyle}" Text="游戏内超域传送" />
-                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
-                                                       Text="配合 DCTravelerX 插件提供游戏内超域传送功能，不适用于手动注入模式" />
-                                        </StackPanel>
-                                        <ToggleButton Grid.Column="1" VerticalAlignment="Center"
-                                                      IsChecked="{Binding EnableDcTravel}"
-                                                      Style="{StaticResource MaterialDesignSwitchToggleButton}" />
-                                    </Grid>
-                                </materialDesign:Card>
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>

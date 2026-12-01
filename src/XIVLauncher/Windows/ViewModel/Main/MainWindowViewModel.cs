@@ -5,7 +5,6 @@ using CommunityToolkit.Mvvm.Input;
 using Serilog;
 using XIVLauncher.Account;
 using XIVLauncher.Common.Game;
-using XIVLauncher.DCTravel;
 using XIVLauncher.Login.Models;
 using XIVLauncher.Login.WeGame;
 using XIVLauncher.Login.Workflow;
@@ -26,8 +25,6 @@ internal partial class MainWindowViewModel : ObservableObject
 
     public DashboardViewModel DashboardPage { get; }
 
-    public DCTravelViewModel DCTravelPage { get; }
-
     public AccountSwitcherViewModel AccountSwitcher { get; }
 
     public Launcher       Launcher       { get; private set; }
@@ -41,16 +38,15 @@ internal partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsLoggingIn { get; set; }
 
-    internal CompanionAppService      CompanionAppService    { get; }
-    internal GameInjectionFlow        GameInjectionFlow      { get; }
-    internal GameClientFileFlow       GameClientFileFlow     { get; }
-    internal DCTravelRuntimeService   DCTravelRuntimeService { get; }
-    internal GameUpdateMonitorService GameUpdateMonitor      { get; }
+    internal CompanionAppService      CompanionAppService { get; }
+    internal GameInjectionFlow        GameInjectionFlow   { get; }
+    internal GameClientFileFlow       GameClientFileFlow  { get; }
+    internal GameUpdateMonitorService GameUpdateMonitor   { get; }
 
-    internal NewsFlow      NewsFlow          { get; }
-    internal AccountFlow   AccountFlow       { get; }
-    internal StartupFlow   StartupFlow       { get; }
-    public DalamudStatusViewModel DalamudStatus { get; }
+    internal NewsFlow               NewsFlow      { get; }
+    internal AccountFlow            AccountFlow   { get; }
+    internal StartupFlow            StartupFlow   { get; }
+    public   DalamudStatusViewModel DalamudStatus { get; }
 
     internal LoginFlow      LoginFlow      { get; }
     internal GameLaunchFlow GameLaunchFlow { get; }
@@ -71,57 +67,12 @@ internal partial class MainWindowViewModel : ObservableObject
 
         var loginWorkflowService = new LoginWorkflowService(App.AccountManager, new WeGameTokenCaptureCoordinator());
 
-        DCTravelRuntimeService = new
-        (name =>
-            {
-                var matched = CurrentGameLaunchContext?.Areas.FirstOrDefault
-                    (area => string.Equals(area.AreaName, name, StringComparison.Ordinal));
-
-                if (matched == null)
-                {
-                    Log.Warning("[DCTravel] 当前登录上下文中不存在大区 {AreaName}, 忽略同步请求", name);
-                    return;
-                }
-
-                var account = App.AccountManager.CurrentAccount;
-
-                if (account == null)
-                {
-                    Log.Warning("[DCTravel] 当前账号不存在, 忽略大区同步请求: {AreaName}", name);
-                    return;
-                }
-
-                account.AreaName = name;
-                App.AccountManager.Save();
-                CurrentGameLaunchContext!.Area = matched;
-                Log.Information("[DCTravel] 已同步启动上下文大区为 {AreaName} (ID={AreaID})", name, matched.AreaID);
-
-                Window.Dispatcher.Invoke
-                (() =>
-                    {
-                        var uiArea = LoginPage?.LoginAreas.FirstOrDefault
-                        (a =>
-                             string.Equals(a.AreaName, name, StringComparison.Ordinal)
-                        );
-                        if (uiArea != null)
-                            LoginPage?.Area = uiArea;
-
-                        var dashboardArea = DashboardPage.Areas.FirstOrDefault
-                        (a =>
-                             string.Equals(a.AreaName, name, StringComparison.Ordinal)
-                        );
-                        if (dashboardArea != null)
-                            DashboardPage.SelectedArea = dashboardArea;
-                    }
-                );
-            }
-        );
         var dalamudLaunchService = new DalamudLaunchService(window);
         CompanionAppService = new();
         GameInjectionFlow   = new(window, dalamudLaunchService);
         GameClientFileFlow  = new GameClientFileFlow(window);
 
-        LoginFlow      = new(this, loginWorkflowService, DCTravelRuntimeService, GameClientFileFlow);
+        LoginFlow      = new(this, loginWorkflowService, GameClientFileFlow);
         GameLaunchFlow = new(this, CompanionAppService, GameClientFileFlow, dalamudLaunchService);
         DashboardFlow  = new(this);
         NewsFlow       = new(this);
@@ -170,57 +121,13 @@ internal partial class MainWindowViewModel : ObservableObject
         (
             DashboardFlow.HandleStartGameFromDashboard,
             DashboardFlow.HandleSwitchAccount,
-            DashboardFlow.HandleOpenDCTravel,
             DashboardFlow.HandleOpenDeviceProfile,
             DashboardFlow.HandleOpenAuthenticatedSiteAsync,
             DashboardFlow.HandleSetAreaFromDashboard
         );
         GameUpdateMonitor = new GameUpdateMonitorService(this);
 
-        DCTravelPage = new DCTravelViewModel
-        (
-            () => SwitchCard(LoginCardType.Dashboard),
-            () => SwitchCard(LoginCardType.DCTravelHistory),
-            () => SwitchCard(LoginCardType.DCTravel),
-            () => SwitchCard(LoginCardType.DCTravelProgress),
-            () => SwitchCard(LoginCardType.DCTravelReturn),
-            DashboardFlow.HandleSetCurrentAreaFromDCTravel,
-            () => Activate(),
-            () => Window.Dispatcher.Invoke
-            (() =>
-                {
-                    SwitchCard(LoginCardType.Dashboard, false);
-                    DashboardFlow.HandleStartGameFromDashboard(LoginAfterAction.Start);
-                }
-            ),
-            () => DCTravelRuntimeService.Client
-        )
-        {
-            AutoStartGameOnComplete = App.Settings.DCTravelAutoStartGameOnComplete
-        };
-
-        DCTravelPage.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(DCTravelPage.AutoStartGameOnComplete))
-                App.Settings.DCTravelAutoStartGameOnComplete = DCTravelPage.AutoStartGameOnComplete;
-        };
-
         DalamudStatus.RefreshStatus();
-
-        DCTravelRuntimeService.MaintenanceStateChanged += state =>
-        {
-            Window.Dispatcher.Invoke
-            (() =>
-                {
-                    var isMaintenance = state == DCTravelMaintenanceState.UnderMaintenance;
-                    DCTravelPage.IsUnderMaintenance = isMaintenance;
-                    DCTravelPage.MaintenanceMessage = isMaintenance ?
-                                                          "超域旅行服务维护中, 请稍后再试" :
-                                                          string.Empty;
-                    DashboardPage.IsDCTravelUnderMaintenance = isMaintenance;
-                }
-            );
-        };
 
         Settings.SettingsSaved += (_, _) =>
         {

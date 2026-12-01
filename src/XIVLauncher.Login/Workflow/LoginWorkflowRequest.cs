@@ -24,8 +24,6 @@ public sealed class LoginWorkflowRequest
 
     public required CancellationTokenSource LoginCancellationTokenSource { get; init; }
 
-    public required ILoginSessionRefreshSink? LoginSessionRefreshSink { get; init; }
-
     public required ILoginWorkflowUI Interaction { get; init; }
 
     public required bool RequireDeviceProfileSetupForNewLogin { get; init; }

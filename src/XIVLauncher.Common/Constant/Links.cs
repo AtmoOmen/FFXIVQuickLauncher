@@ -105,9 +105,6 @@ public static class Links
 
     #region 盛趣官方网站
 
-    /// <remarks>超域旅行官网</remarks>
-    public const string DC_TRAVEL_PAGE_URL = "https://ff14bjz.sdo.com/RegionKanTelepo";
-
     /// <remarks>充值官网</remarks>
     public const string SDO_PAYMENT_URL = $"https://pay.sdo.com/item/GWPAY-{SdoInfos.APP_ID}/";
 

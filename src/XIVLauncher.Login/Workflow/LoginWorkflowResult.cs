@@ -9,6 +9,4 @@ public sealed class LoginWorkflowResult
     public required bool IsAccountPersisted { get; init; }
 
     public required bool IsNewAccount { get; init; }
-
-    public Func<Task<string>>? RefreshGameSessionIdByQuickLoginFunc { get; init; }
 }

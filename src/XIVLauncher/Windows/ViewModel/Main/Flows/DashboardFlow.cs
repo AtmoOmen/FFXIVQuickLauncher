@@ -100,8 +100,6 @@ internal sealed class DashboardFlow
         vm.SwitchCard(LoginCardType.MainPage);
         vm.AccountSwitcher.RefreshEntries(vm.AccountManager.CurrentAccountID, false);
         vm.AccountFlow.RequestSwitchToCurrentAccount?.Invoke();
-
-        Task.Run(() => { vm.DCTravelRuntimeService.Stop(); });
     }
 
     public void HandleOpenDeviceProfile()
@@ -138,51 +136,6 @@ internal sealed class DashboardFlow
                             .WithCaption("打开官方网站失败")
                             .WithParentWindow(vm.Window)
                             .Show();
-        }
-    }
-
-    public void HandleOpenDCTravel()
-    {
-        if (vm.CurrentGameLaunchContext == null)
-            return;
-
-        vm.SwitchCard(LoginCardType.DCTravel);
-        _ = vm.DCTravelPage.InitializeAsync(vm.CurrentGameLaunchContext.Area.AreaName);
-    }
-
-    public void HandleSetCurrentAreaFromDCTravel
-    (
-        string areaName
-    )
-    {
-        if (vm.CurrentGameLaunchContext == null)
-        {
-            Log.Error("[MainWindow] currentGameLaunchContext 为空, 无法切换大区");
-            return;
-        }
-
-        var matched = vm.CurrentGameLaunchContext.Areas.FirstOrDefault
-            (a => string.Equals(a.AreaName, areaName, StringComparison.Ordinal));
-
-        if (matched != null)
-        {
-            Log.Information
-            (
-                "[MainWindow] DC Travel 完成，切换大区: {Old} → {New}",
-                vm.CurrentGameLaunchContext.Area.AreaName,
-                areaName
-            );
-
-            vm.CurrentGameLaunchContext.Area = matched;
-            vm.DashboardPage.AreaName        = matched.AreaName;
-            vm.DashboardPage.AreaStatus      = matched.AreaStatus;
-            vm.DashboardPage.SelectedArea    = matched;
-
-            if (App.AccountManager.CurrentAccount != null)
-            {
-                App.AccountManager.CurrentAccount.AreaName = matched.AreaName;
-                App.AccountManager.Save();
-            }
         }
     }
 

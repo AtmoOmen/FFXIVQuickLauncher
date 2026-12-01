@@ -11,7 +11,6 @@ public sealed partial class DashboardViewModel
 (
     Action<LoginAfterAction>   requestStartGameAction,
     Action                     requestSwitchAccountAction,
-    Action                     requestOpenDCTravelAction,
     Action                     requestOpenDeviceProfileAction,
     Func<string, string, Task> requestOpenAuthenticatedSiteAction,
     Action<LoginArea>          requestSetAreaAction
@@ -48,12 +47,6 @@ public sealed partial class DashboardViewModel
 
     public bool IsAreaOnline      => AreaStatus != 4;
     public bool IsAreaMaintenance => AreaStatus == 4;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDCTravelAvailable))]
-    public partial bool IsDCTravelUnderMaintenance { get; set; }
-
-    public bool IsDCTravelAvailable => !IsDCTravelUnderMaintenance;
 
     public LoginArea? SelectedArea
     {
@@ -99,10 +92,6 @@ public sealed partial class DashboardViewModel
 
     private bool CanSwitchAccount() =>
         !IsSwitchingAccount;
-
-    [RelayCommand]
-    private void OpenDCTravel() =>
-        requestOpenDCTravelAction();
 
     [RelayCommand]
     private void OpenDeviceProfile() =>
