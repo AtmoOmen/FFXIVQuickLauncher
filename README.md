@@ -20,7 +20,7 @@
 </div>
 
 <p align="center">
-  <img src="misc/screenshot.png" alt="XIVLauncherCN (Soil) 截图" width="960" />
+  <img src="misc/screenshot.webp" alt="XIVLauncherCN (Soil) 截图" width="960" />
 </p>
 
 ## 分支差异
