@@ -7,15 +7,16 @@ public sealed class WeGameTokenCaptureCoordinator : IWeGameTokenCaptureCoordinat
 {
     public async Task<WeGameCaptureResult?> CaptureAsync
     (
-        ILoginWorkflowUI interaction,
-        CancellationTokenSource   loginCancellationTokenSource
+        ILoginWorkflowUI        interaction,
+        CancellationTokenSource loginCancellationTokenSource
     )
     {
         var sdologinDir = await EnsureWeGamePathAsync(interaction).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(sdologinDir))
             return null;
 
-        var progress = new Progress<string>(interaction.ShowLoginMessage);
+        var progress               = new Progress<string>(interaction.ShowLoginMessage);
+        var hasRetriedElevatedCopy = false;
 
         while (true)
         {
@@ -26,9 +27,28 @@ public sealed class WeGameTokenCaptureCoordinator : IWeGameTokenCaptureCoordinat
             }
             catch (VersionDllPermissionDeniedException ex)
             {
-                var copied = await interaction.TryElevatedCopyVersionDllAsync(ex.SourcePath, ex.DestinationPath, loginCancellationTokenSource.Token).ConfigureAwait(false);
+                if (hasRetriedElevatedCopy)
+                {
+                    interaction.ShowError("写入 version.dll 失败, 请确认具有目录写入权限后重试");
+                    return null;
+                }
+
+                hasRetriedElevatedCopy = true;
+
+                var copied = await interaction.TryElevatedCopyVersionDllAsync(ex.SourcePath, ex.DestinationPath, loginCancellationTokenSource.Token).ConfigureAwait
+                                 (false);
                 if (!copied)
                     return null;
+            }
+            catch (VersionDllInUseException)
+            {
+                interaction.ShowError("version.dll 正在被占用, 请先完全关闭 WeGame 及最终幻想 14 登录器后重试");
+                return null;
+            }
+            catch (FileNotFoundException)
+            {
+                interaction.ShowError("未找到 version.dll 资源文件, 请检查程序文件是否完整或是否被安全软件误删");
+                return null;
             }
             catch (WeGameCapturePipeBusyException)
             {
@@ -46,6 +66,7 @@ public sealed class WeGameTokenCaptureCoordinator : IWeGameTokenCaptureCoordinat
     private static Task<string?> EnsureWeGamePathAsync(ILoginWorkflowUI interaction)
     {
         var currentPath = interaction.GetSavedWeGamePath();
+
         if (WeGamePathValidator.IsValidGameRoot(currentPath))
         {
             var currentSdologinDir = WeGamePathValidator.DeriveSdologinDir(currentPath!);
@@ -64,6 +85,7 @@ public sealed class WeGameTokenCaptureCoordinator : IWeGameTokenCaptureCoordinat
         }
 
         var sdologinDir = WeGamePathValidator.DeriveSdologinDir(selectedRoot);
+
         if (!WeGamePathValidator.IsValidSdologinDir(sdologinDir))
         {
             interaction.ShowError($"未在 {sdologinDir} 下找到 sdologin.exe, 请确认所选路径完整");

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Windows;
 using Microsoft.WindowsAPICodePack.Dialogs;
 using XIVLauncher.Account;
@@ -122,14 +123,18 @@ public sealed class MainWindowLoginUIService
         if (result != MessageBoxResult.OK)
             return false;
 
+        var escapedSource      = sourcePath.Replace("'", "''");
+        var escapedDestination = destinationPath.Replace("'", "''");
+        var copyScript         = $"Copy-Item -LiteralPath '{escapedSource}' -Destination '{escapedDestination}' -Force -ErrorAction Stop";
+        var encodedCommand     = Convert.ToBase64String(Encoding.Unicode.GetBytes(copyScript));
+
         var startInfo = new ProcessStartInfo
         {
-            FileName        = "cmd.exe",
-            Arguments       = $"/C copy /Y \"{sourcePath}\" \"{destinationPath}\"",
+            FileName        = "powershell.exe",
+            Arguments       = $"-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand {encodedCommand}",
             Verb            = "runas",
             UseShellExecute = true,
-            WindowStyle     = ProcessWindowStyle.Hidden,
-            CreateNoWindow  = true
+            WindowStyle     = ProcessWindowStyle.Hidden
         };
 
         try

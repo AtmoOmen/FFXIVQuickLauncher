@@ -26,6 +26,7 @@ public sealed class WeGameLoginCapturer
         var completionSource = new TaskCompletionSource<WeGameCaptureResult>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         NamedPipeServerStream pipe;
+
         try
         {
             pipe = new NamedPipeServerStream
@@ -43,25 +44,29 @@ public sealed class WeGameLoginCapturer
         }
 
         await using (pipe.ConfigureAwait(false))
-        await using (cancellationToken.Register(() =>
-                     {
-                         completionSource.TrySetCanceled(cancellationToken);
-                         try
+        await using (cancellationToken.Register
+                     (() =>
                          {
-                             pipe.Dispose();
+                             completionSource.TrySetCanceled(cancellationToken);
+
+                             try
+                             {
+                                 pipe.Dispose();
+                             }
+                             catch
+                             {
+                                 // ignored
+                             }
                          }
-                         catch
-                         {
-                         }
-                     }).ConfigureAwait(false))
+                     ).ConfigureAwait(false))
         {
             TryLaunchWeGame(progress);
 
             await pipe.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
 
-            var formatter = new SystemTextJsonFormatter();
-            var handler   = new NewLineDelimitedMessageHandler(pipe, pipe, formatter);
-            using var rpc = new JsonRpc(handler, new RpcHandler(completionSource));
+            var       formatter = new SystemTextJsonFormatter();
+            var       handler   = new NewLineDelimitedMessageHandler(pipe, pipe, formatter);
+            using var rpc       = new JsonRpc(handler, new RpcHandler(completionSource));
             rpc.StartListening();
 
             var result = await completionSource.Task.ConfigureAwait(false);
@@ -73,6 +78,7 @@ public sealed class WeGameLoginCapturer
             }
             catch
             {
+                // ignored
             }
 
             return result;
@@ -86,6 +92,7 @@ public sealed class WeGameLoginCapturer
             throw new FileNotFoundException("找不到 version.dll 资源", sourcePath);
 
         var destinationPath = Path.Combine(sdologinDir, "version.dll");
+
         if (File.Exists(destinationPath) && HashEquals(sourcePath, destinationPath))
         {
             Log.Information("version.dll 已最新, 跳过部署");
@@ -101,6 +108,10 @@ public sealed class WeGameLoginCapturer
         {
             throw new VersionDllPermissionDeniedException(sourcePath, destinationPath, ex);
         }
+        catch (IOException ex) when (IsSharingViolation(ex))
+        {
+            throw new VersionDllInUseException(destinationPath, ex);
+        }
         catch (IOException ex) when (IsAccessDenied(ex))
         {
             throw new VersionDllPermissionDeniedException(sourcePath, destinationPath, ex);
@@ -109,18 +120,38 @@ public sealed class WeGameLoginCapturer
 
     public static bool HashEquals(string sourcePath, string destinationPath)
     {
-        using var sha = SHA256.Create();
-        using var sourceStream = File.OpenRead(sourcePath);
-        using var destinationStream = File.OpenRead(destinationPath);
-        return sha.ComputeHash(sourceStream).SequenceEqual(sha.ComputeHash(destinationStream));
+        if (!File.Exists(sourcePath) || !File.Exists(destinationPath))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var sha               = SHA256.Create();
+            using var sourceStream      = File.OpenRead(sourcePath);
+            using var destinationStream = File.OpenRead(destinationPath);
+            return sha.ComputeHash(sourceStream).SequenceEqual(sha.ComputeHash(destinationStream));
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static bool IsAccessDenied(IOException ex)
     {
         const int ERR_ACCESS_DENIED = 5;
+        return (ex.HResult & 0xFFFF) == ERR_ACCESS_DENIED;
+    }
+
+    private static bool IsSharingViolation(IOException ex)
+    {
         const int ERR_SHARING_VIOLATION = 32;
-        var code = ex.HResult & 0xFFFF;
-        return code == ERR_ACCESS_DENIED || code == ERR_SHARING_VIOLATION;
+        return (ex.HResult & 0xFFFF) == ERR_SHARING_VIOLATION;
     }
 
     private static void TryLaunchWeGame(IProgress<string> progress)
@@ -144,7 +175,10 @@ public sealed class WeGameLoginCapturer
         }
     }
 
-    private sealed class RpcHandler(TaskCompletionSource<WeGameCaptureResult> completionSource)
+    private sealed class RpcHandler
+    (
+        TaskCompletionSource<WeGameCaptureResult> completionSource
+    )
     {
         [JsonRpcMethod("login.captured")]
         public string LoginCaptured(string userid, string token)
@@ -155,7 +189,12 @@ public sealed class WeGameLoginCapturer
     }
 }
 
-internal sealed class VersionDllPermissionDeniedException(string sourcePath, string destinationPath, Exception innerException)
+internal sealed class VersionDllPermissionDeniedException
+(
+    string    sourcePath,
+    string    destinationPath,
+    Exception innerException
+)
     : Exception($"无权限写入 {destinationPath}", innerException)
 {
     public string SourcePath { get; } = sourcePath;
@@ -163,5 +202,8 @@ internal sealed class VersionDllPermissionDeniedException(string sourcePath, str
     public string DestinationPath { get; } = destinationPath;
 }
 
-internal sealed class WeGameCapturePipeBusyException(Exception innerException)
+internal sealed class WeGameCapturePipeBusyException
+(
+    Exception innerException
+)
     : Exception("命名管道 ApkalluCaller 已被另一个进程占用", innerException);

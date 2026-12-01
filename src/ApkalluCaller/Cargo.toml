@@ -1,0 +1,25 @@
+[package]
+name = "ApkalluCaller"
+version = "0.1.0"
+edition = "2024"
+# build = "build.rs"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+proxygen-macros = "0.5.1"
+libc = "0.2.149"
+winapi = { version = "0.3.9", features = ["minwindef", "libloaderapi", "processthreadsapi", "consoleapi", "processenv", "winbase", "winuser", "errhandlingapi", "ntdef", "winnt", "sysinfoapi", "psapi", "tlhelp32", "handleapi"] }
+minhook = "0.7"
+patternscan = "1.2.0"
+log = "0.4"
+simplelog = "0.12"
+interprocess = "2"
+jsonrpc-lite = "0.7"
+serde_json = "1"
+
+[lib]
+name = "version"
+crate-type = ["cdylib"]
+[patch.crates-io]
+proxygen-macros = { git = "https://github.com/Loskh/proxygen.git" }
