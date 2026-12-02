@@ -27,8 +27,9 @@ public partial class MainWindow
 
         LoginCard.AccountListView.ContextMenu!.DataContext = Model.AccountSwitcher;
 
-        Model.NewsFlow.NewsItemsUpdated += items => Dispatcher.Invoke(() => NewsList.SetNewsItems(items));
-        Model.NewsFlow.BannersUpdated += bitmaps => Dispatcher.Invoke
+        Model.NewsFlow.HeadlinesUpdated += (announcements, topics) => Dispatcher.Invoke(() => NewsList.SetHeadlines(announcements, topics));
+        Model.NewsFlow.NewsLoadFailed   += message => Dispatcher.Invoke(() => NewsList.ShowError(message));
+        Model.NewsFlow.BannersUpdated   += bitmaps => Dispatcher.Invoke
         (() =>
             {
                 NewsCarousel.UpdateBanners(bitmaps);
@@ -73,22 +74,13 @@ public partial class MainWindow
         // 订阅控件事件
         NewsCarousel.BannerClicked             += Model.NewsFlow.OpenBanner;
         NewsList.NewsClicked                   += Model.NewsFlow.OpenNews;
+        NewsList.NewsCenterClicked             += Model.NewsFlow.OpenNewsCenter;
         LoginCard.SettingsRequested            += OnSettingsRequested;
         LoginCard.AccountSwitchRequested       += OnAccountSwitchRequested;
         LoginCard.AccountFieldCopyRequested    += OnAccountFieldCopyRequested;
         LoginCard.ClearCurrentAccountRequested += OnClearCurrentAccountRequested;
 
-        NewsList.SetNewsItems
-        (
-            new List<News>
-            {
-                new()
-                {
-                    Title = "加载中…",
-                    Tag   = "DlError"
-                }
-            }
-        );
+        NewsList.ShowLoading();
 
         Title += " v" + AppUtil.GetAssemblyVersion();
     }

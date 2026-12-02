@@ -37,7 +37,12 @@ internal sealed class NewsFlow
     /// <summary>
     ///     由 View 赋值, 刷新新闻列表时更新界面
     /// </summary>
-    public Action<IEnumerable<News>>? NewsItemsUpdated { get; set; }
+    public Action<IReadOnlyList<News>, IReadOnlyList<News>>? HeadlinesUpdated { get; set; }
+
+    /// <summary>
+    ///     由 View 赋值, 首次加载失败时展示错误态
+    /// </summary>
+    public Action<string>? NewsLoadFailed { get; set; }
 
     /// <summary>
     ///     由 View 赋值, 刷新轮播横幅时更新界面
@@ -56,9 +61,10 @@ internal sealed class NewsFlow
     {
         if (!string.IsNullOrEmpty(item.Url))
             OpenUrl(item.Url);
-        else if (!string.IsNullOrEmpty(item.ID))
-            OpenUrl(Links.SDO_NEWS_ARTICLE_BASE_URL + item.ID);
     }
+
+    public void OpenNewsCenter() =>
+        OpenUrl(Links.SDO_NEWS_CENTER_URL);
 
     private static void OpenUrl(string url) =>
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
@@ -137,7 +143,7 @@ internal sealed class NewsFlow
 
             if (headlines == null)
             {
-                NewsItemsUpdated?.Invoke(new List<News> { new() { Title = "无法获取公告信息", Tag = "DlError" } });
+                NewsLoadFailed?.Invoke("无法获取公告信息");
             }
             else
             {
@@ -149,10 +155,11 @@ internal sealed class NewsFlow
 
         headlines = refreshedHeadlines;
 
-        var newsItems = refreshedHeadlines.News?.OrderByDescending(n => n.Date).ToList() ?? new List<News>();
+        var announcements = refreshedHeadlines.News;
+        var topics        = refreshedHeadlines.Topics;
 
-        NewsItemsUpdated?.Invoke(newsItems);
-        Log.Information("新闻已刷新, 共 {NewsCount} 条", newsItems.Count);
+        HeadlinesUpdated?.Invoke(announcements, topics);
+        Log.Information("新闻已刷新, 公告 {AnnouncementCount} 条, 资讯 {TopicCount} 条", announcements.Length, topics.Length);
         await SetupBanners(refreshedHeadlines.Banner).ConfigureAwait(false);
     }
 

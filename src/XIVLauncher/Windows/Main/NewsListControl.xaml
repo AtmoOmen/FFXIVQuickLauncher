@@ -4,10 +4,12 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
-             xmlns:site="clr-namespace:XIVLauncher.Common.Http.Site;assembly=XIVLauncher.Common"
+             xmlns:models="clr-namespace:XIVLauncher.Windows.ViewModel.Main.Models"
              mc:Ignorable="d"
-             d:DesignHeight="200" d:DesignWidth="450">
+             d:DesignHeight="268" d:DesignWidth="450">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="NewsBoolToVis" />
+
         <!-- 细圆角滚动条样式 -->
         <Style x:Key="NewsScrollBarStyle"
                TargetType="ScrollBar"
@@ -24,193 +26,389 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+
+        <!-- 顶部分栏胶囊 -->
+        <Style x:Key="NewsTabButtonStyle" TargetType="RadioButton">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid>
+                            <Border x:Name="TabBackdrop"
+                                    CornerRadius="6"
+                                    Background="{DynamicResource MaterialDesign.Brush.Primary}"
+                                    Opacity="0" />
+                            <Border Padding="9,3">
+                                <TextBlock x:Name="TabText"
+                                           Text="{TemplateBinding Content}"
+                                           FontSize="{TemplateBinding FontSize}"
+                                           Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                                           Opacity="0.62" />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TabBackdrop" Property="Opacity" Value="0.07" />
+                                <Setter TargetName="TabText" Property="Opacity" Value="0.95" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="TabBackdrop" Property="Opacity" Value="0.16" />
+                                <Setter TargetName="TabText" Property="Opacity" Value="1" />
+                                <Setter TargetName="TabText" Property="FontWeight" Value="SemiBold" />
+                                <Setter TargetName="TabText" Property="Foreground"
+                                        Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 分组标题 -->
+        <DataTemplate DataType="{x:Type models:NewsSectionHeader}">
+            <Grid x:Name="HeaderRoot" Margin="4,8,4,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border x:Name="HeaderBar"
+                        Grid.Column="0"
+                        Width="3" Height="10"
+                        CornerRadius="1.5"
+                        VerticalAlignment="Center"
+                        Background="#FFFFA726" />
+
+                <TextBlock x:Name="HeaderTitle"
+                           Grid.Column="1"
+                           Margin="6,0,0,0"
+                           Text="{Binding Title}"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+
+                <TextBlock Grid.Column="2"
+                           Margin="5,0,0,0"
+                           Text="{Binding Subtitle}"
+                           FontSize="9"
+                           FontWeight="SemiBold"
+                           Opacity="0.4"
+                           VerticalAlignment="Center" />
+
+                <Border Grid.Column="3"
+                        Height="1"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center"
+                        Background="#14FFFFFF" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsFirst}" Value="True">
+                    <Setter TargetName="HeaderRoot" Property="Margin" Value="4,2,4,3" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsAnnouncement}" Value="False">
+                    <Setter TargetName="HeaderBar" Property="Background" Value="#FF64B5F6" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- 新闻条目 -->
+        <DataTemplate DataType="{x:Type models:NewsDisplayItem}">
+            <Grid x:Name="RowRoot"
+                  MinHeight="28"
+                  Margin="0,1"
+                  Background="Transparent"
+                  Cursor="Hand"
+                  MouseLeftButtonUp="NewsRow_OnMouseLeftButtonUp">
+                <Grid.ToolTip>
+                    <ToolTip MaxWidth="340" Padding="10,8">
+                        <StackPanel>
+                            <TextBlock TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold">
+                                <Run Text="{Binding DateText, Mode=OneWay}" />
+                                <Run Text="  " />
+                                <Run Text="{Binding Title, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding Summary}"
+                                       Margin="0,6,0,0"
+                                       FontSize="11"
+                                       Opacity="0.78"
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding HasSummary, Converter={StaticResource NewsBoolToVis}}" />
+                        </StackPanel>
+                    </ToolTip>
+                </Grid.ToolTip>
+
+                <!-- 置顶维护底色 -->
+                <Border x:Name="PinnedBackground" CornerRadius="7" Background="#14EF5350" Visibility="Collapsed" />
+
+                <!-- 悬停底色 -->
+                <Border x:Name="HoverBackground" CornerRadius="7" Opacity="0"
+                        Background="{DynamicResource MaterialDesign.Brush.Foreground}" />
+
+                <Border x:Name="PinnedBar"
+                        Width="2.5" Height="14"
+                        Margin="2,0,0,0"
+                        CornerRadius="1.25"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Background="#FFEF5350"
+                        Visibility="Collapsed" />
+
+                <Grid Margin="8,0,4,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Ellipse x:Name="RecentDot"
+                             Grid.Column="0"
+                             Width="5" Height="5"
+                             HorizontalAlignment="Left"
+                             VerticalAlignment="Center"
+                             Fill="#FF4ADE80"
+                             Visibility="Collapsed" />
+
+                    <TextBlock x:Name="DateLabel"
+                               Grid.Column="1"
+                               Width="66"
+                               Text="{Binding DateText}"
+                               FontSize="10.5"
+                               FontFamily="Consolas, Segoe UI"
+                               VerticalAlignment="Center"
+                               Opacity="0.52" />
+
+                    <Border x:Name="Badge"
+                            Grid.Column="2"
+                            Margin="0,0,5,0"
+                            Padding="4,1"
+                            CornerRadius="4"
+                            BorderThickness="1"
+                            VerticalAlignment="Center"
+                            Visibility="Collapsed">
+                        <TextBlock x:Name="BadgeLabel"
+                                   Text="{Binding BadgeText}"
+                                   FontSize="9.5"
+                                   FontWeight="SemiBold" />
+                    </Border>
+
+                    <TextBlock x:Name="TitleLabel"
+                               Grid.Column="3"
+                               Text="{Binding Title}"
+                               FontSize="12"
+                               TextWrapping="NoWrap"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+
+                    <materialDesign:PackIcon x:Name="Chevron"
+                                             Grid.Column="4"
+                                             Kind="ChevronRight"
+                                             Width="14" Height="14"
+                                             VerticalAlignment="Center"
+                                             Opacity="0" />
+                </Grid>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsRecent}" Value="True">
+                    <Setter TargetName="RecentDot" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasBadge}" Value="True">
+                    <Setter TargetName="Badge" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BadgeKind}" Value="Maintenance">
+                    <Setter TargetName="Badge" Property="Background" Value="#26EF5350" />
+                    <Setter TargetName="Badge" Property="BorderBrush" Value="#55EF5350" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="#FFFF8A80" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BadgeKind}" Value="Incident">
+                    <Setter TargetName="Badge" Property="Background" Value="#30F44336" />
+                    <Setter TargetName="Badge" Property="BorderBrush" Value="#66F44336" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="#FFFF5252" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BadgeKind}" Value="Hotfix">
+                    <Setter TargetName="Badge" Property="Background" Value="#24FFA726" />
+                    <Setter TargetName="Badge" Property="BorderBrush" Value="#4DFFA726" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="#FFFFCC80" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BadgeKind}" Value="Event">
+                    <Setter TargetName="Badge" Property="Background" Value="#2042A5F5" />
+                    <Setter TargetName="Badge" Property="BorderBrush" Value="#4542A5F5" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="#FF90CAF9" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                    <Setter TargetName="DateLabel" Property="Foreground" Value="#FFFFB74D" />
+                    <Setter TargetName="DateLabel" Property="Opacity" Value="1" />
+                    <Setter TargetName="DateLabel" Property="FontWeight" Value="SemiBold" />
+                    <Setter TargetName="TitleLabel" Property="FontWeight" Value="Medium" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsPinnedMaintenance}" Value="True">
+                    <Setter TargetName="PinnedBackground" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="PinnedBar" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <Trigger SourceName="RowRoot" Property="IsMouseOver" Value="True">
+                    <Trigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="HoverBackground"
+                                                 Storyboard.TargetProperty="Opacity"
+                                                 To="0.07" Duration="0:0:0.15">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseOut" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Chevron"
+                                                 Storyboard.TargetProperty="Opacity"
+                                                 To="0.55" Duration="0:0:0.15" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.EnterActions>
+                    <Trigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="HoverBackground"
+                                                 Storyboard.TargetProperty="Opacity"
+                                                 To="0" Duration="0:0:0.15">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseOut" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Chevron"
+                                                 Storyboard.TargetProperty="Opacity"
+                                                 To="0" Duration="0:0:0.15" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.ExitActions>
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
     </UserControl.Resources>
 
     <materialDesign:Card
         Margin="0"
-        VerticalAlignment="Stretch"
         HorizontalAlignment="Stretch"
+        VerticalAlignment="Stretch"
         UniformCornerRadius="12"
         materialDesign:ElevationAssist.Elevation="Dp2">
-        <ListBox x:Name="NewsListView"
-                 MouseUp="NewsListView_OnMouseUp"
-                 Background="Transparent"
-                 BorderThickness="0"
-                 Padding="6,5"
-                 ScrollViewer.CanContentScroll="True"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto"
-                 VirtualizingPanel.ScrollUnit="Pixel"
-                 VirtualizingPanel.VirtualizationMode="Recycling"
-                 HorizontalContentAlignment="Stretch">
-            <ListBox.Template>
-                <ControlTemplate TargetType="ListBox">
-                    <Border
-                        Background="{TemplateBinding Background}"
-                        BorderThickness="{TemplateBinding BorderThickness}"
-                        Padding="{TemplateBinding Padding}"
-                        CornerRadius="8">
-                        <ScrollViewer
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- 分栏与官网入口 -->
+            <Border Grid.Row="0"
+                    Height="34"
+                    Padding="8,0,6,0"
+                    BorderThickness="0,0,0,1"
+                    BorderBrush="#14FFFFFF">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <RadioButton x:Name="AllTab"
+                                     Content="综合"
+                                     Tag="All"
+                                     GroupName="NewsCategoryTab"
+                                     Style="{StaticResource NewsTabButtonStyle}"
+                                     IsChecked="True"
+                                     Checked="CategoryTab_OnChecked" />
+                        <RadioButton x:Name="AnnouncementsTab"
+                                     Content="公告"
+                                     Tag="Announcements"
+                                     GroupName="NewsCategoryTab"
+                                     Style="{StaticResource NewsTabButtonStyle}"
+                                     Checked="CategoryTab_OnChecked" />
+                        <RadioButton x:Name="TopicsTab"
+                                     Content="资讯"
+                                     Tag="Topics"
+                                     GroupName="NewsCategoryTab"
+                                     Style="{StaticResource NewsTabButtonStyle}"
+                                     Checked="CategoryTab_OnChecked" />
+                    </StackPanel>
+
+                    <Button x:Name="NewsCenterButton"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Width="24" Height="24"
+                            Padding="0"
+                            BorderThickness="0"
+                            Background="Transparent"
+                            Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
                             Focusable="False"
-                            CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
-                            HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
-                            VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
-                            <ScrollViewer.Resources>
-                                <Style TargetType="ScrollBar" BasedOn="{StaticResource NewsScrollBarStyle}" />
-                            </ScrollViewer.Resources>
-                            <ItemsPresenter />
-                        </ScrollViewer>
-                    </Border>
-                </ControlTemplate>
-            </ListBox.Template>
-            <ListBox.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <VirtualizingStackPanel />
-                </ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                    <Setter Property="MinHeight" Value="32" />
-                    <Setter Property="Padding" Value="6,4,6,4" />
-                    <Setter Property="Margin" Value="0,1" />
-                    <Setter Property="Cursor" Value="Hand" />
-                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="ListBoxItem">
-                                <Grid>
-                                    <!-- 悬停/选中背景, 圆角与容器呼应 -->
-                                    <Border x:Name="HoverBg"
-                                            Background="{DynamicResource MaterialDesign.Brush.Primary}"
-                                            CornerRadius="8"
-                                            Opacity="0" />
-                                    <Border x:Name="SelectedBg"
-                                            Background="{DynamicResource MaterialDesign.Brush.Primary}"
-                                            CornerRadius="8"
-                                            Opacity="0" />
-                                    <ContentPresenter
-                                        Margin="{TemplateBinding Padding}"
-                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                </Grid>
+                            Cursor="Hand"
+                            ToolTip="前往官网新闻中心"
+                            Click="NewsCenterButton_OnClick">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="ButtonBackdrop"
+                                        CornerRadius="6"
+                                        Background="Transparent">
+                                    <materialDesign:PackIcon x:Name="ButtonIcon"
+                                                             Kind="OpenInNew"
+                                                             Width="14" Height="14"
+                                                             HorizontalAlignment="Center"
+                                                             VerticalAlignment="Center"
+                                                             Opacity="0.55" />
+                                </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Trigger.EnterActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation
-                                                        Storyboard.TargetName="HoverBg"
-                                                        Storyboard.TargetProperty="Opacity"
-                                                        To="0.08" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <CubicEase EasingMode="EaseOut" />
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </Trigger.EnterActions>
-                                        <Trigger.ExitActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation
-                                                        Storyboard.TargetName="HoverBg"
-                                                        Storyboard.TargetProperty="Opacity"
-                                                        To="0" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <CubicEase EasingMode="EaseOut" />
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </Trigger.ExitActions>
-                                    </Trigger>
-                                    <Trigger Property="IsSelected" Value="True">
-                                        <Trigger.EnterActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation
-                                                        Storyboard.TargetName="SelectedBg"
-                                                        Storyboard.TargetProperty="Opacity"
-                                                        To="0.14" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <CubicEase EasingMode="EaseOut" />
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </Trigger.EnterActions>
-                                        <Trigger.ExitActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation
-                                                        Storyboard.TargetName="SelectedBg"
-                                                        Storyboard.TargetProperty="Opacity"
-                                                        To="0" Duration="0:0:0.15">
-                                                        <DoubleAnimation.EasingFunction>
-                                                            <CubicEase EasingMode="EaseOut" />
-                                                        </DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </Trigger.ExitActions>
+                                        <Setter TargetName="ButtonBackdrop" Property="Background" Value="#12FFFFFF" />
+                                        <Setter TargetName="ButtonIcon" Property="Opacity" Value="0.95" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </ListBox.ItemContainerStyle>
-            <ListBox.ItemTemplate>
-                <DataTemplate DataType="site:News">
-                    <Grid Background="Transparent">
-                        <Grid.ToolTip>
-                            <ToolTip Placement="Right">
-                                <TextBlock>
-                                    <Run Text="{Binding Date, StringFormat={}{0:yyyy-MM-dd}}"
-                                         Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
-                                         FontWeight="SemiBold" />
-                                    <Run Text="  " />
-                                    <Run Text="{Binding Title}" />
-                                </TextBlock>
-                            </ToolTip>
-                        </Grid.ToolTip>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                        </Button.Template>
+                    </Button>
+                </Grid>
+            </Border>
 
-                        <Border Grid.Column="0"
-                                Background="#1EFF9800"
-                                CornerRadius="4"
-                                Padding="5,2"
-                                Margin="0,0,6,0"
+            <!-- 列表与状态层 -->
+            <Grid Grid.Row="1">
+                <ScrollViewer x:Name="NewsScrollViewer"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer.Resources>
+                        <Style TargetType="ScrollBar" BasedOn="{StaticResource NewsScrollBarStyle}" />
+                    </ScrollViewer.Resources>
+                    <ItemsControl x:Name="NewsItemsControl" Margin="6,4,6,6" />
+                </ScrollViewer>
+
+                <Grid x:Name="StatusOverlay" Background="Transparent">
+                    <StackPanel x:Name="LoadingPanel"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Center"
                                 VerticalAlignment="Center">
-                            <TextBlock VerticalAlignment="Center"
-                                       HorizontalAlignment="Center"
-                                       Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
-                                       FontSize="10"
-                                       FontWeight="SemiBold"
-                                       Text="{Binding Date, StringFormat={}{0:yyyy-MM-dd}}" />
-                        </Border>
+                        <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
+                                     IsIndeterminate="True"
+                                     Width="16" Height="16"
+                                     Margin="0,0,8,0" />
+                        <TextBlock Text="正在获取官方公告…"
+                                   FontSize="11"
+                                   Opacity="0.6"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
 
-                        <TextBlock Grid.Column="1"
-                                   Margin="4,0,4,0"
-                                   VerticalAlignment="Center"
-                                   FontSize="12"
-                                   LineHeight="16"
-                                   Text="{Binding Title}"
-                                   TextWrapping="Wrap" />
-
-                        <materialDesign:PackIcon Grid.Column="2"
-                                                 Kind="ChevronRight"
-                                                 VerticalAlignment="Center"
-                                                 Width="14" Height="14"
-                                                 Opacity="0.4" />
-                    </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+                    <StackPanel x:Name="ErrorPanel"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed">
+                        <materialDesign:PackIcon Kind="AlertCircleOutline"
+                                                 Width="16" Height="16"
+                                                 Margin="0,0,8,0"
+                                                 Opacity="0.6"
+                                                 VerticalAlignment="Center" />
+                        <TextBlock x:Name="ErrorText"
+                                   FontSize="11"
+                                   Opacity="0.6"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
     </materialDesign:Card>
 </UserControl>

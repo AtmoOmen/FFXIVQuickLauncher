@@ -93,12 +93,19 @@ public static class Links
     /// <remarks>文章正文</remarks>
     public const string SDO_NEWS_ARTICLE_BASE_URL = "https://ff.web.sdo.com/web8/index.html#/newstab/newscont/";
 
+    /// <remarks>官网新闻中心</remarks>
+    public const string SDO_NEWS_CENTER_URL = "https://ff.web.sdo.com/web8/index.html#/newstab/newslist";
+
     /// <remarks>轮播图</remarks>
     public const string SDO_NEWS_BANNER_API_URL = "https://cqnews.web.sdo.com/api/news/newsList?gameCode=ff&CategoryCode=5203&pageIndex=0&pageSize=8";
 
-    /// <remarks>文章列表</remarks>
-    public const string SDO_NEWS_LIST_API_URL =
-        "https://cqnews.web.sdo.com/api/news/newsList?gameCode=ff&CategoryCode=8324,8325,8326,8327,5309,5310,5311,5312,5313&pageIndex=0&pageSize=16";
+    /// <remarks>公告列表 (维护 8325 / 故障 8326 / 热修 8327)</remarks>
+    public const string SDO_NEWS_ANNOUNCEMENT_API_URL =
+        "https://cqnews.web.sdo.com/api/news/newsList?gameCode=ff&CategoryCode=8324,8325,8326,8327&pageIndex=0&pageSize=12";
+
+    /// <remarks>资讯列表 (活动 5311 等)</remarks>
+    public const string SDO_NEWS_TOPICS_API_URL =
+        "https://cqnews.web.sdo.com/api/news/newsList?gameCode=ff&CategoryCode=5309,5310,5311,5312,5313&pageIndex=0&pageSize=16";
 
     #endregion
 

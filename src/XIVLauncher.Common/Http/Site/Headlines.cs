@@ -11,36 +11,36 @@ namespace XIVLauncher.Common.Http.Site;
 public partial class Headlines
 {
     private const          int       NEWS_HTTP_ATTEMPTS    = 3;
+    private const          string    HIDDEN_SUMMARY        = "333";
     private static readonly TimeSpan NEWS_HTTP_RETRY_DELAY = TimeSpan.FromSeconds(2);
 
+    /// <summary>
+    ///     公告, 官方按置顶权重与发布时间排序
+    /// </summary>
     [JsonProperty("news")]
-    public required News[] News { get; set; }
+    public News[] News { get; set; } = [];
 
+    /// <summary>
+    ///     资讯, 官方按置顶权重与发布时间排序
+    /// </summary>
     [JsonProperty("topics")]
-    public News[] Topics { get; set; } = null!;
-
-    [JsonProperty("pinned")]
-    public News[] Pinned { get; set; } = null!;
+    public News[] Topics { get; set; } = [];
 
     [JsonProperty("banner")]
-    public Banner[] Banner { get; set; } = null!;
+    public Banner[] Banner { get; set; } = [];
 }
 
 public partial class Headlines
 {
     public static async Task<Headlines> GetHeadlinesAsync(Launcher game)
     {
-        Banner[] banners;
+        var bannersTask       = GetBannersSafeAsync(game);
+        var announcementsTask = GetCategoryNewsAsync(game, Links.SDO_NEWS_ANNOUNCEMENT_API_URL);
+        var topicsTask        = GetCategoryNewsAsync(game, Links.SDO_NEWS_TOPICS_API_URL);
 
-        try
-        {
-            banners = await GetBannersAsync(game).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "轮播列表获取失败, 本次新闻不做轮播去重");
-            banners = [];
-        }
+        await Task.WhenAll(bannersTask, announcementsTask, topicsTask).ConfigureAwait(false);
+
+        var banners = await bannersTask.ConfigureAwait(false);
 
         var bannerTitles = new HashSet<string>
         (
@@ -57,34 +57,46 @@ public partial class Headlines
                 .Select(newsId => newsId!.Value)
         );
 
-        var headlines = new Headlines
+        return new Headlines
         {
             Banner = banners,
-            News = (await GetNewsAsync(game).ConfigureAwait(false))
-                   .Where(news => !IsBannerNews(news, bannerTitles, bannerNewsIds))
-                   .ToArray()
+            News   = await announcementsTask.ConfigureAwait(false),
+            Topics = (await topicsTask.ConfigureAwait(false))
+                     .Where(news => !IsBannerNews(news, bannerTitles, bannerNewsIds))
+                     .ToArray()
         };
-
-        return headlines;
     }
 
     private static bool IsBannerNews(News news, HashSet<string> bannerTitles, HashSet<int> bannerNewsIds) =>
-        bannerTitles.Contains(news.Title) || int.TryParse(news.ID, NumberStyles.Integer, CultureInfo.InvariantCulture, out var newsId) && bannerNewsIds.Contains(newsId);
+        bannerTitles.Contains(news.Title) ||
+        int.TryParse(news.ID, NumberStyles.Integer, CultureInfo.InvariantCulture, out var newsId) &&
+        bannerNewsIds.Contains(newsId);
 
-    private static async Task<Banner[]> GetBannersAsync(Launcher game)
+    private static async Task<Banner[]> GetBannersSafeAsync(Launcher game)
     {
-        var json = await DownloadTextWithRetryAsync(game, Links.SDO_NEWS_BANNER_API_URL).ConfigureAwait(false);
+        try
+        {
+            var json      = await DownloadTextWithRetryAsync(game, Links.SDO_NEWS_BANNER_API_URL).ConfigureAwait(false);
+            var bannerRoot = JsonConvert.DeserializeObject<BannerRoot>(json);
 
-        var sdoBanner = JsonConvert.DeserializeObject<BannerRoot>(json);
-        return sdoBanner?.Banners ?? [];
+            return bannerRoot?.Banners ?? [];
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "轮播列表获取失败, 本次资讯不做轮播去重");
+
+            return [];
+        }
     }
 
-    private static async Task<News[]> GetNewsAsync(Launcher game)
+    private static async Task<News[]> GetCategoryNewsAsync(Launcher game, string url)
     {
-        var json = await DownloadTextWithRetryAsync(game, Links.SDO_NEWS_LIST_API_URL).ConfigureAwait(false);
+        var json    = await DownloadTextWithRetryAsync(game, url).ConfigureAwait(false);
+        var newsRoot = JsonConvert.DeserializeObject<NewsRoot>(json);
 
-        var sdoNews = JsonConvert.DeserializeObject<NewsRoot>(json);
-        return sdoNews?.News ?? [];
+        return (newsRoot?.News ?? [])
+               .Where(news => !string.Equals(news.Summary?.Trim(), HIDDEN_SUMMARY, StringComparison.Ordinal))
+               .ToArray();
     }
 
     private static async Task<string> DownloadTextWithRetryAsync(Launcher game, string url)
