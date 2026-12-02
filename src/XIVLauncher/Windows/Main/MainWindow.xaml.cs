@@ -204,7 +204,7 @@ public partial class MainWindow
             PreserveWindowPosition.RestorePosition(this);
 
             Width  = 780;
-            Height = 580;
+            Height = 588;
         }
         catch (Exception ex)
         {

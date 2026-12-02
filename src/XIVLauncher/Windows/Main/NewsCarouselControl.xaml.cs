@@ -15,11 +15,25 @@ namespace XIVLauncher.Windows.Main;
 /// </summary>
 public partial class NewsCarouselControl
 {
+    public static readonly DependencyProperty BannerHeightProperty =
+        DependencyProperty.Register(nameof(BannerHeight), typeof(double), typeof(NewsCarouselControl), new PropertyMetadata(241d));
+
+    private static readonly ImageSource PlaceholderImage = CreatePlaceholderImage();
+
     private DispatcherTimer?                     bannerChangeTimer;
     private ObservableCollection<BannerDotInfo>? bannerDotList;
     private BitmapImage[]?                       bannerBitmaps;
     private int                                  currentBannerIndex;
     private bool                                 isBannerRotationActive;
+
+    /// <summary>
+    ///     横幅图片区域高度, 不含下方圆点指示器
+    /// </summary>
+    public double BannerHeight
+    {
+        get => (double)GetValue(BannerHeightProperty);
+        set => SetValue(BannerHeightProperty, value);
+    }
 
     /// <summary>
     ///     横幅被点击时触发, 参数为当前横幅索引
@@ -58,9 +72,21 @@ public partial class NewsCarouselControl
         currentBannerIndex = 0;
         BannerBrush.ImageSource = bitmaps.Length > 0 ?
                                       bitmaps[0] :
-                                      null;
+                                      PlaceholderImage;
         BannerDot.ItemsSource = bannerDotList;
         SetBannerDotActiveState(0);
+    }
+
+    private static ImageSource CreatePlaceholderImage()
+    {
+        var placeholder = new BitmapImage();
+        placeholder.BeginInit();
+        placeholder.UriSource   = new Uri("pack://application:,,,/Resources/placeholder-news.png");
+        placeholder.CacheOption = BitmapCacheOption.OnLoad;
+        placeholder.EndInit();
+        placeholder.Freeze();
+
+        return placeholder;
     }
 
     /// <summary>
@@ -72,7 +98,7 @@ public partial class NewsCarouselControl
         BannerBrush.BeginAnimation(Brush.OpacityProperty, null);
         bannerBitmaps           = null;
         bannerDotList           = null;
-        BannerBrush.ImageSource = null;
+        BannerBrush.ImageSource = PlaceholderImage;
         BannerDot.ItemsSource   = null;
     }
 
