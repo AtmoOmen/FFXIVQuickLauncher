@@ -528,7 +528,7 @@
                 <!-- 购卡充值 -->
                 <Button Grid.Row="0" Grid.Column="0"
                         Style="{StaticResource DashboardServiceTileStyle}"
-                        ToolTip="打开购卡充值（自动登录）"
+                        ToolTip="打开盛趣游戏充值中心"
                         Command="{Binding DashboardPage.OpenPaymentCommand}">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <materialDesign:PackIcon Kind="ClockPlusOutline"
@@ -547,7 +547,7 @@
                 <!-- 商城中心 -->
                 <Button Grid.Row="0" Grid.Column="2"
                         Style="{StaticResource DashboardServiceTileStyle}"
-                        ToolTip="打开道具商城（自动登录）"
+                        ToolTip="打开盛趣游戏商城"
                         Command="{Binding DashboardPage.OpenShopCommand}">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <materialDesign:PackIcon Kind="CartOutline"
@@ -566,7 +566,7 @@
                 <!-- 陆行鸟礼物站 -->
                 <Button Grid.Row="0" Grid.Column="4"
                         Style="{StaticResource DashboardServiceTileStyle}"
-                        ToolTip="打开陆行鸟礼物站（自动登录）"
+                        ToolTip="打开陆行鸟礼物站"
                         Command="{Binding DashboardPage.OpenGiftsStationCommand}">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <materialDesign:PackIcon Kind="GiftOutline"
@@ -585,7 +585,7 @@
                 <!-- 石之家 -->
                 <Button Grid.Row="2" Grid.Column="0"
                         Style="{StaticResource DashboardServiceTileStyle}"
-                        ToolTip="打开石之家社区（自动登录）"
+                        ToolTip="打开石之家社区"
                         Command="{Binding DashboardPage.OpenRisingStonesCommand}">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <materialDesign:PackIcon Kind="HomeVariantOutline"
@@ -604,7 +604,7 @@
                 <!-- 后勤补给站 -->
                 <Button Grid.Row="2" Grid.Column="2"
                         Style="{StaticResource DashboardServiceTileStyle}"
-                        ToolTip="打开大国防联军后勤补给站（自动登录）"
+                        ToolTip="打开大国防联军后勤补给站"
                         Command="{Binding DashboardPage.OpenSupplyStationCommand}">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <materialDesign:PackIcon Kind="PackageVariantClosed"
@@ -624,7 +624,7 @@
                 <Button x:Name="OfficialAccountsButton"
                         Grid.Row="2" Grid.Column="4"
                         Style="{StaticResource DashboardServiceTileStyle}"
-                        ToolTip="关注最终幻想14 官方社交账号"
+                        ToolTip="关注《最终幻想XIV》官方社交媒体账号"
                         Click="OfficialAccountsButton_OnClick">
                     <Grid>
                         <materialDesign:PackIcon Kind="MenuUp"
@@ -666,7 +666,7 @@
                                          UniformCornerRadius="10"
                                          materialDesign:ElevationAssist.Elevation="Dp6">
                         <StackPanel Margin="5">
-                            <TextBlock Text="官方社媒"
+                            <TextBlock Text="官方账号"
                                        Style="{StaticResource DashboardSectionLabelStyle}"
                                        Margin="8,4,8,4" />
 
