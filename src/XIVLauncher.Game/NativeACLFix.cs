@@ -7,10 +7,17 @@ using XIVLauncher.Game.Exceptions;
 
 namespace XIVLauncher.Game;
 
-public static class NativeAclFix
+public static class NativeACLFix
 {
     public static Process LaunchGame
-        (string workingDir, string exePath, string arguments, IDictionary<string, string> envVars, DPIAwareness dpiAwareness, Action<Process> beforeResume)
+    (
+        string                      workingDir,
+        string                      exePath,
+        string                      arguments,
+        IDictionary<string, string> envVars,
+        DPIAwareness                dpiAwareness,
+        Action<Process>             beforeResume
+    )
     {
         Process? process = null;
 
@@ -26,13 +33,13 @@ public static class NativeAclFix
             0
         );
 
-        if (PInvoke.SetEntriesInAcl(1, ref pExplicitAccess, nint.Zero, out var newAcl) != 0)
+        if (PInvoke.SetEntriesInAcl(1, ref pExplicitAccess, nint.Zero, out var newACL) != 0)
             throw new Win32Exception(Marshal.GetLastWin32Error());
 
         if (!PInvoke.InitializeSecurityDescriptor(out var secDesc, PInvoke.SECURITY_DESCRIPTOR_REVISION))
             throw new Win32Exception(Marshal.GetLastWin32Error());
 
-        if (!PInvoke.SetSecurityDescriptorDacl(ref secDesc, true, newAcl, false))
+        if (!PInvoke.SetSecurityDescriptorDacl(ref secDesc, true, newACL, false))
             throw new Win32Exception(Marshal.GetLastWin32Error());
 
         var psecDesc = Marshal.AllocHGlobal(Marshal.SizeOf<PInvoke.SECURITY_DESCRIPTOR>());
@@ -117,7 +124,7 @@ public static class NativeAclFix
             }
             catch (Exception ex)
             {
-                Log.Error(ex, "[NativeAclFix] Caught error when waiting for game");
+                Log.Error(ex, "[NativeACLFix] 等待游戏过程中发生错误。");
                 throw;
             }
 
@@ -150,7 +157,7 @@ public static class NativeAclFix
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "[NativeAclFix] Uncaught error during initialization, trying to kill process");
+            Log.Error(ex, "[NativeACLFix] 初始化过程中发生错误，正在终止进程。");
 
             try
             {
@@ -158,7 +165,7 @@ public static class NativeAclFix
             }
             catch (Exception killEx)
             {
-                Log.Error(killEx, "[NativeAclFix] Could not kill process");
+                Log.Error(killEx, "[NativeACLFix] 无法终止进程。");
             }
 
             throw;
@@ -176,9 +183,9 @@ public static class NativeAclFix
         return process;
     }
 
-    private static void DisableSeDebug(nint ProcessHandle)
+    private static void DisableSeDebug(nint processHandle)
     {
-        if (!PInvoke.OpenProcessToken(ProcessHandle, PInvoke.TOKEN_QUERY | PInvoke.TOKEN_ADJUST_PRIVILEGES, out var TokenHandle))
+        if (!PInvoke.OpenProcessToken(processHandle, PInvoke.TOKEN_QUERY | PInvoke.TOKEN_ADJUST_PRIVILEGES, out var TokenHandle))
             throw new Win32Exception(Marshal.GetLastWin32Error());
 
         var luidDebugPrivilege = new PInvoke.LUID();
@@ -215,17 +222,7 @@ public static class NativeAclFix
 
         PInvoke.CloseHandle(TokenHandle);
     }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern nint FindWindowEx(nint parentHandle, nint hWndChildAfter, string className, nint windowTitle);
-
-    [DllImport("user32.dll", SetLastError = true, EntryPoint = "GetWindowThreadProcessId")]
-    private static extern uint GetWindowThreadProcessID(nint hWnd, out uint lpdwProcessID);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool IsWindowVisible(nint hWnd);
-
+    
     private static nint TryFindGameWindow(Process process)
     {
         var hwnd = nint.Zero;
@@ -240,6 +237,16 @@ public static class NativeAclFix
 
         return hwnd;
     }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern nint FindWindowEx(nint parentHandle, nint hWndChildAfter, string className, nint windowTitle);
+
+    [DllImport("user32.dll", SetLastError = true, EntryPoint = "GetWindowThreadProcessId")]
+    private static extern uint GetWindowThreadProcessID(nint hWnd, out uint lpdwProcessID);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(nint hWnd);
 
     private static class PInvoke
     {

@@ -236,7 +236,7 @@ public sealed class GameLaunchUseCase
                 return dalamudSession.LaunchGame(new FileInfo(request.EXEPath), request.Arguments, request.Environment);
             }
 
-            return NativeAclFix.LaunchGame
+            return NativeACLFix.LaunchGame
             (
                 request.WorkingDirectory,
                 request.EXEPath,
