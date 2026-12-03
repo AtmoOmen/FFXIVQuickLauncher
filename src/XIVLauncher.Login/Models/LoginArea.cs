@@ -8,7 +8,7 @@ namespace XIVLauncher.Login.Models;
 
 public class LoginArea
 {
-    private static readonly HttpClient Client = XLHttpClientFactory.Create(TimeSpan.FromSeconds(30), int.MaxValue, DecompressionMethods.None);
+    private static readonly HttpClient Client = XLHTTPClientFactory.Create(TimeSpan.FromSeconds(30), int.MaxValue, DecompressionMethods.None);
 
     static LoginArea() =>
         Client.Timeout = TimeSpan.FromSeconds(30);

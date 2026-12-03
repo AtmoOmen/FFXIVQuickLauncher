@@ -37,7 +37,7 @@ public static class DotNetRuntimeManager
         CancellationToken cancellationToken = default
     )
     {
-        using var httpClient = XLHttpClientFactory.Create(TimeSpan.FromSeconds(10), 50, DecompressionMethods.All);
+        using var httpClient = XLHTTPClientFactory.Create(TimeSpan.FromSeconds(10), 50, DecompressionMethods.All);
         httpClient.Timeout = TimeSpan.FromSeconds(15);
         httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("XIVLauncherCN");
         return await GetLatestVersionAsync(httpClient, cancellationToken).ConfigureAwait(false);

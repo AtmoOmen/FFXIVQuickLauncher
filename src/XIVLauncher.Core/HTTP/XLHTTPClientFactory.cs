@@ -2,7 +2,7 @@ using System.Net;
 
 namespace XIVLauncher.Core.Http;
 
-public static class XLHttpClientFactory
+public static class XLHTTPClientFactory
 {
     public static HttpClient Create
     (
@@ -27,7 +27,7 @@ public static class XLHttpClientFactory
             AutomaticDecompression         = automaticDecompression
         };
 
-        return new HttpClient(new Http11FallbackHandler(handler))
+        return new HttpClient(new HTTP11FallbackHandler(handler))
         {
             DefaultRequestVersion = HttpVersion.Version20,
             DefaultVersionPolicy  = HttpVersionPolicy.RequestVersionOrLower

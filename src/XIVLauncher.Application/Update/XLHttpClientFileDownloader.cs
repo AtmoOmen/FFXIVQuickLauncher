@@ -21,7 +21,7 @@ public class XLHttpClientFileDownloader : IFileDownloader
 
     private static HttpClient CreateHTTPClient()
     {
-        var client = XLHttpClientFactory.Create(ConnectTimeout, 8, DecompressionMethods.All);
+        var client = XLHTTPClientFactory.Create(ConnectTimeout, 8, DecompressionMethods.All);
         client.Timeout = Timeout.InfiniteTimeSpan;
 
         return client;

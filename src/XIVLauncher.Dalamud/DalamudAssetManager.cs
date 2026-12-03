@@ -3,7 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Serilog;
 using XIVLauncher.Core.Constants;
-using XIVLauncher.Core.Http;
 using XIVLauncher.Core.Utilities;
 
 namespace XIVLauncher.Dalamud;
@@ -13,12 +12,10 @@ internal static class DalamudAssetManager
     public static async Task<(DirectoryInfo AssetDir, int Version)> EnsureAssets
     (
         DalamudUpdater updater,
-        DirectoryInfo  baseDir
+        DirectoryInfo  baseDir,
+        HttpClient     client
     )
     {
-        using var client = XLHttpClientFactory.Create(TimeSpan.FromSeconds(10), 50, System.Net.DecompressionMethods.None);
-        client.Timeout = TimeSpan.FromSeconds(15);
-
         Log.Verbose("[DASSET] 开始检查 Dalamud 资源文件更新");
 
         // 1. 根据网络区域获取远端版本号与清单
@@ -35,7 +32,7 @@ internal static class DalamudAssetManager
         Log.Information("[DASSET] 远端资源版本: {Version}", version);
 
         var manifestURL = $"{Links.DALAMUD_ASSET_DISTRIBUTE_R2_BASE_URL}/{version}/assetCN.json";
-        var manifest    = JsonSerializer.Deserialize<AssetInfo>(await client.GetStringAsync(manifestURL))!;
+        var manifest    = JsonSerializer.Deserialize<AssetInfo>(await client.GetStringAsync(manifestURL).ConfigureAwait(false))!;
 
         var currentDir = new DirectoryInfo(Path.Combine(baseDir.FullName, version.ToString()));
         var devDir     = new DirectoryInfo(Path.Combine(baseDir.FullName, "dev"));

@@ -75,7 +75,7 @@ public class DalamudUpdater
         Runtime             = runtimeDirectory;
         this.assetDirectory = assetDirectory;
         this.resourcesPath  = resourcesPath;
-        this.httpClient     = httpClient ?? XLHttpClientFactory.Create(TimeSpan.FromSeconds(10), 50, DecompressionMethods.All);
+        this.httpClient     = httpClient ?? XLHTTPClientFactory.Create(TimeSpan.FromSeconds(10), 50, DecompressionMethods.All);
 
         if (httpClient == null)
         {
@@ -249,7 +249,7 @@ public class DalamudUpdater
         try
         {
             Log.Information("[DUPDATE] 开始下载 Dalamud 本体");
-            await DownloadDalamud(currentVersionPath).ConfigureAwait(true);
+            await DownloadDalamud(currentVersionPath).ConfigureAwait(false);
 
             Log.Information("[DUPDATE] 清理旧版本 Dalamud 文件");
             CleanUpOld(addonPath, Version);
@@ -284,7 +284,7 @@ public class DalamudUpdater
 
         try
         {
-            var assetResult = await DalamudAssetManager.EnsureAssets(this, assetDirectory).ConfigureAwait(true);
+            var assetResult = await DalamudAssetManager.EnsureAssets(this, assetDirectory, httpClient).ConfigureAwait(false);
             AssetDirectory = assetResult.AssetDir;
             Log.Information("[DUPDATE] 资源文件验证完成: {Path}", AssetDirectory.FullName);
         }

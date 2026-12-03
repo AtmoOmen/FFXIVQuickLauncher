@@ -103,7 +103,7 @@ public sealed class NetworkEnvironmentService : INetworkEnvironmentService
 
     private static HttpClient CreateHTTPClient()
     {
-        var client = XLHttpClientFactory.Create(TimeSpan.FromSeconds(3), 2, DecompressionMethods.All);
+        var client = XLHTTPClientFactory.Create(TimeSpan.FromSeconds(3), 2, DecompressionMethods.All);
         client.Timeout = TimeSpan.FromSeconds(5);
         client.DefaultRequestHeaders.UserAgent.ParseAdd("XIVLauncherCN");
         return client;

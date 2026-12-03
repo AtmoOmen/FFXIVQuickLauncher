@@ -1,7 +1,6 @@
 using System.Buffers;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Quic;
 using System.Runtime.CompilerServices;
 using Microsoft.Win32.SafeHandles;
 using Serilog;
@@ -74,115 +73,136 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
 
-        await using var file = new FileStream
-        (
-            downloads[index].Path,
-            FileMode.Create,
-            FileAccess.Write,
-            FileShare.Read,
-            1,
-            FileOptions.Asynchronous | FileOptions.RandomAccess
-        );
+        var tempPath  = string.Concat(downloads[index].Path, ".xlpart");
+        var completed = false;
 
-        var initialSegmentSize = httpClient.DefaultRequestVersion.Major >= 3 ?
-                                     64L << 10 :
-                                     SEGMENT_SIZE;
-
-        for (var attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
+        try
         {
-            await DownloadSlots.WaitAsync(cancellationToken).ConfigureAwait(false);
-            var rangesStarted = false;
-
-            try
+            await using (var file = new FileStream
+                         (
+                             tempPath,
+                             FileMode.Create,
+                             FileAccess.Write,
+                             FileShare.Read,
+                             1,
+                             FileOptions.Asynchronous | FileOptions.RandomAccess
+                         ))
             {
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                timeout.CancelAfter(RequestTimeout);
-                using var request = CreateRequest(downloads[index].URL);
-                request.Headers.Range = new RangeHeaderValue(0, initialSegmentSize - 1);
-                using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
-                await response.EnsureSuccessWithDiagnosticsAsync(timeout.Token).ConfigureAwait(false);
-
-                var range   = response.Content.Headers.ContentRange;
-                var partial = response.StatusCode == HttpStatusCode.PartialContent;
-                var size = partial ?
-                               range?.Length                          ?? -1 :
-                               response.Content.Headers.ContentLength ?? -1;
-                if (partial && (size <= 0 || range?.From != 0 || range.To != Math.Min(initialSegmentSize, size) - 1))
-                    throw new InvalidDataException($"服务器返回了不匹配的分段: {range}");
-
-                if (response.Content.Headers.ContentEncoding.Any(encoding => !string.Equals(encoding, "identity", StringComparison.OrdinalIgnoreCase)))
-                    throw new InvalidDataException("更新源返回了编码后的文件内容，无法验证下载字节范围");
-
-                lock (progressLock)
+                for (var attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
                 {
-                    totalSizes[index]      = size;
-                    downloadedSizes[index] = 0;
+                    await DownloadSlots.WaitAsync(cancellationToken).ConfigureAwait(false);
+                    var rangesStarted = false;
+
+                    try
+                    {
+                        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                        timeout.CancelAfter(RequestTimeout);
+                        using var request = CreateRequest(downloads[index].URL);
+                        request.Headers.Range = new RangeHeaderValue(0, SEGMENT_SIZE - 1);
+                        using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+                        await response.EnsureSuccessWithDiagnosticsAsync(timeout.Token).ConfigureAwait(false);
+
+                        var range   = response.Content.Headers.ContentRange;
+                        var partial = response.StatusCode == HttpStatusCode.PartialContent;
+                        var size = partial ?
+                                       range?.Length                          ?? -1 :
+                                       response.Content.Headers.ContentLength ?? -1;
+                        if (partial && (size <= 0 || range?.From != 0 || range.To != Math.Min(SEGMENT_SIZE, size) - 1))
+                            throw new InvalidDataException($"服务器返回了不匹配的分段: {range}");
+
+                        if (response.Content.Headers.ContentEncoding.Any(encoding => !string.Equals(encoding, "identity", StringComparison.OrdinalIgnoreCase)))
+                            throw new InvalidDataException("更新源返回了编码后的文件内容，无法验证下载字节范围");
+
+                        lock (progressLock)
+                        {
+                            totalSizes[index]      = size;
+                            downloadedSizes[index] = 0;
+                        }
+
+                        file.SetLength(Math.Max(size, 0));
+                        var expectedLength = partial ?
+                                                 range!.To!.Value + 1 :
+                                                 size;
+
+                        if (!partial || expectedLength == size)
+                        {
+                            await CopyResponse(index, response, file.SafeFileHandle, 0, expectedLength, timeout, cancellationToken).ConfigureAwait(false);
+                            ReportProgress(true);
+                            return;
+                        }
+
+                        RangeConditionHeaderValue? validator = null;
+                        if (response.Headers.ETag is { IsWeak: false } entityTag)
+                            validator = new RangeConditionHeaderValue(entityTag);
+                        else if (response.Content.Headers.LastModified is { } lastModified)
+                            validator = new RangeConditionHeaderValue(lastModified);
+
+                        timeout.CancelAfter(Timeout.InfiniteTimeSpan);
+                        using var rangesCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                        var       partCount          = (int)((size + SEGMENT_SIZE - 1) / SEGMENT_SIZE);
+                        var       fileHandle         = file.SafeFileHandle;
+                        var       rangesToken        = rangesCancellation.Token;
+                        var       cancelAll          = rangesCancellation.CancelAsync;
+                        rangesStarted = true;
+                        var initialDownload = DownloadRange(index, fileHandle, 0, expectedLength - 1, size, validator, cancelAll, response, rangesToken);
+                        var firstPart       = (int)(expectedLength / SEGMENT_SIZE);
+                        var nextPart        = firstPart - 1;
+                        var workers = Enumerable.Range(0, Math.Min(partCount - firstPart, MAX_PARALLEL_DOWNLOADS))
+                                                .Select
+                                                (async _ =>
+                                                    {
+                                                        while (true)
+                                                        {
+                                                            rangesToken.ThrowIfCancellationRequested();
+                                                            var part = Interlocked.Increment(ref nextPart);
+                                                            if (part >= partCount)
+                                                                return;
+                                                            var start = Math.Max(part * SEGMENT_SIZE, expectedLength);
+                                                            var end   = Math.Min((part + 1L) * SEGMENT_SIZE, size) - 1;
+                                                            await DownloadRange
+                                                                (index, fileHandle, start, end, size, validator, cancelAll, null, rangesToken).ConfigureAwait
+                                                                (false);
+                                                        }
+                                                    }
+                                                );
+                        await Task.WhenAll(workers.Prepend(initialDownload)).ConfigureAwait(false);
+                        ReportProgress(true);
+                        return;
+                    }
+                    catch (Exception ex) when (!rangesStarted && attempt + 1 < MAX_ATTEMPTS && IsTransient(ex, cancellationToken))
+                    {
+                        Log.Warning(ex, "[Download] 下载中断，将重试首段: {Url}", downloads[index].URL);
+                    }
+                    catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        throw new TimeoutException("更新源未在规定时间内返回响应", ex);
+                    }
+                    finally
+                    {
+                        if (!rangesStarted)
+                            DownloadSlots.Release();
+                    }
+
+                    await Task.Delay(GetRetryDelay(attempt), cancellationToken).ConfigureAwait(false);
                 }
+            }
 
-                file.SetLength(Math.Max(size, 0));
-                var expectedLength = partial ?
-                                         range!.To!.Value + 1 :
-                                         size;
-
-                if (!partial || expectedLength == size)
+            File.Move(tempPath, downloads[index].Path, true);
+            completed = true;
+        }
+        finally
+        {
+            if (!completed && File.Exists(tempPath))
+            {
+                try
                 {
-                    await CopyResponse(index, response, file.SafeFileHandle, 0, expectedLength, timeout, cancellationToken).ConfigureAwait(false);
-                    ReportProgress(true);
-                    return;
+                    File.Delete(tempPath);
                 }
-
-                RangeConditionHeaderValue? validator = null;
-                if (response.Headers.ETag is { IsWeak: false } entityTag)
-                    validator = new RangeConditionHeaderValue(entityTag);
-                else if (response.Content.Headers.LastModified is { } lastModified)
-                    validator = new RangeConditionHeaderValue(lastModified);
-
-                timeout.CancelAfter(Timeout.InfiniteTimeSpan);
-                using var rangesCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                var       partCount          = (int)((size + SEGMENT_SIZE - 1) / SEGMENT_SIZE);
-                var       fileHandle         = file.SafeFileHandle;
-                var       rangesToken        = rangesCancellation.Token;
-                var       cancelAll          = rangesCancellation.CancelAsync;
-                rangesStarted = true;
-                var initialDownload = DownloadRange(index, fileHandle, 0, expectedLength - 1, size, validator, cancelAll, response, rangesToken);
-                var firstPart       = (int)(expectedLength / SEGMENT_SIZE);
-                var nextPart        = firstPart - 1;
-                var workers = Enumerable.Range(0, Math.Min(partCount - firstPart, MAX_PARALLEL_DOWNLOADS))
-                                        .Select
-                                        (async _ =>
-                                            {
-                                                while (true)
-                                                {
-                                                    rangesToken.ThrowIfCancellationRequested();
-                                                    var part = Interlocked.Increment(ref nextPart);
-                                                    if (part >= partCount)
-                                                        return;
-                                                    var start = Math.Max(part * SEGMENT_SIZE, expectedLength);
-                                                    var end   = Math.Min((part + 1L) * SEGMENT_SIZE, size) - 1;
-                                                    await DownloadRange(index, fileHandle, start, end, size, validator, cancelAll, null, rangesToken).ConfigureAwait
-                                                        (false);
-                                                }
-                                            }
-                                        );
-                await Task.WhenAll(workers.Prepend(initialDownload)).ConfigureAwait(false);
-                ReportProgress(true);
-                return;
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Log.Warning(ex, "[Download] 清理临时文件失败: {Path}", tempPath);
+                }
             }
-            catch (Exception ex) when (!rangesStarted && attempt + 1 < MAX_ATTEMPTS && IsTransient(ex, cancellationToken))
-            {
-                Log.Warning(ex, "[Download] 下载中断，将重试首段: {Url}", downloads[index].URL);
-            }
-            catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
-            {
-                throw new TimeoutException("更新源未在规定时间内返回响应", ex);
-            }
-            finally
-            {
-                if (!rangesStarted)
-                    DownloadSlots.Release();
-            }
-
-            await Task.Delay(GetRetryDelay(attempt), cancellationToken).ConfigureAwait(false);
         }
 
     }
@@ -394,15 +414,8 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
 
     private static HttpClient CreateHTTPClient()
     {
-        var client        = XLHttpClientFactory.Create(TimeSpan.FromSeconds(5), MAX_PARALLEL_DOWNLOADS, DecompressionMethods.None);
-        var supportsHTTP3 = QuicConnection.IsSupported;
+        var client = XLHTTPClientFactory.Create(TimeSpan.FromSeconds(10), MAX_PARALLEL_DOWNLOADS, DecompressionMethods.None);
         client.Timeout = Timeout.InfiniteTimeSpan;
-        client.DefaultRequestVersion = supportsHTTP3 ?
-                                           HttpVersion.Version30 :
-                                           HttpVersion.Version11;
-        client.DefaultVersionPolicy = supportsHTTP3 ?
-                                          HttpVersionPolicy.RequestVersionOrLower :
-                                          HttpVersionPolicy.RequestVersionExact;
         client.DefaultRequestHeaders.UserAgent.ParseAdd("XIVLauncherCN");
         return client;
     }

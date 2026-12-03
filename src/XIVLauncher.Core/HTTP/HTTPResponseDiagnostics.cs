@@ -1,6 +1,6 @@
 namespace XIVLauncher.Core.Http;
 
-public static class HttpResponseDiagnostics
+public static class HTTPResponseDiagnostics
 {
     public static async Task EnsureSuccessWithDiagnosticsAsync
     (
