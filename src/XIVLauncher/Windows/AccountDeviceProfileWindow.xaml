@@ -238,7 +238,7 @@
                                               IsEnabled="{Binding CanSelectPreset}"
                                               ItemsSource="{Binding Presets}"
                                               SelectedValue="{Binding SelectedPresetID, UpdateSourceTrigger=PropertyChanged}"
-                                              SelectedValuePath="Id" />
+                                              SelectedValuePath="ID" />
 
                                     <TextBox Grid.Column="2"
                                              materialDesign:HintAssist.Hint="显示名称"
