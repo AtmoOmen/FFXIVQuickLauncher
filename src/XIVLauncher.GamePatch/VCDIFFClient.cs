@@ -4,15 +4,15 @@ using Serilog;
 
 namespace XIVLauncher.GamePatch;
 
-public sealed class VcdiffClient : IDisposable
+public sealed class VCDIFFClient : IDisposable
 {
     private readonly NativeXdeltaBridge?  directBridge;
-    private readonly VcdiffWorkerChannel? workerChannel;
+    private readonly VCDIFFWorkerChannel? workerChannel;
     private readonly SemaphoreSlim        workerGate;
 
     private bool isDisposed;
 
-    public VcdiffClient
+    public VCDIFFClient
     (
         string  workerExecutablePath,
         string? dotnetRootPath = null,
@@ -22,7 +22,7 @@ public sealed class VcdiffClient : IDisposable
         workerGate = new(1, 1);
 
         if (asAdmin)
-            workerChannel = new VcdiffWorkerChannel(workerExecutablePath, dotnetRootPath, true);
+            workerChannel = new VCDIFFWorkerChannel(workerExecutablePath, dotnetRootPath, true);
         else
             directBridge = new NativeXdeltaBridge(NativeXdeltaBridge.ResolveLibraryPath(Path.GetDirectoryName(workerExecutablePath) ?? AppContext.BaseDirectory));
     }
@@ -39,7 +39,7 @@ public sealed class VcdiffClient : IDisposable
         workerGate.Dispose();
     }
 
-    public async Task<VcdiffApplyResult> ApplyVcdiffAsync
+    public async Task<VCDIFFApplyResult> ApplyVCDIFFAsync
     (
         string             sourceFile,
         string             targetFile,
@@ -73,7 +73,7 @@ public sealed class VcdiffClient : IDisposable
         return await SendRequestAsync(sourceFile, targetFile, requestData, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<VcdiffApplyResult> ApplyVcdiffAsync
+    public async Task<VCDIFFApplyResult> ApplyVCDIFFAsync
     (
         string               sourceFile,
         string               targetFile,
@@ -93,7 +93,7 @@ public sealed class VcdiffClient : IDisposable
         return await SendRequestAsync(sourceFile, targetFile, requestData, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<VcdiffApplyResult> SendRequestAsync
+    private async Task<VCDIFFApplyResult> SendRequestAsync
     (
         string            sourceFile,
         string            targetFile,
@@ -103,7 +103,7 @@ public sealed class VcdiffClient : IDisposable
     {
         Log.Information
         (
-            "[VcdiffClient] 请求 V3 差分合并, 源 {SourceFile}, 请求大小 {RequestSize}, 目标 {TargetFile}",
+            "[VCDIFFClient] 请求 V3 差分合并, 源 {SourceFile}, 请求大小 {RequestSize}, 目标 {TargetFile}",
             sourceFile,
             requestData.Length,
             targetFile
@@ -138,7 +138,7 @@ public sealed class VcdiffClient : IDisposable
         }
     }
 
-    private static VcdiffApplyResult ParseResponse
+    private static VCDIFFApplyResult ParseResponse
     (
         string targetFile,
         byte[] responseData
@@ -163,14 +163,14 @@ public sealed class VcdiffClient : IDisposable
 
         Log.Information
         (
-            "[VcdiffClient] V3 差分合并完成 {TargetFile}, 原位 {UsedInPlace}, 跳过 {SkippedBytes}, 写入 {WrittenBytes}",
+            "[VCDIFFClient] V3 差分合并完成 {TargetFile}, 原位 {UsedInPlace}, 跳过 {SkippedBytes}, 写入 {WrittenBytes}",
             targetFile,
             usedInPlace,
             skippedBytes,
             writtenBytes
         );
 
-        return new VcdiffApplyResult
+        return new VCDIFFApplyResult
         {
             UsedInPlace      = usedInPlace,
             TotalTargetBytes = totalTargetBytes,

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <Product>XIVLauncher Vcdiff Shim</Product>
-        <AssemblyTitle>XIVLauncher Vcdiff Shim</AssemblyTitle>
+        <Product>XIVLauncher VCDIFF Shim</Product>
+        <AssemblyTitle>XIVLauncher VCDIFF Shim</AssemblyTitle>
         <Description>64-bit vcdiff merge worker for V3 game patching.</Description>
         <VersionPrefix>1.0.0</VersionPrefix>
         <Nullable>enable</Nullable>
@@ -14,7 +14,7 @@
         <PlatformTarget>x64</PlatformTarget>
         <LangVersion>latest</LangVersion>
         <Deterministic>true</Deterministic>
-        <OutputPath>..\bin\VcdiffShim\</OutputPath>
+        <OutputPath>..\bin\VCDIFFShim\</OutputPath>
         <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
         <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
         <SelfContained>false</SelfContained>

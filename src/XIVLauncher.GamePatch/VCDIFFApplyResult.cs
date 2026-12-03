@@ -1,6 +1,6 @@
 namespace XIVLauncher.GamePatch;
 
-public readonly record struct VcdiffApplyResult
+public readonly record struct VCDIFFApplyResult
 {
     public bool   UsedInPlace      { get; init; }
     public long   TotalTargetBytes { get; init; }

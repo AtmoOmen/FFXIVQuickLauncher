@@ -5,16 +5,16 @@ using Serilog;
 using SharedMemory;
 using XIVLauncher.GamePatch;
 
-namespace XIVLauncher.VcdiffShim;
+namespace XIVLauncher.VCDIFFShim;
 
-public class VcdiffWorker : IDisposable
+public class VCDIFFWorker : IDisposable
 {
     private readonly Process            parentProcess;
     private readonly RpcBuffer          rpcBuffer;
     private readonly NativeXdeltaBridge bridge;
     private          bool               isDisposed;
 
-    public VcdiffWorker
+    public VCDIFFWorker
     (
         int    monitorProcessId,
         string channelName
@@ -46,7 +46,7 @@ public class VcdiffWorker : IDisposable
         }
         catch (OperationCanceledException)
         {
-            Log.Debug("[VcdiffShim] 父进程等待已取消");
+            Log.Debug("[VCDIFFShim] 父进程等待已取消");
         }
         finally
         {
@@ -72,15 +72,15 @@ public class VcdiffWorker : IDisposable
             (
                 opcode switch
                 {
-                    VcdiffClient.ARCHIVE_OPCODE => HandleArchiveRequest(reader),
-                    VcdiffClient.MEMORY_OPCODE  => HandleMemoryRequest(reader),
+                    VCDIFFClient.ARCHIVE_OPCODE => HandleArchiveRequest(reader),
+                    VCDIFFClient.MEMORY_OPCODE  => HandleMemoryRequest(reader),
                     _                           => throw new InvalidDataException($"未知的操作码: {opcode}")
                 }
             );
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "[VcdiffShim] 差分合并失败");
+            Log.Error(ex, "[VCDIFFShim] 差分合并失败");
             return Task.FromResult(BuildErrorResponse(ex.ToString()));
         }
     }
@@ -100,7 +100,7 @@ public class VcdiffWorker : IDisposable
 
         Log.Information
         (
-            "[VcdiffShim] 收到差分合并请求, 源 {SourceFile}, 目标 {TargetFile}, 压缩包 {ArchivePath}, 条目 {EntryName}",
+            "[VCDIFFShim] 收到差分合并请求, 源 {SourceFile}, 目标 {TargetFile}, 压缩包 {ArchivePath}, 条目 {EntryName}",
             sourceFile,
             targetFile,
             archivePath,
@@ -135,7 +135,7 @@ public class VcdiffWorker : IDisposable
 
         Log.Information
         (
-            "[VcdiffShim] 收到差分合并请求, 源 {SourceFile}, 差分大小 {DeltaSize}, 目标 {TargetFile}",
+            "[VCDIFFShim] 收到差分合并请求, 源 {SourceFile}, 差分大小 {DeltaSize}, 目标 {TargetFile}",
             sourceFile,
             deltaSize,
             targetFile
@@ -171,19 +171,19 @@ public class VcdiffWorker : IDisposable
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream, Encoding.UTF8, true);
-        writer.Write(VcdiffClient.RESULT_PASS);
+        writer.Write(VCDIFFClient.RESULT_PASS);
         return stream.ToArray();
     }
 
     private static byte[] BuildSuccessResponse
     (
-        VcdiffApplyResult result
+        VCDIFFApplyResult result
     )
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream, Encoding.UTF8, true);
 
-        writer.Write(VcdiffClient.RESULT_PASS);
+        writer.Write(VCDIFFClient.RESULT_PASS);
         writer.Write
         (
             result.UsedInPlace ?
@@ -208,7 +208,7 @@ public class VcdiffWorker : IDisposable
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream, Encoding.UTF8, true);
 
-        writer.Write(VcdiffClient.RESULT_ERROR);
+        writer.Write(VCDIFFClient.RESULT_ERROR);
         writer.Write(errorMessage);
 
         return stream.ToArray();

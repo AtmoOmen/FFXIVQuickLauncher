@@ -51,7 +51,7 @@ internal sealed class NativeXdeltaBridge : IDisposable
         NativeLibrary.Free(libraryHandle);
     }
 
-    public unsafe VcdiffApplyResult Apply
+    public unsafe VCDIFFApplyResult Apply
     (
         string             sourcePath,
         ReadOnlySpan<byte> delta,
@@ -128,7 +128,7 @@ internal sealed class NativeXdeltaBridge : IDisposable
             throw new InvalidDataException($"V3 差分产物大小不匹配: 期望 {expectedSize}, 实际 {appliedInfo.Length}, 目标 {targetPath}");
 
         if (!computeMd5)
-            return new VcdiffApplyResult
+            return new VCDIFFApplyResult
             {
                 UsedInPlace      = stats.UsedInPlace != 0,
                 TotalTargetBytes = (long)stats.TotalTargetBytes,
@@ -139,7 +139,7 @@ internal sealed class NativeXdeltaBridge : IDisposable
                 Digest           = []
             };
 
-        return new VcdiffApplyResult
+        return new VCDIFFApplyResult
         {
             UsedInPlace      = stats.UsedInPlace != 0,
             TotalTargetBytes = (long)stats.TotalTargetBytes,
@@ -191,7 +191,7 @@ internal sealed class NativeXdeltaBridge : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Log.Warning(ex, "[VcdiffClient] 无法删除差分临时文件 {Path}", path);
+            Log.Warning(ex, "[VCDIFFClient] 无法删除差分临时文件 {Path}", path);
         }
     }
 

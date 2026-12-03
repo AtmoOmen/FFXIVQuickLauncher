@@ -23,6 +23,6 @@
         <ProjectReference Include="..\XIVLauncher.Core\XIVLauncher.Core.csproj"/>
     </ItemGroup>
     <ItemGroup>
-        <InternalsVisibleTo Include="XIVLauncher.VcdiffShim"/>
+        <InternalsVisibleTo Include="XIVLauncher.VCDIFFShim"/>
     </ItemGroup>
 </Project>

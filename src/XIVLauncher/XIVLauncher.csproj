@@ -149,13 +149,13 @@
         </Page>
     </ItemGroup>
 
-    <Target Name="CopyVcdiffShimToOutput" AfterTargets="Build">
+    <Target Name="CopyVCDIFFShimToOutput" AfterTargets="Build">
         <ItemGroup>
-            <VcdiffShimOutput Include="$(MSBuildProjectDirectory)\..\bin\VcdiffShim\**\*"/>
+            <VCDIFFShimOutput Include="$(MSBuildProjectDirectory)\..\bin\VCDIFFShim\**\*"/>
         </ItemGroup>
 
-        <RemoveDir Directories="$(OutDir)VcdiffShim"/>
-        <Copy SourceFiles="@(VcdiffShimOutput)" DestinationFiles="@(VcdiffShimOutput-&gt;'$(OutDir)VcdiffShim\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true"/>
+        <RemoveDir Directories="$(OutDir)VCDIFFShim"/>
+        <Copy SourceFiles="@(VCDIFFShimOutput)" DestinationFiles="@(VCDIFFShimOutput-&gt;'$(OutDir)VCDIFFShim\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true"/>
     </Target>
 
     <Target Name="CopyApkalluCallerToOutput" AfterTargets="Build" Condition="'$(SkipApkalluCaller)' != 'true' and Exists('$(ApkalluCallerOutput)')">

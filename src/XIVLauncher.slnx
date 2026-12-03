@@ -15,5 +15,5 @@
     <Project Path="XIVLauncher.Settings/XIVLauncher.Settings.csproj" />
     <Project Path="XIVLauncher.Application/XIVLauncher.Application.csproj" />
     <Project Path="XIVLauncher/XIVLauncher.csproj" />
-    <Project Path="XIVLauncher.VcdiffShim/XIVLauncher.VcdiffShim.csproj" />
+    <Project Path="XIVLauncher.VCDIFFShim/XIVLauncher.VCDIFFShim.csproj" />
 </Solution>

@@ -214,7 +214,7 @@ public sealed class GameUpdateHandler
 
         try
         {
-            var shimExecutablePath  = Path.Combine(appPaths.BaseDirectory, "VcdiffShim", "XIVLauncher.VcdiffShim.exe");
+            var shimExecutablePath  = Path.Combine(appPaths.BaseDirectory, "VCDIFFShim", "XIVLauncher.VCDIFFShim.exe");
             var adminAccessRequired = GameRepairer.AdminAccessRequired(gamePath.FullName);
             var shimRuntimePath     = DotNetRuntimeManager.GetRuntimeDirectory(appPaths, "win-x64");
 
@@ -247,7 +247,7 @@ public sealed class GameUpdateHandler
                 adminAccessRequired
             );
 
-            using var vcdiffClient   = new VcdiffClient(shimExecutablePath, shimRuntimePath.FullName, adminAccessRequired);
+            using var vcdiffClient   = new VCDIFFClient(shimExecutablePath, shimRuntimePath.FullName, adminAccessRequired);
             using var patchInstaller = new GamePatchInstaller();
 
             await patchInstaller.InstallAsync

@@ -42,7 +42,7 @@ public sealed class GamePatchInstaller : IDisposable
         GameUpdatePlan                plan,
         DirectoryInfo                 gamePath,
         DirectoryInfo                 patchPath,
-        VcdiffClient                  vcdiffClient,
+        VCDIFFClient                  vcdiffClient,
         bool                          keepPatches,
         TimeSpan                      progressUpdateInterval,
         IProgress<GamePatchProgress>? progress,
@@ -440,11 +440,11 @@ public sealed class GamePatchInstaller : IDisposable
                 try
                 {
                     var               mergeStartTicks = Stopwatch.GetTimestamp();
-                    VcdiffApplyResult applyResult;
+                    VCDIFFApplyResult applyResult;
 
                     try
                     {
-                        applyResult = await vcdiffClient.ApplyVcdiffAsync
+                        applyResult = await vcdiffClient.ApplyVCDIFFAsync
                                                         (
                                                             fileExists ?
                                                                 targetPath :
@@ -542,7 +542,7 @@ public sealed class GamePatchInstaller : IDisposable
 
                     Interlocked.Add(ref state.TotalWrittenBytes, applyResult.WrittenBytes);
 
-                    if (computeMd5 && !VcdiffDigestMatches(applyResult, expectedTargetMd5))
+                    if (computeMd5 && !VCDIFFDigestMatches(applyResult, expectedTargetMd5))
                         throw new InvalidDataException($"V3 差分产物校验失败: {targetRelativePath}");
 
                     var completed = Interlocked.Increment(ref state.Applied);
@@ -615,9 +615,9 @@ public sealed class GamePatchInstaller : IDisposable
         );
     }
 
-    private static bool VcdiffDigestMatches
+    private static bool VCDIFFDigestMatches
     (
-        VcdiffApplyResult result,
+        VCDIFFApplyResult result,
         string            expectedMd5
     )
     {

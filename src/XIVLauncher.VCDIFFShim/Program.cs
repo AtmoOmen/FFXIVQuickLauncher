@@ -1,9 +1,9 @@
 using Serilog;
-using XIVLauncher.VcdiffShim;
+using XIVLauncher.VCDIFFShim;
 
 if (args.Length < 2)
 {
-    Console.Error.WriteLine("用法: VcdiffShim.exe <parentProcessId> <channelName>");
+    Console.Error.WriteLine("用法: VCDIFFShim.exe <parentProcessId> <channelName>");
     return 1;
 }
 
@@ -28,15 +28,15 @@ Log.Logger = new LoggerConfiguration()
 
 try
 {
-    Log.Information("[VcdiffShim] 启动, 父进程 {ParentProcessId}, 通道 {ChannelName}", parentProcessId, channelName);
-    using var worker = new VcdiffWorker(parentProcessId, channelName);
+    Log.Information("[VCDIFFShim] 启动, 父进程 {ParentProcessId}, 通道 {ChannelName}", parentProcessId, channelName);
+    using var worker = new VCDIFFWorker(parentProcessId, channelName);
     worker.Run();
-    Log.Information("[VcdiffShim] 退出");
+    Log.Information("[VCDIFFShim] 退出");
     return 0;
 }
 catch (Exception ex)
 {
-    Log.Fatal(ex, "[VcdiffShim] 致命错误");
+    Log.Fatal(ex, "[VCDIFFShim] 致命错误");
     return 1;
 }
 finally

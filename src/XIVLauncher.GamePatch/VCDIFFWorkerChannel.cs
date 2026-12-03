@@ -5,7 +5,7 @@ using SharedMemory;
 
 namespace XIVLauncher.GamePatch;
 
-internal sealed class VcdiffWorkerChannel : IDisposable
+internal sealed class VCDIFFWorkerChannel : IDisposable
 {
     private readonly string     workerExecutablePath;
     private readonly string?    dotnetRootPath;
@@ -13,7 +13,7 @@ internal sealed class VcdiffWorkerChannel : IDisposable
     private          RpcBuffer? rpcBuffer;
     private          bool       isDisposed;
 
-    internal VcdiffWorkerChannel
+    internal VCDIFFWorkerChannel
     (
         string  workerExecutablePath,
         string? dotnetRootPath,
@@ -34,10 +34,10 @@ internal sealed class VcdiffWorkerChannel : IDisposable
 
         StopWorker();
 
-        var channelName = "VcdiffShim" + Guid.NewGuid();
+        var channelName = "VCDIFFShim" + Guid.NewGuid();
         var buffer      = new RpcBuffer(channelName, (_, _) => { });
 
-        Log.Information("[VcdiffClient] 正在启动 V3 差分进程, 路径 {WorkerExecutablePath}, 提权 {AsAdmin}, 通道 {ChannelName}", workerExecutablePath, asAdmin, channelName);
+        Log.Information("[VCDIFFClient] 正在启动 V3 差分进程, 路径 {WorkerExecutablePath}, 提权 {AsAdmin}, 通道 {ChannelName}", workerExecutablePath, asAdmin, channelName);
 
         var process = new Process
         {
@@ -65,7 +65,7 @@ internal sealed class VcdiffWorkerChannel : IDisposable
         rpcBuffer     = buffer;
         WorkerProcess = process;
 
-        Log.Information("[VcdiffClient] V3 差分进程已启动, PID {ProcessId}", process.Id);
+        Log.Information("[VCDIFFClient] V3 差分进程已启动, PID {ProcessId}", process.Id);
         return buffer;
     }
 
@@ -86,7 +86,7 @@ internal sealed class VcdiffWorkerChannel : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Debug(ex, "[VcdiffClient] 关闭 RPC 通道时远端未响应");
+            Log.Debug(ex, "[VCDIFFClient] 关闭 RPC 通道时远端未响应");
         }
 
         if (WorkerProcess is { HasExited: false })
@@ -102,7 +102,7 @@ internal sealed class VcdiffWorkerChannel : IDisposable
                 if (!WorkerProcess.HasExited)
                     throw;
 
-                Log.Debug(ex, "[VcdiffClient] 差分进程已在终止期间退出");
+                Log.Debug(ex, "[VCDIFFClient] 差分进程已在终止期间退出");
             }
         }
 
