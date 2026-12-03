@@ -195,6 +195,7 @@ public class VCDIFFWorker : IDisposable
         writer.Write(result.WrittenBytes);
         writer.Write(result.TotalWindows);
         writer.Write(result.ModifiedWindows);
+        writer.Write(result.Digest.Length);
         writer.Write(result.Digest);
 
         return stream.ToArray();

@@ -159,7 +159,17 @@ public sealed class VCDIFFClient : IDisposable
         var writtenBytes     = reader.ReadInt64();
         var totalWindows     = reader.ReadInt32();
         var modifiedWindows  = reader.ReadInt32();
-        var digest           = reader.ReadBytes(MD5_SIZE);
+        var digestLength     = reader.ReadInt32();
+
+        if (digestLength < 0)
+            throw new InvalidDataException("V3 差分摘要长度无效");
+
+        var digest = digestLength > 0 ?
+                         reader.ReadBytes(digestLength) :
+                         [];
+
+        if (digest.Length != digestLength)
+            throw new EndOfStreamException("V3 差分摘要不完整");
 
         Log.Information
         (

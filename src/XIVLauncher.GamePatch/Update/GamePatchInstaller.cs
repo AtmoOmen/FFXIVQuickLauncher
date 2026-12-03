@@ -221,7 +221,6 @@ public sealed class GamePatchInstaller : IDisposable
 
             List<KeyValuePair<string, string>>? deltaMap     = null;
             var                                 deltaEntries = new Dictionary<string, (int PackageFileIndex, string EntryName)>(StringComparer.OrdinalIgnoreCase);
-            var                                 deltaSources = new (int PackageFileIndex, string EntryName)[fileList.FileList.Count];
 
             for (var packageFileIndex = 0; packageFileIndex < packageFiles.Length; packageFileIndex++)
             {
@@ -259,6 +258,8 @@ public sealed class GamePatchInstaller : IDisposable
 
             if (deltaMap == null)
                 throw new InvalidDataException("更新包缺少 patch_delta_direct.dat");
+
+            var deltaSources = new (int PackageFileIndex, string EntryName)[deltaMap.Count];
 
             for (var deltaIndex = 0; deltaIndex < deltaMap.Count; deltaIndex++)
             {
@@ -360,14 +361,6 @@ public sealed class GamePatchInstaller : IDisposable
                 var targetPath  = GamePathNormalizer.CombineWithRootPath(gamePath.FullName, gameRelativePath);
                 var fileExists  = File.Exists(targetPath);
 
-                if (!fileExists && !gameRelativePath.EndsWith(".ver", StringComparison.OrdinalIgnoreCase))
-                {
-                    var isNewFile = !sourceFiles.ContainsKey(gameRelativePath);
-
-                    if (!isNewFile)
-                        throw new FileNotFoundException($"缺少待更新文件: {targetRelativePath}");
-                }
-
                 if (reachedTargetFiles.ContainsKey(gameRelativePath))
                 {
                     var skipped = Interlocked.Increment(ref state.Applied);
@@ -462,7 +455,8 @@ public sealed class GamePatchInstaller : IDisposable
                     }
                     catch (Exception ex) when
                         (!token.IsCancellationRequested &&
-                         ex is IOException or InvalidDataException or TimeoutException or InvalidOperationException or Win32Exception or UnauthorizedAccessException)
+                         ex is IOException or InvalidDataException or TimeoutException or InvalidOperationException or Win32Exception
+                             or UnauthorizedAccessException)
                     {
                         Interlocked.Add(ref state.MergeTicks, Stopwatch.GetTimestamp() - mergeStartTicks);
 
@@ -580,7 +574,8 @@ public sealed class GamePatchInstaller : IDisposable
                 var ticks    = Stopwatch.GetTimestamp();
                 var previous = Interlocked.Read(ref state.LastDownloadReportTicks);
                 if (!force &&
-                    (ticks - previous < state.ReportIntervalTicks || Interlocked.CompareExchange(ref state.LastDownloadReportTicks, ticks, previous) != previous))
+                    (ticks - previous                                                                < state.ReportIntervalTicks ||
+                     Interlocked.CompareExchange(ref state.LastDownloadReportTicks, ticks, previous) != previous))
                     return;
 
                 var elapsedTicks = ticks - state.DownloadStartTicks;

@@ -453,6 +453,7 @@ static int decode_window
     uint8_t        win_indicator,
     xoff_t         src_pos,
     xoff_t         src_size,
+    xoff_t         source_size,
     xoff_t         dst_offset,
     HANDLE         source_handle,
     uint8_t*       out,
@@ -562,30 +563,61 @@ static int decode_window
                 }
 
                 if (address < (uint64_t)src_size) {
-                    xoff_t absolute_source = src_pos + (xoff_t)address;
+                    uint64_t src_part;
+                    uint64_t tgt_part;
+                    xoff_t absolute_source;
 
                     if ((win_indicator & VCD_SOURCE) == 0) {
                         return XD3_UNIMPLEMENTED;
                     }
 
-                    if (absolute_source != dst_offset + produced) {
+                    src_part = xd3_min(size, (uint64_t)src_size - address);
+                    tgt_part = size - src_part;
+
+                    if ((uint64_t)src_pos > (uint64_t)source_size ||
+                        address > (uint64_t)source_size - (uint64_t)src_pos ||
+                        src_part > (uint64_t)source_size - (uint64_t)src_pos - address) {
+                        return XD3_INVALID_INPUT;
+                    }
+
+                    absolute_source = src_pos + (xoff_t)address;
+
+                    if (tgt_part > 0 || absolute_source != dst_offset + produced) {
                         identity = 0;
                     }
 
-                    if (out != NULL && read_at(source_handle, absolute_source, out + produced, (size_t)size) != 0) {
-                        return EIO;
+                    if (out != NULL) {
+                        if (read_at(source_handle, absolute_source, out + produced, (size_t)src_part) != 0) {
+                            return EIO;
+                        }
+
+                        if (tgt_part > 0) {
+                            uint64_t i;
+
+                            for (i = 0; i < tgt_part; i++) {
+                                out[produced + src_part + i] = out[i];
+                            }
+                        }
                     }
                 } else {
                     uint64_t window_offset = address - (uint64_t)src_size;
 
                     identity = 0;
 
-                    if (window_offset + size > (uint64_t)produced) {
+                    if (window_offset >= (uint64_t)produced) {
                         return XD3_INVALID_INPUT;
                     }
 
                     if (out != NULL) {
-                        memmove(out + produced, out + window_offset, (size_t)size);
+                        if (window_offset + size <= (uint64_t)produced) {
+                            memcpy(out + produced, out + window_offset, (size_t)size);
+                        } else {
+                            uint64_t i;
+
+                            for (i = 0; i < size; i++) {
+                                out[produced + i] = out[window_offset + i];
+                            }
+                        }
                     }
                 }
             } else {
@@ -799,6 +831,7 @@ static int analyze_in_place
             win_indicator,
             (xoff_t)src_pos,
             (xoff_t)src_size,
+            source_size,
             dst_offset,
             source_handle,
             NULL,
@@ -830,6 +863,7 @@ static int analyze_in_place
                 win_indicator,
                 (xoff_t)src_pos,
                 (xoff_t)src_size,
+                source_size,
                 dst_offset,
                 source_handle,
                 buffer,
