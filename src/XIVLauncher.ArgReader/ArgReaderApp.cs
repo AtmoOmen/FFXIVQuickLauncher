@@ -1,12 +1,12 @@
 using System.Diagnostics;
 using Serilog;
-using XIVLauncher.Common.Game;
+using XIVLauncher.Game;
 
 namespace XIVLauncher.ArgReader;
 
 internal sealed class ArgReaderApp : IAsyncDisposable
 {
-    private readonly ArgReaderChannel channel;
+    private readonly ArgReaderChannel     channel;
     private readonly TaskCompletionSource exitSignal = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private int isStopping;
@@ -67,8 +67,8 @@ internal sealed class ArgReaderApp : IAsyncDisposable
         Log.Information("[ArgReader] 读取进程参数: {ProcessId}", request.ProcessId);
 
         using var process = Process.GetProcessById(request.ProcessId);
-        var reader = new GameArgumentInterop.Reader(process);
-        var data   = reader.ReadLoginData();
+        var       reader  = new GameArgumentInterop.Reader(process);
+        var       data    = reader.ReadLoginData();
 
         Send(new ReadLoginDataSucceeded(data));
         Log.Information("[ArgReader] 已发送 ReadLoginDataSucceeded");

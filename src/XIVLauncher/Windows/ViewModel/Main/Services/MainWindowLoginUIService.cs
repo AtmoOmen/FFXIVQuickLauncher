@@ -3,19 +3,21 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
-using Microsoft.WindowsAPICodePack.Dialogs;
-using XIVLauncher.Account;
+using Microsoft.Win32;
+using XIVLauncher.Accounts;
 using XIVLauncher.Login.Models;
 using XIVLauncher.Login.WeGame;
 using XIVLauncher.Login.Workflow;
-using XIVLauncher.Windows.Services;
+using XIVLauncher.Settings;
 
 namespace XIVLauncher.Windows.ViewModel.Main.Services;
 
 public sealed class MainWindowLoginUIService
 (
     Window             window,
-    LoginPageViewModel loginPage
+    LoginPageViewModel loginPage,
+    ISettingsStore     settingsStore,
+    IAccountService    accountService
 ) : ILoginWorkflowUI
 {
     public void ShowQRCode
@@ -48,7 +50,20 @@ public sealed class MainWindowLoginUIService
         string caption,
         string initialText
     ) =>
-        window.Dispatcher.Invoke(() => new DialogService(window).ShowTextInput(text, caption, initialText, window));
+        window.Dispatcher.Invoke
+        (() =>
+            {
+                var builder = CustomMessageBox.Builder.NewFrom(text)
+                                              .WithCaption(caption)
+                                              .WithButtons(MessageBoxButton.OKCancel)
+                                              .WithInputTextBox(initialText)
+                                              .WithParentWindow(window);
+
+                return builder.Show() == MessageBoxResult.OK ?
+                           builder.InputTextBoxText :
+                           null;
+            }
+        );
 
     public string? PromptCaptchaInput
     (
@@ -79,10 +94,10 @@ public sealed class MainWindowLoginUIService
 
     public bool ConfigureTemporaryAccountDeviceProfile
     (
-        XIVAccount     account,
-        AccountManager accountManager
+        XIVAccount            account,
+        IDeviceProfileService deviceProfileService
     ) =>
-        window.Dispatcher.Invoke(() => ShowTemporaryAccountDeviceProfileSettings(account, accountManager));
+        window.Dispatcher.Invoke(() => ShowTemporaryAccountDeviceProfileSettings(account, deviceProfileService));
 
     public void ShowError
     (
@@ -98,19 +113,35 @@ public sealed class MainWindowLoginUIService
         );
 
     public string? GetSavedWeGamePath() =>
-        App.Settings.WeGamePath?.FullName;
+        settingsStore.Settings.Game.WeGamePath?.FullName;
 
     public void SaveWeGamePath
     (
         string path
-    ) =>
-        App.Settings.WeGamePath = new DirectoryInfo(path);
+    )
+    {
+        settingsStore.Settings.Game.WeGamePath = new DirectoryInfo(path);
+        settingsStore.Save();
+    }
 
     public string? PromptWeGameInstallDirectory
     (
         string? currentPath
     ) =>
-        window.Dispatcher.Invoke(PromptWeGameInstallDirectory);
+        window.Dispatcher.Invoke
+        (() =>
+            {
+                var dialog = new OpenFolderDialog
+                {
+                    Multiselect = false,
+                    Title       = "请选择 WeGame 版最终幻想 14 安装目录"
+                };
+
+                return dialog.ShowDialog(window) == true ?
+                           dialog.FolderName :
+                           null;
+            }
+        );
 
     public async Task<bool> TryElevatedCopyVersionDllAsync
     (
@@ -191,11 +222,11 @@ public sealed class MainWindowLoginUIService
 
     private bool ShowTemporaryAccountDeviceProfileSettings
     (
-        XIVAccount     account,
-        AccountManager accountManager
+        XIVAccount            account,
+        IDeviceProfileService deviceProfileService
     )
     {
-        var dialog = new AccountDeviceProfileWindow(account, accountManager, true);
+        var dialog = new AccountDeviceProfileWindow(accountService, deviceProfileService, account, true);
 
         if (window.IsVisible)
         {
@@ -204,19 +235,6 @@ public sealed class MainWindowLoginUIService
         }
 
         return dialog.ShowDialog() == true;
-    }
-
-    private static string? PromptWeGameInstallDirectory()
-    {
-        using var dialog = new CommonOpenFileDialog();
-        dialog.Multiselect      = false;
-        dialog.IsFolderPicker   = true;
-        dialog.EnsurePathExists = true;
-        dialog.Title            = "请选择 WeGame 版最终幻想 14 安装目录";
-
-        return dialog.ShowDialog() == CommonFileDialogResult.Ok ?
-                   dialog.FileName :
-                   null;
     }
 
     private MessageBoxResult PromptElevatedVersionDllCopy() =>

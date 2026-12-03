@@ -3,13 +3,21 @@ using System.IO.Pipes;
 using System.Security.Cryptography;
 using Serilog;
 using StreamJsonRpc;
-using XIVLauncher.Common.Constant;
+using XIVLauncher.Core;
 
 namespace XIVLauncher.Login.WeGame;
 
 public sealed class WeGameLoginCapturer
 {
     private const string PIPE_NAME = "ApkalluCaller";
+
+    private readonly string resourcesPath;
+
+    public WeGameLoginCapturer
+    (
+        AppPaths paths
+    ) =>
+        resourcesPath = paths.ResourcesPath;
 
     public async Task<WeGameCaptureResult> CaptureAsync
     (
@@ -85,9 +93,9 @@ public sealed class WeGameLoginCapturer
         }
     }
 
-    public static void DeployVersionDll(string sdologinDir)
+    private void DeployVersionDll(string sdologinDir)
     {
-        var sourcePath = Path.Combine(Paths.ResourcesPath, "version.dll");
+        var sourcePath = Path.Combine(resourcesPath, "version.dll");
         if (!File.Exists(sourcePath))
             throw new FileNotFoundException("找不到 version.dll 资源", sourcePath);
 

@@ -9,7 +9,7 @@
     </PropertyGroup>
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <TargetFramework>net10.0-windows</TargetFramework>
+        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
         <RuntimeIdentifier>win-x64</RuntimeIdentifier>
         <PlatformTarget>x64</PlatformTarget>
         <LangVersion>latest</LangVersion>
@@ -26,13 +26,12 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Serilog"/>
-        <PackageReference Include="Serilog.Sinks.Async"/>
         <PackageReference Include="Serilog.Sinks.Console"/>
         <PackageReference Include="Serilog.Sinks.File"/>
         <PackageReference Include="SharedMemory"/>
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\XIVLauncher.GamePatchV3\XIVLauncher.GamePatchV3.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.GamePatch\XIVLauncher.GamePatch.csproj"/>
     </ItemGroup>
     <Target Name="BuildXdeltaShim"
             BeforeTargets="BeforeBuild"

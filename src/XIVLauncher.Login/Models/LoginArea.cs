@@ -1,7 +1,8 @@
 using System.Net;
-using Newtonsoft.Json;
-using XIVLauncher.Common.Constant;
-using XIVLauncher.Common.Http;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using XIVLauncher.Core.Constants;
+using XIVLauncher.Core.Http;
 
 namespace XIVLauncher.Login.Models;
 
@@ -12,31 +13,31 @@ public class LoginArea
     static LoginArea() =>
         Client.Timeout = TimeSpan.FromSeconds(30);
 
-    [JsonProperty("Areaid")]
+    [JsonPropertyName("Areaid")]
     public string AreaID { get; set; } = null!;
 
-    [JsonProperty("AreaStat")]
+    [JsonPropertyName("AreaStat")]
     public int AreaStatus { get; set; }
 
-    [JsonProperty("AreaOrder")]
+    [JsonPropertyName("AreaOrder")]
     public int AreaOrder { get; set; }
 
-    [JsonProperty("AreaName")]
+    [JsonPropertyName("AreaName")]
     public string AreaName { get; set; } = null!;
 
-    [JsonProperty("Areatype")]
+    [JsonPropertyName("Areatype")]
     public int AreaType { get; set; }
 
-    [JsonProperty("AreaLobby")]
+    [JsonPropertyName("AreaLobby")]
     public string AreaLobby { get; set; } = null!;
 
-    [JsonProperty("AreaGm")]
+    [JsonPropertyName("AreaGm")]
     public string AreaGM { get; set; } = null!;
 
-    [JsonProperty("AreaPatch")]
+    [JsonPropertyName("AreaPatch")]
     public string AreaPatch { get; set; } = null!;
 
-    [JsonProperty("AreaConfigUpload")]
+    [JsonPropertyName("AreaConfigUpload")]
     public string AreaConfigUpload { get; set; } = null!;
 
     public static async Task<LoginArea[]> Get()
@@ -53,6 +54,6 @@ public class LoginArea
         json = json["var servers=".Length..];
         json = json[..^1];
 
-        return JsonConvert.DeserializeObject<LoginArea[]>(json) ?? [];
+        return JsonSerializer.Deserialize<LoginArea[]>(json) ?? [];
     }
 }

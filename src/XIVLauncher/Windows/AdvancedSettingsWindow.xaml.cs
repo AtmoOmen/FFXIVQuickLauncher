@@ -10,11 +10,11 @@ public partial class AdvancedSettingsWindow
 {
     private AdvancedSettingsViewModel ViewModel => (AdvancedSettingsViewModel)DataContext;
 
-    public AdvancedSettingsWindow()
+    public AdvancedSettingsWindow(AdvancedSettingsViewModel viewModel)
     {
         InitializeComponent();
 
-        DataContext = new AdvancedSettingsViewModel();
+        DataContext = viewModel;
         ViewModel.Load();
     }
 

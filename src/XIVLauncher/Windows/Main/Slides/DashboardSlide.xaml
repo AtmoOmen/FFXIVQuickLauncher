@@ -5,7 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:mahIcon="http://metro.mahapps.com/winfx/xaml/iconpacks"
-             xmlns:constant="clr-namespace:XIVLauncher.Common.Constant;assembly=XIVLauncher.Common"
+             xmlns:constant="clr-namespace:XIVLauncher.Core.Constants;assembly=XIVLauncher.Core"
              xmlns:viewModel="clr-namespace:XIVLauncher.Windows.ViewModel.Main"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModel:MainWindowViewModel}"

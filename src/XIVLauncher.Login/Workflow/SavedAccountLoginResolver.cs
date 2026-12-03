@@ -1,6 +1,6 @@
 using Serilog;
-using XIVLauncher.Account;
-using XIVLauncher.Common.Game;
+using XIVLauncher.Accounts;
+using XIVLauncher.Game;
 using XIVLauncher.Login.Models;
 using XIVLauncher.Login.WeGame;
 
@@ -8,7 +8,8 @@ namespace XIVLauncher.Login.Workflow;
 
 internal sealed class SavedAccountLoginResolver
 (
-    AccountManager                 accountManager,
+    IAccountService                accountService,
+    ICredentialService             credentialService,
     IWeGameTokenCaptureCoordinator weGameTokenCaptureCoordinator
 )
 {
@@ -21,7 +22,7 @@ internal sealed class SavedAccountLoginResolver
         var selectedArea          = request.CurrentArea;
         var savedAccount          = FindSavedAccount(request.LoginType, username);
         var accountType           = ResolveAccountType(request.LoginType, savedAccount);
-        var hasUnavailableSecrets = accountManager.HasUnavailableSecrets(savedAccount);
+        var hasUnavailableSecrets = credentialService.HasUnavailableSecrets(savedAccount);
         var usedSavedCredential   = false;
 
         switch (request.LoginType)
@@ -30,7 +31,7 @@ internal sealed class SavedAccountLoginResolver
                 if (!string.IsNullOrEmpty(request.Password))
                     secret = request.Password;
                 else if (!hasUnavailableSecrets && savedAccount?.SdoPassword is { Length: > 0 } savedPassword)
-                    secret = await accountManager.Decrypt(savedPassword) ?? string.Empty;
+                    secret = await credentialService.Decrypt(savedPassword) ?? string.Empty;
 
                 if (string.IsNullOrWhiteSpace(username))
                 {
@@ -47,19 +48,21 @@ internal sealed class SavedAccountLoginResolver
                 break;
 
             case LoginType.WeGame:
-                if (!request.ForceWeGameTokenRecapture
-                    && !hasUnavailableSecrets
-                    && string.IsNullOrEmpty(request.Password)
-                    && savedAccount?.WeGameQuickLoginSecret is { Length: > 0 } weGameQuickLoginSecret)
+                if (!request.ForceWeGameTokenRecapture     &&
+                    !hasUnavailableSecrets                 &&
+                    string.IsNullOrEmpty(request.Password) &&
+                    savedAccount?.WeGameQuickLoginSecret is { Length: > 0 } weGameQuickLoginSecret)
                 {
-                    secret         = await accountManager.Decrypt(weGameQuickLoginSecret) ?? string.Empty;
-                    username       = savedAccount?.WeGameLoginAccount ?? username;
-                    finalLoginType = LoginType.WeGame;
+                    secret              = await credentialService.Decrypt(weGameQuickLoginSecret) ?? string.Empty;
+                    username            = savedAccount.WeGameLoginAccount                         ?? username;
+                    finalLoginType      = LoginType.WeGame;
                     usedSavedCredential = !string.IsNullOrWhiteSpace(secret);
                     Log.Information
                     (
                         "[LoginResolver] WeGame 令牌 {Status}, 账号={Account}",
-                        usedSavedCredential ? "解密成功" : "解密失败返回空",
+                        usedSavedCredential ?
+                            "解密成功" :
+                            "解密失败返回空",
                         username
                     );
                 }
@@ -92,10 +95,8 @@ internal sealed class SavedAccountLoginResolver
                     return null;
                 }
 
-                savedAccount = accountManager.Accounts.FirstOrDefault
-                (
-                    account => account.AccountType == XIVAccountType.WeGame
-                               && string.Equals(account.WeGameLoginAccount, username, StringComparison.Ordinal)
+                savedAccount = accountService.Accounts.FirstOrDefault
+                (account => account.AccountType == XIVAccountType.WeGame && string.Equals(account.WeGameLoginAccount, username, StringComparison.Ordinal)
                 );
 
                 accountType = XIVAccountType.WeGame;
@@ -105,7 +106,7 @@ internal sealed class SavedAccountLoginResolver
             case LoginType.Slide:
                 if (!hasUnavailableSecrets && quickLoginEnabled && savedAccount?.SdoQuickLoginSecret is { Length: > 0 } slideQuickLoginSecret)
                 {
-                    secret         = await accountManager.Decrypt(slideQuickLoginSecret) ?? string.Empty;
+                    secret         = await credentialService.Decrypt(slideQuickLoginSecret) ?? string.Empty;
                     finalLoginType = LoginType.QuickLogin;
                 }
 
@@ -125,7 +126,7 @@ internal sealed class SavedAccountLoginResolver
                 break;
 
             default:
-                throw new ArgumentOutOfRangeException();
+                throw new ArgumentOutOfRangeException(nameof(request));
         }
 
         return new ResolvedLoginState
@@ -148,28 +149,22 @@ internal sealed class SavedAccountLoginResolver
         if (string.IsNullOrWhiteSpace(username))
             return null;
 
-        if (loginType == LoginType.QuickLogin)
+        return loginType switch
         {
-            return accountManager.Accounts.FirstOrDefault(account => string.Equals(account.SdoLoginAccount, username, StringComparison.Ordinal))
-                   ?? accountManager.Accounts.FirstOrDefault(account => string.Equals(account.UserName,     username, StringComparison.Ordinal));
-        }
-
-        if (loginType == LoginType.WeGame)
-        {
-            return accountManager.Accounts.FirstOrDefault
-            (
-                account => account.AccountType == XIVAccountType.WeGame
-                           && string.Equals(account.WeGameLoginAccount, username, StringComparison.Ordinal)
-            );
-        }
-
-        return accountManager.FindAccount(username, loginType.ToAccountType());
+            LoginType.QuickLogin => accountService.Accounts.FirstOrDefault
+                                        (account => string.Equals(account.SdoLoginAccount, username, StringComparison.Ordinal)) ??
+                                    accountService.Accounts.FirstOrDefault(account => string.Equals(account.UserName, username, StringComparison.Ordinal)),
+            LoginType.WeGame => accountService.Accounts.FirstOrDefault
+            (account => account.AccountType == XIVAccountType.WeGame && string.Equals(account.WeGameLoginAccount, username, StringComparison.Ordinal)
+            ),
+            _ => accountService.FindAccount(username, loginType.ToAccountType())
+        };
     }
 
     private static XIVAccountType ResolveAccountType(LoginType loginType, XIVAccount? savedAccount) =>
-        loginType == LoginType.QuickLogin
-            ? savedAccount?.AccountType ?? XIVAccountType.Sdo
-            : loginType.ToAccountType();
+        loginType == LoginType.QuickLogin ?
+            savedAccount?.AccountType ?? XIVAccountType.Sdo :
+            loginType.ToAccountType();
 }
 
 internal sealed record ResolvedLoginState

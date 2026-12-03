@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using Serilog;
-using XIVLauncher.Common.Game;
+using XIVLauncher.Game;
 
 namespace XIVLauncher.ArgReader;
 
@@ -11,8 +11,8 @@ public sealed class ArgReaderSession : IAsyncDisposable
     private static readonly TimeSpan CommandTimeout  = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(3);
 
-    private readonly ArgReaderChannel channel;
-    private readonly SemaphoreSlim    commandLock = new(1, 1);
+    private readonly ArgReaderChannel                   channel;
+    private readonly SemaphoreSlim                      commandLock = new(1, 1);
     private readonly TaskCompletionSource<HelloMessage> helloSignal = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private TaskCompletionSource<ArgReaderMessage>? pendingResponseSignal;
@@ -24,7 +24,7 @@ public sealed class ArgReaderSession : IAsyncDisposable
 
     private ArgReaderSession(ArgReaderChannel channel)
     {
-        this.channel = channel;
+        this.channel                 =  channel;
         this.channel.MessageReceived += OnMessageReceived;
     }
 
@@ -36,7 +36,7 @@ public sealed class ArgReaderSession : IAsyncDisposable
         try
         {
             session.process = StartChildProcess(channelName);
-            await WaitWithTimeoutAsync(session.helloSignal.Task, StartupTimeout, cancellationToken, "[ArgReaderIPC] 等待 ArgReader 握手超时");
+            await WaitWithTimeoutAsync(session.helloSignal.Task, StartupTimeout, "[ArgReaderIPC] 等待 ArgReader 握手超时", cancellationToken);
             Log.Information("[ArgReaderIPC] ArgReader 会话已启动");
             return session;
         }
@@ -62,7 +62,7 @@ public sealed class ArgReaderSession : IAsyncDisposable
 
             channel.Send(new ReadLoginDataRequest(processId));
 
-            var response = await WaitWithTimeoutAsync(responseSignal.Task, CommandTimeout, cancellationToken, $"[ArgReaderIPC] 读取进程 {processId} 参数超时");
+            var response = await WaitWithTimeoutAsync(responseSignal.Task, CommandTimeout, $"[ArgReaderIPC] 读取进程 {processId} 参数超时", cancellationToken);
             if (response is not ReadLoginDataSucceeded succeeded)
                 throw new InvalidOperationException($"[ArgReaderIPC] 收到意外响应: {response.GetType().Name}");
 
@@ -93,15 +93,24 @@ public sealed class ArgReaderSession : IAsyncDisposable
         if (!process.HasExited)
         {
             Log.Information("[ArgReaderIPC] 请求关闭 ArgReader, KillTargetProcess={KillTargetProcess}", killTargetProcess);
-            channel.Send(new ShutdownRequest(killTargetProcess, killTargetProcess ? lastReadProcessId : null));
+            channel.Send
+            (
+                new ShutdownRequest
+                (
+                    killTargetProcess,
+                    killTargetProcess ?
+                        lastReadProcessId :
+                        null
+                )
+            );
         }
 
         try
         {
             await Task.WhenAll
             (
-                WaitWithTimeoutAsync(goodbyeSignal.Task, ShutdownTimeout, cancellationToken, "[ArgReaderIPC] 等待 Goodbye 超时"),
-                WaitWithTimeoutAsync(process.WaitForExitAsync(cancellationToken), ShutdownTimeout, cancellationToken, "[ArgReaderIPC] 等待 ArgReader 退出超时")
+                WaitWithTimeoutAsync(goodbyeSignal.Task,                          ShutdownTimeout, "[ArgReaderIPC] 等待 Goodbye 超时",     cancellationToken),
+                WaitWithTimeoutAsync(process.WaitForExitAsync(cancellationToken), ShutdownTimeout, "[ArgReaderIPC] 等待 ArgReader 退出超时", cancellationToken)
             );
 
             Log.Information("[ArgReaderIPC] ArgReader 已正常退出");
@@ -197,6 +206,7 @@ public sealed class ArgReaderSession : IAsyncDisposable
     private void CompletePendingResponse(ArgReaderMessage response)
     {
         var signal = Interlocked.Exchange(ref pendingResponseSignal, null);
+
         if (signal is null)
         {
             Log.Warning("[ArgReaderIPC] 收到无等待方的响应: {MessageType}", response.GetType().Name);
@@ -210,12 +220,13 @@ public sealed class ArgReaderSession : IAsyncDisposable
     {
         var exception = new InvalidOperationException
         (
-            string.IsNullOrWhiteSpace(failure.Details)
-                ? failure.ErrorMessage
-                : $"{failure.ErrorMessage}{Environment.NewLine}{failure.Details}"
+            string.IsNullOrWhiteSpace(failure.Details) ?
+                failure.ErrorMessage :
+                $"{failure.ErrorMessage}{Environment.NewLine}{failure.Details}"
         );
 
         var signal = Interlocked.Exchange(ref pendingResponseSignal, null);
+
         if (signal is not null)
         {
             signal.TrySetException(exception);
@@ -238,7 +249,7 @@ public sealed class ArgReaderSession : IAsyncDisposable
 
         try
         {
-            await WaitWithTimeoutAsync(process.WaitForExitAsync(cancellationToken), ShutdownTimeout, cancellationToken, "[ArgReaderIPC] 等待 ArgReader 退出超时");
+            await WaitWithTimeoutAsync(process.WaitForExitAsync(cancellationToken), ShutdownTimeout, "[ArgReaderIPC] 等待 ArgReader 退出超时", cancellationToken);
         }
         catch (TimeoutException)
         {
@@ -262,13 +273,16 @@ public sealed class ArgReaderSession : IAsyncDisposable
         }
     }
 
-    private void ThrowIfDisposed()
-    {
-        if (Volatile.Read(ref isDisposed) != 0)
-            throw new ObjectDisposedException(nameof(ArgReaderSession));
-    }
+    private void ThrowIfDisposed() =>
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref isDisposed) != 0, this);
 
-    private static async Task WaitWithTimeoutAsync(Task task, TimeSpan timeout, CancellationToken cancellationToken, string timeoutMessage)
+    private static async Task WaitWithTimeoutAsync
+    (
+        Task              task,
+        TimeSpan          timeout,
+        string            timeoutMessage,
+        CancellationToken cancellationToken = default
+    )
     {
         try
         {
@@ -280,7 +294,13 @@ public sealed class ArgReaderSession : IAsyncDisposable
         }
     }
 
-    private static async Task<T> WaitWithTimeoutAsync<T>(Task<T> task, TimeSpan timeout, CancellationToken cancellationToken, string timeoutMessage)
+    private static async Task<T> WaitWithTimeoutAsync<T>
+    (
+        Task<T>           task,
+        TimeSpan          timeout,
+        string            timeoutMessage,
+        CancellationToken cancellationToken = default
+    )
     {
         try
         {

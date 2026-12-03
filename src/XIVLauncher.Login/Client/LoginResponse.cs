@@ -1,123 +1,123 @@
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using XIVLauncher.Common.Util;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using XIVLauncher.Core.Utilities;
 
 namespace XIVLauncher.Login.Client;
 
 public class LoginResponse
 {
-    [JsonProperty("error_type")]
-    public int ErrorType;
+    [JsonPropertyName("error_type")]
+    public int ErrorType { get; set; }
 
-    [JsonProperty("return_code")]
-    public int ReturnCode;
+    [JsonPropertyName("return_code")]
+    public int ReturnCode { get; set; }
 
-    [JsonProperty("data")]
-    public LoginResponseData Data = null!;
+    [JsonPropertyName("data")]
+    public LoginResponseData Data { get; set; } = null!;
 
     public class LoginResponseData
     {
-        [JsonProperty("failReason")]
-        public string FailReason = null!;
+        [JsonPropertyName("failReason")]
+        public string FailReason { get; set; } = null!;
 
-        [JsonProperty("nextAction")]
-        public int NextAction;
+        [JsonPropertyName("nextAction")]
+        public int NextAction { get; set; }
 
-        [JsonProperty("guid")]
-        public string Guid = null!;
+        [JsonPropertyName("guid")]
+        public string Guid { get; set; } = null!;
 
-        [JsonProperty("pushMsgSerialNum")]
-        public string PushMsgSerialNum = null!;
+        [JsonPropertyName("pushMsgSerialNum")]
+        public string PushMsgSerialNum { get; set; } = null!;
 
-        [JsonProperty("pushMsgSessionKey")]
-        public string PushMsgSessionKey = null!;
+        [JsonPropertyName("pushMsgSessionKey")]
+        public string PushMsgSessionKey { get; set; } = null!;
 
-        [JsonProperty("dynamicKey")]
-        public string DynamicKey = null!;
-
-        [JsonConverter(typeof(MaskMiddleConverter))]
-        [JsonProperty("ticket")]
-        public string Ticket = null!;
+        [JsonPropertyName("dynamicKey")]
+        public string DynamicKey { get; set; } = null!;
 
         [JsonConverter(typeof(MaskMiddleConverter))]
-        [JsonProperty("sndaId")]
-        public string SndaID = null!;
+        [JsonPropertyName("ticket")]
+        public string Ticket { get; set; } = null!;
 
         [JsonConverter(typeof(MaskMiddleConverter))]
-        [JsonProperty("tgt")]
-        public string Tgt = null!;
+        [JsonPropertyName("sndaId")]
+        public string SndaID { get; set; } = null!;
 
         [JsonConverter(typeof(MaskMiddleConverter))]
-        [JsonProperty("autoLoginSessionKey")]
-        public string QuickLoginSecret = null!;
-
-        [JsonProperty("autoLoginMaxAge")]
-        public int QuickLoginMaxAge;
+        [JsonPropertyName("tgt")]
+        public string Tgt { get; set; } = null!;
 
         [JsonConverter(typeof(MaskMiddleConverter))]
-        [JsonProperty("inputUserId")]
-        public string InputUserID = null!;
+        [JsonPropertyName("autoLoginSessionKey")]
+        public string QuickLoginSecret { get; set; } = null!;
+
+        [JsonPropertyName("autoLoginMaxAge")]
+        public int QuickLoginMaxAge { get; set; }
 
         [JsonConverter(typeof(MaskMiddleConverter))]
-        [JsonProperty("accountArray")]
-        public List<string> AccountArray = null!;
+        [JsonPropertyName("inputUserId")]
+        public string InputUserID { get; set; } = null!;
 
-        [JsonConverter(typeof(MaskMiddleConverter))]
-        [JsonProperty("sndaIdArray")]
-        public List<string> SndaIDArray = null!;
+        [JsonConverter(typeof(MaskMiddleListConverter))]
+        [JsonPropertyName("accountArray")]
+        public List<string> AccountArray { get; set; } = null!;
 
-        [JsonProperty("flowId")]
-        public string? FlowId;
+        [JsonConverter(typeof(MaskMiddleListConverter))]
+        [JsonPropertyName("sndaIdArray")]
+        public List<string> SndaIDArray { get; set; } = null!;
 
-        [JsonProperty("mobileMask")]
-        public string? MobileMask;
+        [JsonPropertyName("flowId")]
+        public string? FlowId { get; set; }
 
-        [JsonProperty("safePhoneTip")]
-        public string? SafePhoneTip;
+        [JsonPropertyName("mobileMask")]
+        public string? MobileMask { get; set; }
 
-        [JsonProperty("picUrl")]
-        public string? PicUrl;
+        [JsonPropertyName("safePhoneTip")]
+        public string? SafePhoneTip { get; set; }
 
-        [JsonProperty("checkCodeUrl")]
-        public string? CheckCodeUrl;
+        [JsonPropertyName("picUrl")]
+        public string? PicUrl { get; set; }
 
-        [JsonProperty("gt_url")]
-        public string? GtUrl;
+        [JsonPropertyName("checkCodeUrl")]
+        public string? CheckCodeUrl { get; set; }
 
-        [JsonProperty("sdg_height")]
-        public int? SdgHeight;
+        [JsonPropertyName("gt_url")]
+        public string? GtUrl { get; set; }
 
-        [JsonProperty("sdg_width")]
-        public int? SdgWidth;
+        [JsonPropertyName("sdg_height")]
+        public int? SdgHeight { get; set; }
 
-        [JsonProperty("width")]
-        public int? Width;
+        [JsonPropertyName("sdg_width")]
+        public int? SdgWidth { get; set; }
 
-        [JsonProperty("height")]
-        public int? Height;
+        [JsonPropertyName("width")]
+        public int? Width { get; set; }
 
-        [JsonProperty("captchaParams")]
-        public JToken? CaptchaParams;
+        [JsonPropertyName("height")]
+        public int? Height { get; set; }
 
-        [JsonProperty("smsSessionKey")]
-        public string? SmsSessionKey;
+        [JsonPropertyName("captchaParams")]
+        public JsonElement? CaptchaParams { get; set; }
 
-        [JsonProperty("checkCodeSessionKey")]
-        public string? CheckCodeSessionKey;
+        [JsonPropertyName("smsSessionKey")]
+        public string? SmsSessionKey { get; set; }
 
-        [JsonProperty("recommendLoginType")]
-        public string? RecommendLoginType;
+        [JsonPropertyName("checkCodeSessionKey")]
+        public string? CheckCodeSessionKey { get; set; }
 
-        [JsonProperty("hasPwdLoginRecord")]
-        public string? HasPwdLoginRecord;
+        [JsonPropertyName("recommendLoginType")]
+        public string? RecommendLoginType { get; set; }
 
-        [JsonProperty("hasCheckCodeLoginRecord")]
-        public string? HasCheckCodeLoginRecord;
+        [JsonPropertyName("hasPwdLoginRecord")]
+        public string? HasPwdLoginRecord { get; set; }
 
-        [JsonProperty("bindPhoneStatus")]
-        public string? BindPhoneStatus;
+        [JsonPropertyName("hasCheckCodeLoginRecord")]
+        public string? HasCheckCodeLoginRecord { get; set; }
 
-        [JsonProperty("ueFlowId")]
-        public string? UeFlowId;
+        [JsonPropertyName("bindPhoneStatus")]
+        public string? BindPhoneStatus { get; set; }
+
+        [JsonPropertyName("ueFlowId")]
+        public string? UeFlowId { get; set; }
     }
 }

@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using XIVLauncher.Common.Game;
+using XIVLauncher.Game;
 
 namespace XIVLauncher.ArgReader;
 
@@ -14,12 +14,26 @@ internal abstract record ArgReaderMessage;
 
 internal sealed record HelloMessage : ArgReaderMessage;
 
-internal sealed record ReadLoginDataRequest(int ProcessId) : ArgReaderMessage;
+internal sealed record ReadLoginDataRequest
+(
+    int ProcessId
+) : ArgReaderMessage;
 
-internal sealed record ReadLoginDataSucceeded(GameArgumentInterop.LoginData Data) : ArgReaderMessage;
+internal sealed record ReadLoginDataSucceeded
+(
+    GameArgumentInterop.LoginData Data
+) : ArgReaderMessage;
 
-internal sealed record CommandFailed(string ErrorMessage, string Details) : ArgReaderMessage;
+internal sealed record CommandFailed
+(
+    string ErrorMessage,
+    string Details
+) : ArgReaderMessage;
 
-internal sealed record ShutdownRequest(bool KillTargetProcess, int? TargetProcessId) : ArgReaderMessage;
+internal sealed record ShutdownRequest
+(
+    bool KillTargetProcess,
+    int? TargetProcessId
+) : ArgReaderMessage;
 
 internal sealed record GoodbyeMessage : ArgReaderMessage;

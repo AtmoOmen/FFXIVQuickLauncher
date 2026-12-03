@@ -1,4 +1,4 @@
-using XIVLauncher.Account.DeviceProfiles;
+using XIVLauncher.Accounts.DeviceProfiles;
 
 namespace XIVLauncher.Login.Workflow;
 

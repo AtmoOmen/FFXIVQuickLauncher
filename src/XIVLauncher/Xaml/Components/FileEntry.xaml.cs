@@ -1,5 +1,5 @@
-﻿using System.Windows;
-using Microsoft.WindowsAPICodePack.Dialogs;
+using System.Windows;
+using Microsoft.Win32;
 
 namespace XIVLauncher.Xaml.Components;
 
@@ -10,7 +10,7 @@ public partial class FileEntry
 {
     public static DependencyProperty TextProperty = DependencyProperty.Register
     (
-        "Text",
+        nameof(Text),
         typeof(string),
         typeof(FileEntry),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault)
@@ -18,7 +18,7 @@ public partial class FileEntry
 
     public static DependencyProperty DescriptionProperty = DependencyProperty.Register
     (
-        "Description",
+        nameof(Description),
         typeof(string),
         typeof(FileEntry),
         new PropertyMetadata(null)
@@ -26,19 +26,19 @@ public partial class FileEntry
 
     public static DependencyProperty FiltersProperty = DependencyProperty.Register
     (
-        "Filters",
+        nameof(Filters),
         typeof(string),
         typeof(FileEntry),
         new PropertyMetadata(null)
     );
 
-    public string Text
+    public string? Text
     {
         get => GetValue(TextProperty) as string;
         set => SetValue(TextProperty, value);
     }
 
-    public string Description
+    public string? Description
     {
         get => GetValue(DescriptionProperty) as string;
         set => SetValue(DescriptionProperty, value);
@@ -46,7 +46,7 @@ public partial class FileEntry
 
     public string Filters
     {
-        get => GetValue(FiltersProperty) as string;
+        get => GetValue(FiltersProperty) as string ?? string.Empty;
         set => SetValue(FiltersProperty, value);
     }
 
@@ -55,32 +55,27 @@ public partial class FileEntry
 
     private void BrowseFolder(object sender, RoutedEventArgs e)
     {
-        using (var dlg = new CommonOpenFileDialog())
+        var filterSets = Filters.Split(';');
+        var filters    = new List<string>(filterSets.Length);
+
+        foreach (var filterSet in filterSets)
         {
-            var parent = Window.GetWindow(this);
-
-            dlg.Multiselect      = false;
-            dlg.IsFolderPicker   = false;
-            dlg.EnsurePathExists = true;
-            dlg.Title            = Description;
-
-            var filterSets = Filters.Split(';');
-
-            foreach (var filterSet in filterSets)
-            {
-                var filterOptions = filterSet.Split(',');
-                dlg.Filters.Add(new CommonFileDialogFilter(filterOptions[0], filterOptions[1]));
-            }
-
-            var result = dlg.ShowDialog(parent);
-
-            if (result == CommonFileDialogResult.Ok)
-            {
-                Text = dlg.FileName;
-                var be = GetBindingExpression(TextProperty);
-                if (be != null)
-                    be.UpdateSource();
-            }
+            var filterOptions = filterSet.Split(',');
+            filters.Add($"{filterOptions[0].Trim()}|{filterOptions[1].Trim()}");
         }
+
+        var dialog = new OpenFileDialog
+        {
+            Title           = Description,
+            CheckFileExists = true,
+            Filter          = string.Join("|", filters)
+        };
+
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true)
+            return;
+
+        Text = dialog.FileName;
+
+        GetBindingExpression(TextProperty)?.UpdateSource();
     }
 }

@@ -2,11 +2,12 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Media;
+using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Documents;
 using MdXaml;
-using Newtonsoft.Json;
-using XIVLauncher.Common.Constant;
+using XIVLauncher.Core;
+using XIVLauncher.Core.Constants;
 using XIVLauncher.Windows.ViewModel;
 using XIVLauncher.Xaml.Components;
 
@@ -15,17 +16,17 @@ namespace XIVLauncher.Windows;
 /// <summary>
 ///     更新日志窗口。
 /// </summary>
-public partial class ChangelogWindow : ChromeWindow
+public partial class ChangelogWindow
 {
     private ChangeLogWindowViewModel Model => (ChangeLogWindowViewModel)DataContext;
 
-    public ChangelogWindow()
+    public ChangelogWindow(AppPaths appPaths)
     {
         InitializeComponent();
 
         DiscordButton.Click += (_, _) => Process.Start(new ProcessStartInfo(Links.DISCORD_URL) { UseShellExecute = true });
         DataContext         =  new ChangeLogWindowViewModel();
-        Model.ChangeLogText =  File.ReadAllText(Path.Combine(Paths.ResourcesPath, "CHANGELOG.txt"));
+        Model.ChangeLogText =  File.ReadAllText(Path.Combine(appPaths.ResourcesPath, "CHANGELOG.txt"));
         DependencyPropertyDescriptor.FromProperty(MarkdownScrollViewer.MarkdownProperty, typeof(MarkdownScrollViewer))
                                     ?.AddValueChanged(ChangeLogText, (_, _) => RestyleListMarkers());
 
@@ -35,15 +36,16 @@ public partial class ChangelogWindow : ChromeWindow
         Focus();
     }
 
-    private void RestyleListMarkers()
-    {
+    private void RestyleListMarkers() =>
         Dispatcher.BeginInvoke
-        (
-            () =>
+        (() =>
             {
+                if (ChangeLogText.Document is not { } document)
+                    return;
+
                 var lists      = new List<List>();
                 var paragraphs = new List<Paragraph>();
-                CollectListsAndParagraphs(ChangeLogText.Document.Blocks, lists, paragraphs);
+                CollectListsAndParagraphs(document.Blocks, lists, paragraphs);
 
                 foreach (var list in lists)
                     list.MarkerStyle = TextMarkerStyle.None;
@@ -59,7 +61,6 @@ public partial class ChangelogWindow : ChromeWindow
                 }
             }
         );
-    }
 
     private static void CollectListsAndParagraphs(BlockCollection blocks, List<List> lists, List<Paragraph> paragraphs)
     {
@@ -105,25 +106,25 @@ public partial class ChangelogWindow : ChromeWindow
 
     public class VersionMeta
     {
-        [JsonProperty("version")]
+        [JsonPropertyName("version")]
         public string Version { get; set; } = string.Empty;
 
-        [JsonProperty("url")]
+        [JsonPropertyName("url")]
         public string Url { get; set; } = string.Empty;
 
-        [JsonProperty("changelog")]
+        [JsonPropertyName("changelog")]
         public string Changelog { get; set; } = string.Empty;
 
-        [JsonProperty("when")]
+        [JsonPropertyName("when")]
         public DateTime When { get; set; }
     }
 
     public class ReleaseMeta
     {
-        [JsonProperty("releaseVersion")]
+        [JsonPropertyName("releaseVersion")]
         public VersionMeta ReleaseVersion { get; set; } = new();
 
-        [JsonProperty("prereleaseVersion")]
+        [JsonPropertyName("prereleaseVersion")]
         public VersionMeta PrereleaseVersion { get; set; } = new();
     }
 }

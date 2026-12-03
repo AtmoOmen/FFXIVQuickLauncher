@@ -1,4 +1,4 @@
-using XIVLauncher.Account;
+using XIVLauncher.Accounts;
 using XIVLauncher.Login.Models;
 
 namespace XIVLauncher.Login.Workflow;
@@ -19,7 +19,7 @@ public interface ILoginWorkflowUI
 
     NewAccountDeviceProfileChoice PromptQRCodeDeviceProfileChoice();
 
-    bool ConfigureTemporaryAccountDeviceProfile(XIVAccount account, AccountManager accountManager);
+    bool ConfigureTemporaryAccountDeviceProfile(XIVAccount account, IDeviceProfileService deviceProfileService);
 
     void ShowError(string message);
 

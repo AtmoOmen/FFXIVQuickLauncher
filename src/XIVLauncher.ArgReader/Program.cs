@@ -1,6 +1,6 @@
 using Serilog;
 using Serilog.Events;
-using XIVLauncher.Common.Constant;
+using XIVLauncher.Core;
 
 namespace XIVLauncher.ArgReader;
 
@@ -33,13 +33,11 @@ internal static class Program
         }
     }
 
-    private static void ConfigureLogger()
-    {
+    private static void ConfigureLogger() =>
         Log.Logger = new LoggerConfiguration()
                      .WriteTo.Console(standardErrorFromLevel: LogEventLevel.Fatal)
-                     .WriteTo.File(Path.Combine(Paths.RoamingPath, "argReader.log"))
+                     .WriteTo.File(Path.Combine(AppPaths.Create().RoamingPath, "argReader.log"))
                      .WriteTo.Debug()
                      .MinimumLevel.Verbose()
                      .CreateLogger();
-    }
 }

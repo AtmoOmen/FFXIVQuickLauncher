@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using XIVLauncher.Windows.GameClientFiles;
+using XIVLauncher.Application.GameClientFiles;
 
 namespace XIVLauncher.Windows.ViewModel;
 

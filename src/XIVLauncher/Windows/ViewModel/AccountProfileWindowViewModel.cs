@@ -1,7 +1,7 @@
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
-using XIVLauncher.Account;
-using XIVLauncher.Common.Game;
+using XIVLauncher.Accounts;
+using XIVLauncher.Game;
 using XIVLauncher.Windows.ViewModel.Main.Models;
 
 namespace XIVLauncher.Windows.ViewModel;
@@ -58,7 +58,7 @@ internal sealed partial class AccountProfileWindowViewModel : ObservableObject
 
     public void ApplyChanges()
     {
-        var note = UserDefinedName?.Trim();
+        var note = UserDefinedName.Trim();
         selectedAccount.UserDefinedName = string.IsNullOrWhiteSpace(note) ?
                                               null! :
                                               note;

@@ -1,9 +1,9 @@
 using System.Net;
-using Newtonsoft.Json;
+using System.Text.Json;
 using Serilog;
-using XIVLauncher.Account.DeviceProfiles;
-using XIVLauncher.Common.Constant;
-using XIVLauncher.Common.Util;
+using XIVLauncher.Accounts.DeviceProfiles;
+using XIVLauncher.Core.Constants;
+using XIVLauncher.Core.Utilities;
 using XIVLauncher.Login.Client;
 using XIVLauncher.Login.Exceptions;
 using XIVLauncher.Login.Models;
@@ -157,7 +157,7 @@ public sealed class LoginChannelContext
         CancellationToken cancellationToken = default
     )
     {
-        var captchaInfo = JsonConvert.SerializeObject
+        var captchaInfo = JsonSerializer.Serialize
         (
             new
             {
@@ -388,7 +388,7 @@ public sealed class LoginChannelContext
     {
         try
         {
-            var result = JsonConvert.DeserializeObject<LoginResponse>(reply)!;
+            var result = JsonSerializer.Deserialize<LoginResponse>(reply)!;
             Log.Information
             (
                 "{EndPoint}:ErrorType={ResultErrorType}:ReturnCode={ResultReturnCode}:FailReason:{DataFailReason}:NextAction={DataNextAction}",
@@ -400,9 +400,9 @@ public sealed class LoginChannelContext
             );
             return result;
         }
-        catch (JsonReaderException ex)
+        catch (JsonException ex)
         {
-            throw new JsonReaderException($"{ex.Message}\n {reply}");
+            throw new JsonException($"{ex.Message}\n {reply}");
         }
     }
 

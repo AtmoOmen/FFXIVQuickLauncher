@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using XIVLauncher.Settings;
 
 namespace XIVLauncher.Xaml;
 
@@ -8,15 +9,22 @@ public static class PreserveWindowPosition
 {
     private const int SW_SHOWNORMAL = 1;
 
+    /// <summary>
+    ///     设置存储, 未注入时静默跳过窗口位置读写.
+    /// </summary>
+    public static ISettingsStore? SettingsStore { get; set; }
+
     public static void RestorePosition
     (
         Window window
     )
     {
-        if (App.Settings.MainWindowPlacement == null)
+        var storedPlacement = SettingsStore?.Settings.Ui.MainWindowPlacement;
+
+        if (storedPlacement is null)
             return;
 
-        var placement = App.Settings.MainWindowPlacement.Value;
+        var placement = storedPlacement.Value;
         placement.length  = Marshal.SizeOf<WindowPlacement>();
         placement.flags   = 0;
         placement.showCmd = SW_SHOWNORMAL;
@@ -30,11 +38,18 @@ public static class PreserveWindowPosition
         Window window
     )
     {
-        var hwnd = new WindowInteropHelper(window).Handle;
-        GetWindowPlacement(hwnd, out var wp);
+        var settingsStore = SettingsStore;
 
-        wp.showCmd                       = SW_SHOWNORMAL;
-        App.Settings.MainWindowPlacement = wp;
+        if (settingsStore is null)
+            return;
+
+        var hwnd = new WindowInteropHelper(window).Handle;
+        GetWindowPlacement(hwnd, out var placement);
+
+        placement.showCmd                             = SW_SHOWNORMAL;
+        settingsStore.Settings.Ui.MainWindowPlacement = placement;
+
+        settingsStore.Save();
     }
 
     [DllImport("user32.dll")]
@@ -50,44 +65,4 @@ public static class PreserveWindowPosition
         IntPtr              hWnd,
         out WindowPlacement lpwndpl
     );
-
-    [Serializable]
-    [StructLayout(LayoutKind.Sequential)]
-    public struct Point
-    (
-        int x,
-        int y
-    )
-    {
-        public int X = x;
-        public int Y = y;
-    }
-
-    [Serializable]
-    [StructLayout(LayoutKind.Sequential)]
-    public struct Rect
-    (
-        int left,
-        int top,
-        int right,
-        int bottom
-    )
-    {
-        public int Left   = left;
-        public int Top    = top;
-        public int Right  = right;
-        public int Bottom = bottom;
-    }
-
-    [Serializable]
-    [StructLayout(LayoutKind.Sequential)]
-    public struct WindowPlacement
-    {
-        public int   length;
-        public int   flags;
-        public int   showCmd;
-        public Point minPosition;
-        public Point maxPosition;
-        public Rect  normalPosition;
-    }
 }

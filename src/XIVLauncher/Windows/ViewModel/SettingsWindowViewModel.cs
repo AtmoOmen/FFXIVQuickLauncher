@@ -3,13 +3,15 @@ using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using XIVLauncher.Account.Cred;
-using XIVLauncher.Common;
-using XIVLauncher.Common.Constant;
-using XIVLauncher.Common.Util;
-using XIVLauncher.CompanionApp;
+using XIVLauncher.Accounts;
+using XIVLauncher.Accounts.Cred;
+using XIVLauncher.Core;
+using XIVLauncher.Core.Constants;
+using XIVLauncher.Core.Utilities;
+using XIVLauncher.Game.CompanionApp;
 using XIVLauncher.Dalamud;
 using XIVLauncher.Login.WeGame;
+using XIVLauncher.Settings;
 using XIVLauncher.Windows.Services;
 
 namespace XIVLauncher.Windows.ViewModel;
@@ -22,10 +24,8 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     public bool CanEditSelectedCompanionApp =>
         SelectedCompanionAppEntry?.CompanionApp != null;
 
-    public Visibility GamePathWarningVisibility =>
-        string.IsNullOrWhiteSpace(GamePathWarningMessage) ?
-            Visibility.Collapsed :
-            Visibility.Visible;
+    public bool GamePathWarningVisibility =>
+        !string.IsNullOrWhiteSpace(GamePathWarningMessage);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenBackupToolCommand))]
@@ -132,17 +132,29 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
 
     private const int BYTES_TO_MB = 1048576;
 
+    private readonly IAccountService        _accountService;
+    private readonly AppPaths               _appPaths;
+    private readonly ICredentialService     _credentialService;
     private readonly IDialogService         _dialogService;
     private readonly IExternalLaunchService _externalLaunchService;
+    private readonly ISettingsStore         _settingsStore;
 
     internal SettingsWindowViewModel
     (
-        IDialogService?         dialogService         = null,
-        IExternalLaunchService? externalLaunchService = null
+        ISettingsStore         settingsStore,
+        IAccountService        accountService,
+        ICredentialService     credentialService,
+        IDialogService         dialogService,
+        IExternalLaunchService externalLaunchService,
+        AppPaths               appPaths
     )
     {
-        _dialogService         = dialogService         ?? new DialogService();
-        _externalLaunchService = externalLaunchService ?? new ExternalLaunchService();
+        _settingsStore         = settingsStore;
+        _accountService        = accountService;
+        _credentialService     = credentialService;
+        _dialogService         = dialogService;
+        _externalLaunchService = externalLaunchService;
+        _appPaths              = appPaths;
 
         InitializeCredTypeOptions();
         ReloadFromSettings();
@@ -215,7 +227,11 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     {
         var gamePath = !string.IsNullOrWhiteSpace(GamePath) ?
                            new DirectoryInfo(GamePath) :
-                           App.Settings.GamePath;
+                           _settingsStore.Settings.Game.GamePath;
+
+        if (gamePath == null)
+            return;
+
         GameHelpers.StartOfficialLauncher(gamePath);
     }
 
@@ -227,7 +243,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         _dialogService.ShowAdvancedSettings();
 
     public void OpenLicense() =>
-        _externalLaunchService.OpenPath(Path.Combine(Paths.ResourcesPath, "LICENSE.txt"));
+        _externalLaunchService.OpenPath(Path.Combine(_appPaths.ResourcesPath, "LICENSE.txt"));
 
     public void OpenChangelog()
     {
@@ -237,33 +253,42 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     }
 
     public void OpenSharedDeviceProfile() =>
-        _dialogService.ShowSharedDeviceProfileSettings(App.AccountManager);
+        _dialogService.ShowSharedDeviceProfileSettings();
+
+    public void OpenFirstTimeSetup()
+    {
+        if (!_dialogService.ShowFirstTimeSetup(out _))
+            return;
+
+        ReloadFromSettings();
+    }
 
     public void ReloadFromSettings()
     {
-        var patchPath = Paths.ResolvePatchPath(App.Settings.PatchPath, Paths.RoamingPath);
+        var settings  = _settingsStore.Settings;
+        var patchPath = AppPaths.ResolvePatchPath(settings.Game.PatchPath, _appPaths.RoamingPath);
 
-        GamePath   = App.Settings.GamePath?.FullName ?? string.Empty;
+        GamePath   = settings.Game.GamePath?.FullName ?? string.Empty;
         PatchPath  = patchPath.FullName;
-        WeGamePath = App.Settings.WeGamePath?.FullName ?? string.Empty;
+        WeGamePath = settings.Game.WeGamePath?.FullName ?? string.Empty;
 
-        AskBeforePatching                           = App.Settings.AskBeforePatchInstall;
-        ExitLauncherAfterGameExit                   = App.Settings.ExitLauncherWhenGameExit;
-        KeepPatches                                 = App.Settings.KeepPatches;
-        AutoLoginToLastAccount                      = App.Settings.AutoLoginToLastAccount;
-        RequireDeviceProfileSetupForNewAccountLogin = App.Settings.RequireDeviceProfileSetupForNewLogin;
-        RequireDeviceProfileSetupForQRCodeLogin     = App.Settings.RequireDeviceProfileSetupForQRCodeLogin;
-        DalamudInjectionDelayMs                     = App.Settings.DalamudInjectionDelayMS;
-        ManualInjectDelayMs                         = App.Settings.ManualInjectDelayMs;
-        EnableHooks                                 = App.Settings.DalamudEnabled;
-        LaunchArgs                                  = App.Settings.AdditionalLaunchArgs ?? string.Empty;
-        DpiAwarenessIndex                           = (int)App.Settings.DPIAwareness;
+        AskBeforePatching                           = settings.Patch.AskBeforePatchInstall;
+        ExitLauncherAfterGameExit                   = settings.Game.ExitLauncherWhenGameExit;
+        KeepPatches                                 = settings.Patch.KeepPatches;
+        AutoLoginToLastAccount                      = settings.Login.AutoLoginToLastAccount;
+        RequireDeviceProfileSetupForNewAccountLogin = settings.Login.RequireDeviceProfileSetupForNewLogin;
+        RequireDeviceProfileSetupForQRCodeLogin     = settings.Login.RequireDeviceProfileSetupForQRCodeLogin;
+        DalamudInjectionDelayMs                     = settings.Dalamud.InjectionDelayMS;
+        ManualInjectDelayMs                         = settings.Dalamud.ManualInjectDelayMs;
+        EnableHooks                                 = settings.Dalamud.Enabled;
+        LaunchArgs                                  = settings.Game.AdditionalLaunchArgs ?? string.Empty;
+        DpiAwarenessIndex                           = (int)settings.Game.DPIAwareness;
         VersionLabelText                            = $"XIVLauncher - v{AppUtil.GetAssemblyVersion()}";
         CommitLabelText                             = $"{AppUtil.GetGitHash()}";
-        SpeedLimitMb                                = (decimal)App.Settings.SpeedLimitBytes / BYTES_TO_MB;
-        SelectedCredType                            = App.AccountManager.CurrentCredType;
+        SpeedLimitMb                                = (decimal)settings.Patch.SpeedLimitBytes / BYTES_TO_MB;
+        SelectedCredType                            = _credentialService.CurrentCredType;
 
-        ReplaceCompanionAppEntries(App.Settings.CompanionAppList ?? []);
+        ReplaceCompanionAppEntries(settings.CompanionApp.CompanionAppList ?? []);
         RefreshGamePathWarning(GamePath);
         _ = RefreshCredTypeOptionsAsync();
     }
@@ -308,11 +333,11 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         var speedLimitBytes     = (long)((SpeedLimitMb ?? 0) * BYTES_TO_MB);
 
         var requestedCredType   = SelectedCredType;
-        var credTypeApplyResult = await App.AccountManager.ChangeCredTypeAsync(requestedCredType);
+        var credTypeApplyResult = await _accountService.ChangeCredTypeAsync(requestedCredType);
 
         if (!credTypeApplyResult.Succeeded)
         {
-            SelectedCredType = App.AccountManager.CurrentCredType;
+            SelectedCredType = _credentialService.CurrentCredType;
             await RefreshCredTypeOptionsAsync();
             _dialogService.ShowMessage
             (
@@ -326,29 +351,29 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
             return false;
         }
 
-        App.Settings.Update
+        _settingsStore.Update
         (settings =>
             {
-                settings.GamePath                                = gamePath;
-                settings.PatchPath                               = patchPath;
-                settings.CompanionAppList                        = companionAppEntries;
-                settings.AskBeforePatchInstall                   = AskBeforePatching;
-                settings.ExitLauncherWhenGameExit                = ExitLauncherAfterGameExit;
-                settings.KeepPatches                             = KeepPatches;
-                settings.AutoLoginToLastAccount                  = AutoLoginToLastAccount;
-                settings.RequireDeviceProfileSetupForNewLogin    = RequireDeviceProfileSetupForNewAccountLogin;
-                settings.RequireDeviceProfileSetupForQRCodeLogin = RequireDeviceProfileSetupForQRCodeLogin;
-                settings.DalamudEnabled                          = EnableHooks;
-                settings.DalamudInjectionDelayMS                 = DalamudInjectionDelayMs ?? 0;
-                settings.ManualInjectDelayMs                     = ManualInjectDelayMs     ?? 0;
-                settings.DalamudLoadMethod                       = DalamudLoadMethod.EntryPoint;
-                settings.AdditionalLaunchArgs                    = LaunchArgs;
-                settings.DPIAwareness                            = dpiAwareness;
-                settings.SpeedLimitBytes                         = speedLimitBytes;
-                settings.WeGamePath = string.IsNullOrWhiteSpace(WeGamePath) ?
-                                          null :
-                                          new DirectoryInfo(WeGamePath);
-                settings.CredType = credTypeApplyResult.AppliedCredType;
+                settings.Game.GamePath                                 = gamePath;
+                settings.Game.PatchPath                                = patchPath;
+                settings.CompanionApp.CompanionAppList                 = companionAppEntries;
+                settings.Patch.AskBeforePatchInstall                   = AskBeforePatching;
+                settings.Game.ExitLauncherWhenGameExit                 = ExitLauncherAfterGameExit;
+                settings.Patch.KeepPatches                             = KeepPatches;
+                settings.Login.AutoLoginToLastAccount                  = AutoLoginToLastAccount;
+                settings.Login.RequireDeviceProfileSetupForNewLogin    = RequireDeviceProfileSetupForNewAccountLogin;
+                settings.Login.RequireDeviceProfileSetupForQRCodeLogin = RequireDeviceProfileSetupForQRCodeLogin;
+                settings.Dalamud.Enabled                               = EnableHooks;
+                settings.Dalamud.InjectionDelayMS                      = DalamudInjectionDelayMs ?? 0;
+                settings.Dalamud.ManualInjectDelayMs                   = ManualInjectDelayMs     ?? 0;
+                settings.Dalamud.LoadMethod                            = DalamudLoadMethod.EntryPoint;
+                settings.Game.AdditionalLaunchArgs                     = LaunchArgs;
+                settings.Game.DPIAwareness                             = dpiAwareness;
+                settings.Patch.SpeedLimitBytes                         = speedLimitBytes;
+                settings.Game.WeGamePath = string.IsNullOrWhiteSpace(WeGamePath) ?
+                                               null :
+                                               new DirectoryInfo(WeGamePath);
+                settings.Account.CredType = credTypeApplyResult.AppliedCredType;
             }
         );
 
@@ -367,17 +392,18 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
 
         try
         {
-            isWindowsHelloSupported = await App.AccountManager.IsCredTypeSupportedAsync(CredType.WindowsHello);
+            isWindowsHelloSupported = await _credentialService.IsCredTypeSupportedAsync(CredType.WindowsHello);
         }
         catch
         {
+            // ignored
             isWindowsHelloSupported = true;
         }
 
         ReplaceCredTypeOptions(BuildCredTypeOptions(isWindowsHelloSupported));
 
         if (!CredTypeOptions.Any(option => option.Value == SelectedCredType && option.IsEnabled))
-            SelectedCredType = App.AccountManager.CurrentCredType;
+            SelectedCredType = _credentialService.CurrentCredType;
     }
 
     private void ReplaceCredTypeOptions

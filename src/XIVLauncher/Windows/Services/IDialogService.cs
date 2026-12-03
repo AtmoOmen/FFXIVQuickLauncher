@@ -1,6 +1,6 @@
 using System.Windows;
-using XIVLauncher.Account;
-using XIVLauncher.CompanionApp;
+using XIVLauncher.Accounts;
+using XIVLauncher.Game.CompanionApp;
 
 namespace XIVLauncher.Windows.Services;
 
@@ -31,9 +31,9 @@ internal interface IDialogService
 
     bool ShowProfilePictureInput(XIVAccount account, out string? profileImagePath);
 
-    bool ShowAccountDeviceProfileSettings(XIVAccount account, AccountManager accountManager);
+    bool ShowAccountDeviceProfileSettings(XIVAccount account);
 
-    bool ShowSharedDeviceProfileSettings(AccountManager accountManager);
+    bool ShowSharedDeviceProfileSettings();
 
     void ShowChangelog(string version);
 }

@@ -7,7 +7,6 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:components="clr-namespace:XIVLauncher.Xaml.Components"
     xmlns:viewModel="clr-namespace:XIVLauncher.Windows.ViewModel"
-    xmlns:xctk="http://schemas.xceed.com/wpf/xaml/toolkit"
     Title="{Binding WindowTitle}"
     Width="860"
     ResizeMode="NoResize"
@@ -41,7 +40,8 @@
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
             </Style>
 
-            <Style x:Key="RefreshButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignOutlinedButton}">
+            <Style x:Key="RefreshButtonStyle" TargetType="Button"
+                   BasedOn="{StaticResource MaterialDesignOutlinedButton}">
                 <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="6" />
                 <Setter Property="Height" Value="36" />
                 <Setter Property="Padding" Value="12,0" />
@@ -80,16 +80,14 @@
                 <Setter Property="Padding" Value="0,0,12,0" />
             </Style>
 
-            <Style x:Key="ReadOnlyTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource MaterialDesignOutlinedTextBox}">
+            <Style x:Key="ReadOnlyTextBoxStyle" TargetType="TextBox"
+                   BasedOn="{StaticResource MaterialDesignOutlinedTextBox}">
                 <Setter Property="IsReadOnly" Value="True" />
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
             </Style>
 
-            <Style x:Key="DarkIntegerUpDownStyle" TargetType="xctk:IntegerUpDown">
-                <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Background}" />
-                <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesign.Brush.Card.Border}" />
-                <Setter Property="BorderThickness" Value="1" />
+            <Style x:Key="RotationDaysTextBoxStyle" TargetType="TextBox"
+                   BasedOn="{StaticResource MaterialDesignTextBox}">
                 <Setter Property="Height" Value="36" />
                 <Setter Property="FontSize" Value="14" />
                 <Setter Property="Padding" Value="10,0" />
@@ -129,8 +127,8 @@
             <ScrollViewer Grid.Row="0" Style="{StaticResource DeviceScrollViewerStyle}">
                 <StackPanel Margin="0,0,0,24">
 
-                <!-- 标题 -->
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
+                    <!-- 标题 -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
                         <Border Width="40" Height="40" CornerRadius="10" VerticalAlignment="Center"
                                 Background="{DynamicResource MaterialDesign.Brush.Surface}"
                                 BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1">
@@ -152,8 +150,10 @@
                                              materialDesign:ElevationAssist.Elevation="Dp2">
                             <StackPanel Margin="24,20">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                                    <materialDesign:PackIcon Kind="AccountCogOutline" Style="{StaticResource CardHeaderIconStyle}" />
-                                    <TextBlock Style="{StaticResource MaterialDesignSubtitle1TextBlock}" FontWeight="SemiBold"
+                                    <materialDesign:PackIcon Kind="AccountCogOutline"
+                                                             Style="{StaticResource CardHeaderIconStyle}" />
+                                    <TextBlock Style="{StaticResource MaterialDesignSubtitle1TextBlock}"
+                                               FontWeight="SemiBold"
                                                Text="账号独立设置" />
                                 </StackPanel>
 
@@ -170,11 +170,10 @@
                                     <StackPanel Margin="24,12,0,0" Orientation="Horizontal"
                                                 IsEnabled="{Binding DynamicEnabled}">
                                         <TextBlock Style="{StaticResource RotationCaptionTextStyle}" Text="每隔" />
-                                        <xctk:IntegerUpDown Width="130" Margin="12,0"
-                                                            Style="{StaticResource DarkIntegerUpDownStyle}"
-                                                            Minimum="1"
-                                                            IsEnabled="{Binding CanEditRotationDays}"
-                                                            Value="{Binding RotationDays}" />
+                                        <TextBox Width="130" Margin="12,0"
+                                                 Style="{StaticResource RotationDaysTextBoxStyle}"
+                                                 IsEnabled="{Binding CanEditRotationDays}"
+                                                 Text="{Binding RotationDays, UpdateSourceTrigger=PropertyChanged}" />
                                         <TextBlock Style="{StaticResource RotationCaptionTextStyle}" Text="天自动更换一次" />
                                     </StackPanel>
                                 </StackPanel>
@@ -197,14 +196,16 @@
                                     </Grid.ColumnDefinitions>
 
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <materialDesign:PackIcon Kind="FormatListBulleted" Style="{StaticResource CardHeaderIconStyle}" />
+                                        <materialDesign:PackIcon Kind="FormatListBulleted"
+                                                                 Style="{StaticResource CardHeaderIconStyle}" />
                                         <TextBlock Style="{StaticResource MaterialDesignSubtitle1TextBlock}"
                                                    FontWeight="SemiBold" Text="设备信息预设" VerticalAlignment="Center" />
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                                         <Button Style="{StaticResource CardButtonStyle}" Margin="0,0,12,0"
-                                                Click="CreatePresetButton_OnClick" IsEnabled="{Binding CanSelectPreset}">
+                                                Click="CreatePresetButton_OnClick"
+                                                IsEnabled="{Binding CanSelectPreset}">
                                             <StackPanel Orientation="Horizontal">
                                                 <materialDesign:PackIcon Kind="Plus" Width="16" Height="16"
                                                                          VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -212,7 +213,8 @@
                                             </StackPanel>
                                         </Button>
                                         <Button Style="{StaticResource CardButtonStyle}"
-                                                Click="DeletePresetButton_OnClick" IsEnabled="{Binding CanSelectPreset}">
+                                                Click="DeletePresetButton_OnClick"
+                                                IsEnabled="{Binding CanSelectPreset}">
                                             <StackPanel Orientation="Horizontal">
                                                 <materialDesign:PackIcon Kind="DeleteOutline" Width="16" Height="16"
                                                                          VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -263,7 +265,8 @@
                                     </Grid.ColumnDefinitions>
 
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <materialDesign:PackIcon Kind="LaptopAccount" Style="{StaticResource CardHeaderIconStyle}" />
+                                        <materialDesign:PackIcon Kind="LaptopAccount"
+                                                                 Style="{StaticResource CardHeaderIconStyle}" />
                                         <TextBlock Style="{StaticResource MaterialDesignSubtitle1TextBlock}"
                                                    FontWeight="SemiBold" Text="设备信息详情" VerticalAlignment="Center" />
                                     </StackPanel>

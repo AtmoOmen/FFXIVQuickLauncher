@@ -1,5 +1,5 @@
-using XIVLauncher.Common.Constant;
-using XIVLauncher.Common.Util;
+using XIVLauncher.Core;
+using XIVLauncher.Settings;
 using XIVLauncher.Windows.Services;
 using XIVLauncher.Windows.ViewModel;
 
@@ -10,30 +10,23 @@ namespace XIVLauncher.Windows;
 /// </summary>
 public partial class FirstTimeSetup
 {
-    public           bool             WasCompleted { get; private set; }
-    private readonly IShortcutService _shortcutService = new ShortcutService();
+    public bool WasCompleted { get; private set; }
 
-    private FirstTimeSetupViewModel ViewModel => (FirstTimeSetupViewModel)DataContext;
-
-    public FirstTimeSetup()
+    public FirstTimeSetup
+    (
+        ISettingsStore   settingsStore,
+        AppPaths         appPaths,
+        IServiceProvider services
+    )
     {
         InitializeComponent();
 
-        var detectedGamePath = Paths.GetGamePath();
-        var initialGamePath  = App.Settings.GamePath?.FullName
-                               ?? (GameHelpers.IsValidGamePath(detectedGamePath) ? detectedGamePath : string.Empty);
+        var viewModel = new FirstTimeSetupViewModel(new DialogService(services, this), new ShortcutService(), settingsStore, appPaths);
 
-        DataContext = new FirstTimeSetupViewModel
-        (
-            new DialogService(this),
-            _shortcutService,
-            initialGamePath,
-            App.Settings.WeGamePath?.FullName,
-            Paths.ResolvePatchPath(App.Settings.PatchPath, Paths.RoamingPath).FullName
-        );
-        ViewModel.CloseRequested += (_, _) =>
+        DataContext = viewModel;
+        viewModel.CloseRequested += (_, _) =>
         {
-            WasCompleted = ViewModel.WasCompleted;
+            WasCompleted = viewModel.WasCompleted;
             Close();
         };
     }

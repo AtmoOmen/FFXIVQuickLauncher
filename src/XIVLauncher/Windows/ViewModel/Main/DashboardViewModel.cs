@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using XIVLauncher.Common.Constant;
+using XIVLauncher.Core.Constants;
 using XIVLauncher.Login.Models;
 
 namespace XIVLauncher.Windows.ViewModel.Main;

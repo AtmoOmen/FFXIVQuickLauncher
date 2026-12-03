@@ -1,9 +1,9 @@
 using System.Globalization;
-using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using XIVLauncher.Dalamud;
+using WpfApplication = System.Windows.Application;
 
 namespace XIVLauncher.Windows.ViewModel.Main;
 
@@ -12,19 +12,19 @@ namespace XIVLauncher.Windows.ViewModel.Main;
 /// </summary>
 internal sealed partial class DalamudStatusViewModel : ObservableObject
 {
+    private readonly IDalamudService         dalamudService;
     private readonly SettingsWindowViewModel settings;
-    private readonly Window                  window;
 
     public DalamudStatusViewModel
     (
-        Window                  window,
+        IDalamudService         dalamudService,
         SettingsWindowViewModel settings
     )
     {
-        this.window   = window;
-        this.settings = settings;
+        this.dalamudService = dalamudService;
+        this.settings       = settings;
 
-        App.Dalamud.StatusChanged += OnStatusChanged;
+        dalamudService.StatusChanged += OnStatusChanged;
     }
 
     [ObservableProperty]
@@ -32,13 +32,13 @@ internal sealed partial class DalamudStatusViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(CanRefreshDalamudInfo))]
     private void RefreshDalamudInfo() =>
-        App.Dalamud.RunUpdater(true);
+        dalamudService.RunUpdater(true);
 
     private bool CanRefreshDalamudInfo() =>
-        settings.EnableHooks && App.Dalamud.Updater.State != DalamudUpdater.DownloadState.Unknown;
+        settings.EnableHooks && dalamudService.Updater.State != DalamudUpdater.DownloadState.Unknown;
 
     public void Detach() =>
-        App.Dalamud.StatusChanged -= OnStatusChanged;
+        dalamudService.StatusChanged -= OnStatusChanged;
 
     public void RefreshStatus() =>
         UpdateStatusText();
@@ -48,39 +48,40 @@ internal sealed partial class DalamudStatusViewModel : ObservableObject
 
     private void OnStatusChanged(DalamudStatusSnapshot _)
     {
-        if (window.Dispatcher == Dispatcher.CurrentDispatcher)
+        var dispatcher = WpfApplication.Current.Dispatcher;
+
+        if (dispatcher == Dispatcher.CurrentDispatcher)
         {
             UpdateStatusText();
             return;
         }
 
-        window.Dispatcher.Invoke(UpdateStatusText);
+        dispatcher.Invoke(UpdateStatusText);
     }
 
     private void UpdateStatusText()
     {
-        var updater = App.Dalamud.GetStatusSnapshot();
+        var snapshot = dalamudService.GetStatusSnapshot();
 
-        StatusText = updater.State switch
+        StatusText = snapshot.State switch
         {
-            DalamudUpdater.DownloadState.Done => string.IsNullOrWhiteSpace(DalamudUpdater.Version) ?
+            DalamudUpdater.DownloadState.Done => string.IsNullOrWhiteSpace(snapshot.Version) ?
                                                      "Dalamud 已就绪" :
-                                                     $"Dalamud {DalamudUpdater.Version}",
+                                                     $"Dalamud {snapshot.Version}",
             DalamudUpdater.DownloadState.NoIntegrity => "Dalamud 加载失败",
-            _                                        => GetLoadingText(updater)
+            _                                        => GetLoadingText(snapshot)
         };
 
         RefreshDalamudInfoCommand.NotifyCanExecuteChanged();
     }
 
-    private static string GetLoadingText(DalamudStatusSnapshot updater)
+    private static string GetLoadingText(DalamudStatusSnapshot snapshot)
     {
-        if (updater.LoadingProgress is { } progress)
+        if (snapshot.LoadingProgress is { } progress)
             return $"Dalamud 正在加载 {progress.ToString("0.##", CultureInfo.InvariantCulture)}%";
 
-        if (!string.IsNullOrWhiteSpace(updater.LoadingDetail))
-            return $"Dalamud {updater.LoadingDetail.TrimEnd('.')}";
-
-        return "Dalamud 正在加载";
+        return string.IsNullOrWhiteSpace(snapshot.LoadingDetail) ?
+                   "Dalamud 正在加载" :
+                   $"Dalamud {snapshot.LoadingDetail.TrimEnd('.')}";
     }
 }

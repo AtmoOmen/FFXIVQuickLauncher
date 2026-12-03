@@ -1,4 +1,4 @@
-using XIVLauncher.Account.DeviceProfiles;
+using XIVLauncher.Accounts.DeviceProfiles;
 using XIVLauncher.Login.Models;
 
 namespace XIVLauncher.Login.Client;

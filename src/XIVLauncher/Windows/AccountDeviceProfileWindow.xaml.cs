@@ -4,8 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Windows;
 using Microsoft.Win32;
-using XIVLauncher.Account;
-using XIVLauncher.Windows.Services;
+using XIVLauncher.Accounts;
 using XIVLauncher.Windows.ViewModel;
 
 namespace XIVLauncher.Windows;
@@ -24,35 +23,22 @@ public partial class AccountDeviceProfileWindow
         Encoder                     = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    private readonly DialogService dialogService;
-    private          Window?       ownerWindow;
+    private Window? ownerWindow;
 
     private bool restoreWindowStateAfterOwnerRestore;
 
-    public AccountDeviceProfileWindow(XIVAccount account, AccountManager accountManager, bool isTemporaryAccount = false)
+    public AccountDeviceProfileWindow
+    (
+        IAccountService       accountService,
+        IDeviceProfileService deviceProfileService,
+        XIVAccount?           account,
+        bool                  isTemporaryAccount = false
+    )
     {
         InitializeComponent();
 
-        dialogService = new DialogService(this);
-        DataContext   = new AccountDeviceProfileWindowViewModel(accountManager);
-        if (isTemporaryAccount)
-            ViewModel.LoadTemporary(account);
-        else
-            ViewModel.Load(account);
-        Title = ViewModel.WindowTitle;
-
-        Loaded += (_, _) => AttachOwnerWindow();
-        Closed += (_, _) => DetachOwnerWindow();
-    }
-
-    public AccountDeviceProfileWindow(AccountManager accountManager)
-    {
-        InitializeComponent();
-
-        dialogService = new DialogService(this);
-        DataContext   = new AccountDeviceProfileWindowViewModel(accountManager);
-        ViewModel.LoadShared();
-        Title = ViewModel.WindowTitle;
+        DataContext = new AccountDeviceProfileWindowViewModel(accountService, deviceProfileService, account, !isTemporaryAccount);
+        Title       = ViewModel.WindowTitle;
 
         Loaded += (_, _) => AttachOwnerWindow();
         Closed += (_, _) => DetachOwnerWindow();
@@ -123,7 +109,7 @@ public partial class AccountDeviceProfileWindow
     {
         if (string.IsNullOrWhiteSpace(ViewModel.MacHash))
         {
-            dialogService.ShowMessage
+            CustomMessageBox.Show
             (
                 "当前没有有效的 MAC 地址，无法生成 MAC 哈希。",
                 "设备信息设置",
@@ -145,7 +131,7 @@ public partial class AccountDeviceProfileWindow
     {
         if (string.IsNullOrWhiteSpace(ViewModel.CasCid))
         {
-            dialogService.ShowMessage
+            CustomMessageBox.Show
             (
                 "当前没有有效的 MAC 地址，无法生成 CASCID。",
                 "设备信息设置",
@@ -176,7 +162,7 @@ public partial class AccountDeviceProfileWindow
     {
         if (string.IsNullOrWhiteSpace(ViewModel.SelectedPresetId))
         {
-            dialogService.ShowMessage
+            CustomMessageBox.Show
             (
                 "请先选择要删除的预设。",
                 "设备信息设置",
@@ -191,7 +177,7 @@ public partial class AccountDeviceProfileWindow
             return;
         }
 
-        var result = dialogService.ShowMessage
+        var result = CustomMessageBox.Show
         (
             $"确认删除当前选中的预设“{ViewModel.PresetRemark}”吗？",
             "设备信息设置",
@@ -219,7 +205,7 @@ public partial class AccountDeviceProfileWindow
         }
         catch (Exception ex)
         {
-            dialogService.ShowMessage
+            CustomMessageBox.Show
             (
                 $"保存设备信息设置失败。\n{ex.Message}",
                 "设备信息设置",
@@ -284,7 +270,7 @@ public partial class AccountDeviceProfileWindow
         var json = JsonSerializer.Serialize(CreateExchangeData(), ExchangeJsonOptions);
         File.WriteAllText(dialog.FileName, json, new UTF8Encoding(false));
 
-        dialogService.ShowMessage
+        CustomMessageBox.Show
         (
             $"设备信息已导出。\n\n保存位置：{dialog.FileName}",
             "设备信息设置",
@@ -315,8 +301,17 @@ public partial class AccountDeviceProfileWindow
     private static string SanitizeFileName(string fileName)
     {
         var invalidChars = Path.GetInvalidFileNameChars();
-        var sanitized    = new string(fileName.Trim().Select(ch => invalidChars.Contains(ch) ? '_' : ch).ToArray()).Trim();
-        return string.IsNullOrWhiteSpace(sanitized) ? "账号" : sanitized;
+        var sanitized = new string
+        (
+            fileName.Trim().Select
+            (ch => invalidChars.Contains(ch) ?
+                       '_' :
+                       ch
+            ).ToArray()
+        ).Trim();
+        return string.IsNullOrWhiteSpace(sanitized) ?
+                   "账号" :
+                   sanitized;
     }
 
     private void ExecuteWithErrorHandling(Action action, string title)
@@ -327,7 +322,7 @@ public partial class AccountDeviceProfileWindow
         }
         catch (Exception ex)
         {
-            dialogService.ShowMessage
+            CustomMessageBox.Show
             (
                 $"{title}\n{ex.Message}",
                 "设备信息设置",

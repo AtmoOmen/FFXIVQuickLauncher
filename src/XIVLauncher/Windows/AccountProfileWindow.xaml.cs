@@ -1,6 +1,6 @@
 using System.Windows;
 using Microsoft.Win32;
-using XIVLauncher.Account;
+using XIVLauncher.Accounts;
 using XIVLauncher.Windows.ViewModel;
 
 namespace XIVLauncher.Windows;

@@ -1,22 +1,162 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Serilog;
-using XIVLauncher.Account;
-using XIVLauncher.Common.Game;
+using XIVLauncher.Accounts;
+using XIVLauncher.Accounts.Cred;
+using XIVLauncher.Application.Diagnostics;
+using XIVLauncher.Application.GameClientFiles;
+using XIVLauncher.Application.GameLaunch;
+using XIVLauncher.Application.Login;
+using XIVLauncher.Application.News;
+using XIVLauncher.Core;
+using XIVLauncher.Core.Constants;
+using XIVLauncher.Game;
+using XIVLauncher.Login.Channels;
+using XIVLauncher.Login.Client;
 using XIVLauncher.Login.Models;
-using XIVLauncher.Login.WeGame;
 using XIVLauncher.Login.Workflow;
+using XIVLauncher.Settings;
+using XIVLauncher.Startup;
+using XIVLauncher.Windows.Presenters;
 using XIVLauncher.Windows.Services;
-using XIVLauncher.Windows.ViewModel.Main.Flows;
 using XIVLauncher.Windows.ViewModel.Main.Models;
 using XIVLauncher.Windows.ViewModel.Main.Services;
+using WpfApplication = System.Windows.Application;
+using LoginRequest = XIVLauncher.Application.Login.LoginRequest;
 
 namespace XIVLauncher.Windows.ViewModel.Main;
 
 internal partial class MainWindowViewModel : ObservableObject
 {
+    private const int CURRENT_VERSION_LEVEL = 2;
+
+    private const string LAUNCHER_TITLE = "XIVLauncherCN (Soil)";
+
+    private const string PRESUDO_PASSWORD = "********假的密码********";
+
+    private readonly IAccountService        accountService;
+    private readonly ClipboardService       clipboardService = new();
+    private readonly ICredentialService     credentialService;
+    private readonly IDiagnosticsService    diagnosticsService;
+    private readonly IDialogService         dialogService;
+    private readonly IExternalLaunchService externalLaunchService;
+    private readonly IGameLaunchUseCase     gameLaunchUseCase;
+    private readonly ILoginUseCase          loginUseCase;
+    private readonly WPFLoginPresenter      loginPresenter;
+    private readonly ISettingsStore         settingsStore;
+    private readonly StartupContext         startupContext;
+
+    private LoginCardType injectModeSourceCard = LoginCardType.MainPage;
+
+    public MainWindowViewModel
+    (
+        AppPaths                 appPaths,
+        StartupContext           startupContext,
+        ISettingsStore           settingsStore,
+        IAccountService          accountService,
+        ICredentialService       credentialService,
+        IDiagnosticsService      diagnosticsService,
+        ILoginUseCase            loginUseCase,
+        WPFLoginPresenter        loginPresenter,
+        IGameLaunchUseCase       gameLaunchUseCase,
+        WPFGameLaunchPresenter   gameLaunchPresenter,
+        GameInjectionUseCase     gameInjectionUseCase,
+        CompanionAppCoordinator  companionAppCoordinator,
+        GameUpdateMonitorService gameUpdateMonitorService,
+        INewsService             newsService,
+        IDialogService           dialogService,
+        IExternalLaunchService   externalLaunchService,
+        IShortcutService         shortcutService,
+        IUIDispatcher            dispatcher,
+        SettingsWindowViewModel  settings,
+        DalamudStatusViewModel   dalamudStatus
+    )
+    {
+        this.startupContext        = startupContext;
+        this.settingsStore         = settingsStore;
+        this.accountService        = accountService;
+        this.credentialService     = credentialService;
+        this.diagnosticsService    = diagnosticsService;
+        this.loginUseCase          = loginUseCase;
+        this.loginPresenter        = loginPresenter;
+        this.gameLaunchUseCase     = gameLaunchUseCase;
+        this.dialogService         = dialogService;
+        this.externalLaunchService = externalLaunchService;
+
+        Settings          = settings;
+        DalamudStatus     = dalamudStatus;
+        News              = newsService;
+        GameUpdateMonitor = gameUpdateMonitorService;
+
+        LoginPage = new LoginPageViewModel
+        (
+            settingsStore,
+            accountService,
+            () => IsLoggingIn,
+            (_, action) => loginUseCase.HandleLoginAction(action),
+            loginUseCase.HandleGameClientFileTaskAsync,
+            loginUseCase.CancelLogin,
+            _ => loginUseCase.RefreshQrCode(),
+            () => SwitchCard(LoginCardType.InjectMode),
+            () => SwitchCard(LoginCardType.MainPage),
+            FakeStartGame
+        );
+
+        InjectPage = new InjectPageViewModel
+        (
+            dispatcher,
+            gameInjectionUseCase,
+            companionAppCoordinator,
+            settingsStore,
+            settings,
+            () => IsLoggingIn,
+            ShowLoadingDialog,
+            HideLoadingDialog,
+            ActivateLauncher,
+            () => SwitchCard(injectModeSourceCard)
+        );
+
+        AccountSwitcher = new AccountSwitcherViewModel
+        (
+            accountService,
+            dialogService,
+            shortcutService,
+            appPaths,
+            CloseAccountSwitcher
+        );
+        AccountSwitcher.AccountRemoved += OnAccountRemoved;
+
+        DashboardPage = new DashboardViewModel
+        (
+            HandleStartGameFromDashboard,
+            HandleSwitchAccount,
+            HandleOpenDeviceProfile,
+            HandleOpenAuthenticatedSiteAsync,
+            HandleSetAreaFromDashboard
+        );
+
+        loginPresenter.Host      = this;
+        gameLaunchPresenter.Host = this;
+
+        GameUpdateMonitor.AccountTypeProvider       =  ResolveAccountType;
+        GameUpdateMonitor.ShouldRunPeriodicCheck    =  () => IsWindowActive?.Invoke() == true && CurrentGameLaunchContext != null;
+        GameUpdateMonitor.UpdateAvailabilityChanged += OnGameUpdateAvailabilityChanged;
+
+        LoginPage.RefreshCommandStates();
+        InjectPage.RefreshCommandStates();
+        DalamudStatus.RefreshStatus();
+
+        settings.SettingsSaved += (_, _) =>
+        {
+            InjectPage.ReloadSettings();
+            DalamudStatus.RefreshCommandState();
+        };
+        settings.SettingsSaved += (_, _) => News.RefreshNow();
+    }
+
     public SettingsWindowViewModel Settings { get; }
 
     public LoginPageViewModel LoginPage { get; }
@@ -27,165 +167,184 @@ internal partial class MainWindowViewModel : ObservableObject
 
     public AccountSwitcherViewModel AccountSwitcher { get; }
 
-    public Launcher       Launcher       { get; private set; }
-    public AccountManager AccountManager { get; private set; } = App.AccountManager;
-    public Window         Window         { get; private set; }
+    public DalamudStatusViewModel DalamudStatus { get; }
 
-    public Action         Activate     { get; set; } = null!;
-    public Action         Hide         { get; set; } = null!;
-    public Action<string> ShowSnackbar { get; set; } = null!;
+    public INewsService News { get; }
 
-    [ObservableProperty]
-    public partial bool IsLoggingIn { get; set; }
-
-    internal CompanionAppService      CompanionAppService { get; }
-    internal GameInjectionFlow        GameInjectionFlow   { get; }
-    internal GameClientFileFlow       GameClientFileFlow  { get; }
-    internal GameUpdateMonitorService GameUpdateMonitor   { get; }
-
-    internal NewsFlow               NewsFlow      { get; }
-    internal AccountFlow            AccountFlow   { get; }
-    internal StartupFlow            StartupFlow   { get; }
-    public   DalamudStatusViewModel DalamudStatus { get; }
-
-    internal LoginFlow      LoginFlow      { get; }
-    internal GameLaunchFlow GameLaunchFlow { get; }
-    internal DashboardFlow  DashboardFlow  { get; }
+    public GameUpdateMonitorService GameUpdateMonitor { get; }
 
     public GameLaunchContext? CurrentGameLaunchContext { get; set; }
 
-    private LoginCardType injectModeSourceCard = LoginCardType.MainPage;
+    public Func<ILoginWorkflowUI>? WorkflowInteractionFactory { get; set; }
 
-    public MainWindowViewModel
-    (
-        Window window
-    )
+    public Func<bool>? IsWindowActive { get; set; }
+
+    public event Action?         ActivateRequested;
+    public event Action?         HideRequested;
+    public event Action<string>? SnackbarRequested;
+    public event Action<string>? LoginPasswordDisplayRequested;
+
+    public LoginCardType CurrentLoginCard =>
+        (LoginCardType)LoginCardTransitionerIndex;
+
+    public bool CanRestoreSavedSession =>
+        settingsStore.Settings.Login.AutoLoginToLastAccount                                                  &&
+        accountService.CurrentAccount is { QuickLoginEnabled: true, LoginSessionSecret.Length: > 0 } account &&
+        !credentialService.HasUnavailableSecrets(account)                                                    &&
+        credentialService.CurrentCredType != CredType.WindowsHello;
+
+    #region 启动
+
+    public void ApplyStartupDefaults()
     {
-        Window   = window;
-        Settings = new(new DialogService(window), new ExternalLaunchService());
-        Launcher = new();
+        var versionLevel = settingsStore.Settings.Patch.VersionUpgradeLevel;
 
-        var loginWorkflowService = new LoginWorkflowService(App.AccountManager, new WeGameTokenCaptureCoordinator());
-
-        var dalamudLaunchService = new DalamudLaunchService(window);
-        CompanionAppService = new();
-        GameInjectionFlow   = new(window, dalamudLaunchService);
-        GameClientFileFlow  = new GameClientFileFlow(window);
-
-        LoginFlow      = new(this, loginWorkflowService, GameClientFileFlow);
-        GameLaunchFlow = new(this, CompanionAppService, GameClientFileFlow, dalamudLaunchService);
-        DashboardFlow  = new(this);
-        NewsFlow       = new(this);
-        AccountFlow    = new(this);
-        StartupFlow    = new(this);
-        DalamudStatus  = new(window, Settings);
-
-        AccountSwitcher = new AccountSwitcherViewModel
-        (
-            AccountManager,
-            new DialogService(window),
-            new ShortcutService(),
-            CloseAccountSwitcher
-        );
-        AccountSwitcher.AccountRemoved += OnAccountRemoved;
-
-        LoginPage = new LoginPageViewModel
-        (
-            () => IsLoggingIn,
-            LoginFlow.HandleLoginAction,
-            LoginFlow.HandleGameClientFileTask,
-            CancelLogin,
-            LoginFlow.RefreshQrCode,
-            () => SwitchCard(LoginCardType.InjectMode),
-            () => SwitchCard(LoginCardType.MainPage),
-            GameLaunchFlow.FakeStartGame
-        );
-
-        InjectPage = new InjectPageViewModel
-        (
-            window,
-            GameInjectionFlow,
-            CompanionAppService,
-            Settings,
-            () => IsLoggingIn,
-            ShowLoadingDialog,
-            HideLoadingDialog,
-            () => Activate(),
-            () => SwitchCard(injectModeSourceCard)
-        );
-
-        LoginPage.RefreshCommandStates();
-        InjectPage.RefreshCommandStates();
-
-        DashboardPage = new DashboardViewModel
-        (
-            DashboardFlow.HandleStartGameFromDashboard,
-            DashboardFlow.HandleSwitchAccount,
-            DashboardFlow.HandleOpenDeviceProfile,
-            DashboardFlow.HandleOpenAuthenticatedSiteAsync,
-            DashboardFlow.HandleSetAreaFromDashboard
-        );
-        GameUpdateMonitor = new GameUpdateMonitorService(this);
-
-        DalamudStatus.RefreshStatus();
-
-        Settings.SettingsSaved += (_, _) =>
+        while (versionLevel < CURRENT_VERSION_LEVEL)
         {
-            InjectPage.ReloadSettings();
-            DalamudStatus.RefreshCommandState();
-        };
-        Settings.SettingsSaved += (_, _) => NewsFlow.RefreshNow();
+            switch (versionLevel)
+            {
+                case 0:
+                    ApplyInjectionDelayForInjectors();
+
+                    break;
+
+                case 1:
+                    settingsStore.Update(settings => settings.Ui.MainWindowPlacement = null);
+
+                    break;
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(versionLevel), versionLevel, "未知的配置版本等级");
+            }
+
+            versionLevel++;
+        }
+
+        settingsStore.Update(settings => settings.Patch.VersionUpgradeLevel = versionLevel);
     }
 
-    public void CloseAccountSwitcher() =>
-        IsAccountSwitcherOpen = false;
+    public async Task RunStartupTasksAsync()
+    {
+        var lastAccountId = accountService.CurrentAccountID;
 
-    private void OnAccountRemoved
-    (
-        string removedUserName
-    ) =>
-        Window.Dispatcher.Invoke
+        try
+        {
+            await SetupServersAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "获取启动大区信息失败，等待手动登录");
+
+            return;
+        }
+
+        var loginTask = Task.CompletedTask;
+
+        loginPresenter.Invoke
         (() =>
             {
-                if (string.Equals(LoginPage.Username, removedUserName, StringComparison.Ordinal))
-                    LoginPage.Username = string.Empty;
+                LoginPage.IsFastLogin = settingsStore.Settings.Game.FastLogin;
+                SwitchToCurrentAccount();
+
+                var account = accountService.CurrentAccount;
+
+                if (CanRestoreSavedSession                                                        &&
+                    !string.IsNullOrWhiteSpace(lastAccountId)                                     &&
+                    account is { QuickLoginEnabled: true, LoginSessionSecret.Length: > 0 }        &&
+                    string.Equals(account.ID,         lastAccountId,    StringComparison.Ordinal) &&
+                    string.Equals(LoginPage.Username, account.UserName, StringComparison.Ordinal) &&
+                    LoginPage.Area is { AreaID: not "-1" }                                        &&
+                    CurrentGameLaunchContext   == null                                            &&
+                    LoginCardTransitionerIndex == (int)LoginCardType.MainPage)
+                {
+                    loginTask = loginUseCase.StartLoginAsync
+                    (
+                        new LoginRequest
+                        {
+                            LoginType = account.IsWeGame ?
+                                            LoginType.WeGame :
+                                            LoginType.Slide,
+                            Username          = account.UserName,
+                            Password          = string.Empty,
+                            QuickLoginEnabled = true,
+                            ReadWeGameInfo    = false,
+                            Action            = LoginAfterAction.Start,
+                            IsAutomaticLogin  = true
+                        }
+                    );
+                }
             }
         );
+
+        await loginTask.ConfigureAwait(false);
+        _ = News.RefreshHeadlinesAsync();
+
+        var accountType = accountService.CurrentAccount?.AccountType ?? settingsStore.Settings.Login.SelectedLoginType.ToAccountType(XIVAccountType.Sdo);
+
+        _ = diagnosticsService.LogTroubleshootingAsync(settingsStore.Settings.Game.GetGamePath(accountType));
+    }
+
+    public void ShowCredTypeRecoveryMessage()
+    {
+        var result = startupContext.CredTypeApplyResult;
+        if (result is not { WasFallbackApplied: true } || string.IsNullOrWhiteSpace(result.UserMessage))
+            return;
+
+        CustomMessageBox.Builder
+                        .NewFrom(result.UserMessage)
+                        .WithCaption("自动登录加密方式已恢复")
+                        .Show();
+    }
+
+    #endregion
 
     #region 界面控制
 
     public void SwitchCard
     (
-        LoginCardType i,
+        LoginCardType card,
         bool          shouldCancelLogin = true
     ) =>
-        Window.Dispatcher.Invoke
+        loginPresenter.Invoke
         (() =>
             {
                 if (shouldCancelLogin)
                     CancelLogin();
 
-                if (i == LoginCardType.InjectMode)
+                if (card == LoginCardType.InjectMode)
                 {
-                    var currentCard = (LoginCardType)LoginCardTransitionerIndex;
-                    if (currentCard != LoginCardType.InjectMode && currentCard != LoginCardType.Logining) injectModeSourceCard = currentCard;
+                    var currentCard = CurrentLoginCard;
+                    if (currentCard != LoginCardType.InjectMode && currentCard != LoginCardType.Logining)
+                        injectModeSourceCard = currentCard;
 
                     InjectPage.ReturnButtonText = injectModeSourceCard == LoginCardType.Dashboard ?
                                                       "返回主页面" :
                                                       "返回账号登录";
                 }
 
-                LoginCardTransitionerIndex = (int)i;
+                LoginCardTransitionerIndex = (int)card;
 
                 InjectPage.SetActive(LoginCardTransitionerIndex == (int)LoginCardType.InjectMode);
             }
         );
 
-    /// <summary>
-    ///     取消当前登录流程, 委托至 LoginFlow。
-    /// </summary>
     public void CancelLogin() =>
-        LoginFlow.CancelLogin();
+        loginUseCase.CancelLogin();
+
+    public void ActivateLauncher() =>
+        ActivateRequested?.Invoke();
+
+    public void HideLauncher() =>
+        HideRequested?.Invoke();
+
+    public void ShowSnackbar
+    (
+        string message
+    ) =>
+        SnackbarRequested?.Invoke(message);
+
+    public void CloseAccountSwitcher() =>
+        IsAccountSwitcherOpen = false;
 
     [RelayCommand]
     private void AccountSwitcherButton() =>
@@ -193,19 +352,451 @@ internal partial class MainWindowViewModel : ObservableObject
 
     #endregion
 
-    #region Loading 弹窗
+    #region 账号操作
 
-    private void ShowLoadingDialog
+    public void SwitchAccount
     (
-        string message
+        XIVAccount account,
+        bool       saveAsCurrent
     )
     {
-        IsLoadingDialogOpen  = true;
-        LoadingDialogMessage = message;
+        if (saveAsCurrent)
+            accountService.CurrentAccount = account;
+
+        var hasUnavailableSecrets = credentialService.HasUnavailableSecrets(account);
+        var selectedArea          = LoginPage.LoginAreas.FirstOrDefault(x => x.AreaName == account.AreaName);
+
+        LoginPage.IsFastLogin = account.QuickLoginEnabled;
+        LoginPage.Area        = selectedArea ?? LoginPage.Area;
+        LoginPage.Password    = string.Empty;
+        LoginPasswordDisplayRequested?.Invoke(string.Empty);
+
+        switch (account.AccountType)
+        {
+            case XIVAccountType.Sdo:
+                var nextLoginType = !hasUnavailableSecrets && !string.IsNullOrWhiteSpace(account.SdoPassword) ?
+                                        LoginType.Static :
+                                        LoginType.Slide;
+
+                LoginPage.SelectLoginType(nextLoginType);
+                LoginPage.Username = account.UserName;
+
+                if (nextLoginType != LoginType.Static)
+                    break;
+
+                LoginPasswordDisplayRequested?.Invoke(PRESUDO_PASSWORD);
+                LoginPage.Password = PRESUDO_PASSWORD;
+
+                break;
+
+            case XIVAccountType.WeGame:
+                LoginPage.SelectLoginType(LoginType.WeGame);
+                LoginPage.Username = account.WeGameLoginAccount;
+
+                if (!hasUnavailableSecrets && !string.IsNullOrWhiteSpace(account.WeGameQuickLoginSecret))
+                {
+                    LoginPasswordDisplayRequested?.Invoke(PRESUDO_PASSWORD);
+                    LoginPage.Password = PRESUDO_PASSWORD;
+
+                    break;
+                }
+
+                LoginPage.IsReadWegameInfo = false;
+
+                break;
+        }
     }
 
-    private void HideLoadingDialog() =>
-        IsLoadingDialogOpen = false;
+    public void SwitchAccountFromSwitcher()
+    {
+        var selectedAccount = AccountSwitcher.SelectCurrentAccount();
+        if (selectedAccount == null)
+            return;
+
+        SwitchAccount(selectedAccount, true);
+        SwitchCard(LoginCardType.MainPage, false);
+    }
+
+    public void SwitchToCurrentAccount()
+    {
+        if (accountService.CurrentAccount is { } account)
+            SwitchAccount(account, false);
+    }
+
+    public void ClearCurrentAccount()
+    {
+        accountService.ClearCurrentAccount();
+        AccountSwitcher.RefreshEntries(null, false);
+    }
+
+    public void CopyAccountField
+    (
+        string text
+    )
+    {
+        var copyThread = new Thread
+        (() =>
+            {
+                var copied = clipboardService.TrySetText(text);
+                ShowSnackbar
+                (
+                    copied ?
+                        $"已复制: {text}" :
+                        "复制失败, 剪贴板被占用"
+                );
+            }
+        )
+        {
+            IsBackground = true,
+            Name         = "ClipboardCopy"
+        };
+        copyThread.Start();
+    }
+
+    private void OnAccountRemoved
+    (
+        string removedUserName
+    ) =>
+        loginPresenter.Invoke
+        (() =>
+            {
+                if (string.Equals(LoginPage.Username, removedUserName, StringComparison.Ordinal))
+                    LoginPage.Username = string.Empty;
+            }
+        );
+
+    #endregion
+
+    #region 仪表盘
+
+    public void UpdateDashboard
+    (
+        LoginResult loginResult
+    )
+    {
+        var oauth = loginResult.OAuthLogin;
+        if (oauth == null)
+            return;
+
+        DashboardPage.AccountName = oauth.InputUserID;
+
+        RefreshGameVersion();
+
+        if (CurrentGameLaunchContext == null)
+            return;
+
+        var areas = CurrentGameLaunchContext.Areas;
+        DashboardPage.Areas.Clear();
+
+        foreach (var area in areas)
+            DashboardPage.Areas.Add(area);
+
+        DashboardPage.SelectedArea = CurrentGameLaunchContext.Area;
+        DashboardPage.AreaName     = CurrentGameLaunchContext.Area.AreaName;
+        DashboardPage.AreaStatus   = CurrentGameLaunchContext.Area.AreaStatus;
+    }
+
+    public void RefreshGameVersion()
+    {
+        var accountType = ResolveAccountType();
+        var gamePath    = settingsStore.Settings.Game.GetGamePath(accountType);
+
+        DashboardPage.GameVersion = gamePath != null ?
+                                        Repository.Ffxiv.GetVer(gamePath) :
+                                        string.Empty;
+    }
+
+    private void HandleStartGameFromDashboard
+    (
+        LoginAfterAction action
+    )
+    {
+        if (CurrentGameLaunchContext == null)
+            return;
+
+        IsEnabled = false;
+
+        if (action == LoginAfterAction.Start && DashboardPage.IsGameUpdateAvailable)
+        {
+            _ = Task.Run
+            (async () =>
+                {
+                    try
+                    {
+                        await gameLaunchUseCase.InstallGamePatchAsync(true).ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowUnexpectedException(ex, "Dashboard/UpdateGame");
+                    }
+                    finally
+                    {
+                        RestoreDashboardAfterStart();
+                    }
+                }
+            );
+
+            return;
+        }
+
+        _ = Task.Run
+        (async () =>
+            {
+                try
+                {
+                    var shouldExit = await gameLaunchUseCase.LaunchGameWithRetryLoopAsync(CurrentGameLaunchContext, action).ConfigureAwait(false);
+
+                    if (shouldExit && settingsStore.Settings.Game.ExitLauncherWhenGameExit)
+                        Environment.Exit(0);
+                }
+                catch (Exception ex)
+                {
+                    ShowUnexpectedException(ex, "Dashboard/StartGame");
+                }
+                finally
+                {
+                    RestoreDashboardAfterStart();
+                }
+            }
+        );
+    }
+
+    private void HandleSwitchAccount()
+    {
+        CancelLogin();
+        CurrentGameLaunchContext = null;
+        SwitchCard(LoginCardType.MainPage);
+        AccountSwitcher.RefreshEntries(accountService.CurrentAccountID, false);
+        SwitchToCurrentAccount();
+    }
+
+    private void HandleOpenDeviceProfile()
+    {
+        var account = accountService.CurrentAccount;
+        if (account == null)
+            return;
+
+        dialogService.ShowAccountDeviceProfileSettings(account);
+        AccountSwitcher.RefreshEntries(accountService.CurrentAccountID, false);
+    }
+
+    private async Task HandleOpenAuthenticatedSiteAsync
+    (
+        string serviceUrl,
+        string appId
+    )
+    {
+        try
+        {
+            var oauth = CurrentGameLaunchContext?.LoginResult.OAuthLogin ?? throw new InvalidOperationException("当前登录上下文不存在");
+
+            if (string.IsNullOrWhiteSpace(oauth.TGT) || string.IsNullOrWhiteSpace(oauth.Guid) || oauth.DeviceProfile == null)
+                throw new InvalidOperationException("当前登录会话不支持网页单点登录");
+
+            var loginContext = new LoginChannelContext(oauth.DeviceProfile);
+            var loginUri     = await loginContext.GetWebLoginUriAsync(oauth.TGT, oauth.Guid, serviceUrl, appId).ConfigureAwait(false);
+
+            externalLaunchService.OpenUrl(loginUri.AbsoluteUri);
+        }
+        catch (Exception ex)
+        {
+            dialogService.ShowMessage
+            (
+                $"无法打开已登录的官方网站: {ex.Message}",
+                "打开官方网站失败",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error
+            );
+        }
+    }
+
+    private void HandleSetAreaFromDashboard
+    (
+        LoginArea area
+    )
+    {
+        if (CurrentGameLaunchContext == null)
+            return;
+
+        Log.Information
+        (
+            "[MainWindow] Dashboard 切换大区: {Old} → {New} (Lobby={Lobby})",
+            CurrentGameLaunchContext.Area.AreaName,
+            area.AreaName,
+            area.AreaLobby
+        );
+
+        CurrentGameLaunchContext.Area = area;
+        DashboardPage.AreaName        = area.AreaName;
+        DashboardPage.AreaStatus      = area.AreaStatus;
+
+        if (accountService.CurrentAccount == null)
+            return;
+
+        accountService.CurrentAccount.AreaName = area.AreaName;
+        accountService.Save();
+    }
+
+    private void FakeStartGame()
+    {
+        if (CurrentGameLaunchContext != null)
+            return;
+
+        var loginAreas = LoginPage.LoginAreas;
+        var area       = LoginPage.Area;
+        if (area == null || loginAreas.Length == 0)
+            return;
+
+        var fakeContext = new GameLaunchContext
+        (
+            new LoginResult
+            {
+                OAuthLogin = new OAuthLoginResult
+                {
+                    MaxExpansion  = 5,
+                    Playable      = true,
+                    Region        = 0,
+                    SessionID     = "0",
+                    TermsAccepted = true,
+                    SndaID        = "114514"
+                },
+                State    = LoginState.Ok,
+                UniqueID = "0"
+            },
+            area,
+            loginAreas,
+            XIVAccountType.Sdo
+        );
+
+        _ = Task.Run(() => gameLaunchUseCase.StartGameAsync(fakeContext, false, false, false));
+    }
+
+    private void RestoreDashboardAfterStart() =>
+        loginPresenter.Invoke
+        (() =>
+            {
+                IsEnabled = true;
+                ActivateLauncher();
+                SwitchCard(LoginCardType.Dashboard, false);
+            }
+        );
+
+    private void ShowUnexpectedException
+    (
+        Exception exception,
+        string    context
+    ) =>
+        loginPresenter.Invoke(() => CustomMessageBox.Builder.NewFromUnexpectedException(exception, context).Show());
+
+    private void OnGameUpdateAvailabilityChanged
+    (
+        bool needsUpdate
+    ) =>
+        loginPresenter.Invoke(() => DashboardPage.IsGameUpdateAvailable = needsUpdate);
+
+    #endregion
+
+    #region 呈现器回调
+
+    public void OpenNews
+    (
+        News item
+    )
+    {
+        if (!string.IsNullOrEmpty(item.Url))
+            externalLaunchService.OpenUrl(item.Url);
+    }
+
+    public void OpenNewsCenter() =>
+        externalLaunchService.OpenUrl(Links.SDO_NEWS_CENTER_URL);
+
+    public void OpenBanner
+    (
+        int index
+    )
+    {
+        var url = News.GetBannerUrl(index);
+
+        if (string.IsNullOrEmpty(url))
+            return;
+
+        externalLaunchService.OpenUrl(url);
+    }
+
+    public ILoginWorkflowUI CreateLoginWorkflowInteraction() =>
+        WorkflowInteractionFactory?.Invoke() ?? throw new InvalidOperationException("登录工作流交互尚未绑定主窗口");
+
+    public static Task<bool> ConfirmGameClientFileTaskAsync
+    (
+        GameClientFileTaskKind kind
+    )
+    {
+        string message;
+        string title;
+
+        switch (kind)
+        {
+            case GameClientFileTaskKind.Repair:
+                message = "即将扫描游戏文件完整性, 并下载安装存在异常的文件、归档多余的文件, 是否要开始?";
+                title   = "修复游戏文件";
+
+                break;
+
+            case GameClientFileTaskKind.IntegrityCheck:
+                message = "即将检查游戏文件完整性, 是否要开始?";
+                title   = "检查游戏完整性";
+
+                break;
+
+            case GameClientFileTaskKind.FreshInstall:
+                message = "未检测到游戏安装, 即将下载安装完整游戏, 是否要开始?";
+                title   = "安装游戏文件";
+
+                break;
+
+            default:
+                return Task.FromResult(true);
+        }
+
+        return Task.FromResult(CustomMessageBox.Show(message, title, MessageBoxButton.YesNo) != MessageBoxResult.No);
+    }
+
+    public Task ShowLoginMessageAsync
+    (
+        LoginPresentationRequest request,
+        LoginMessageKind         kind,
+        LoginFailureSeverity     severity
+    )
+    {
+        dialogService.ShowMessage
+        (
+            request.Message,
+            string.IsNullOrWhiteSpace(request.Title) ?
+                LAUNCHER_TITLE :
+                request.Title,
+            MessageBoxButton.OK,
+            ToMessageBoxImage(kind)
+        );
+
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> ConfirmLoginAsync
+    (
+        LoginPresentationRequest request
+    )
+    {
+        var result = dialogService.ShowMessage
+        (
+            request.Message,
+            string.IsNullOrWhiteSpace(request.Title) ?
+                LAUNCHER_TITLE :
+                request.Title,
+            MessageBoxButton.YesNo
+        );
+
+        return Task.FromResult(result == MessageBoxResult.Yes);
+    }
 
     #endregion
 
@@ -221,7 +812,7 @@ internal partial class MainWindowViewModel : ObservableObject
         GameUpdateMonitor.Stop();
         InjectPage.StopRefreshing(true);
         CancelLogin();
-        Application.Current.Shutdown();
+        WpfApplication.Current.Shutdown();
     }
 
     public void OnWindowClosing
@@ -230,13 +821,18 @@ internal partial class MainWindowViewModel : ObservableObject
         CancelEventArgs args
     )
     {
-        if (!IsLoggingIn) return;
+        if (!IsLoggingIn)
+            return;
+
         args.Cancel = true;
     }
 
     #endregion
 
     #region Bindings
+
+    [ObservableProperty]
+    public partial bool IsLoggingIn { get; set; }
 
     [ObservableProperty]
     public partial bool IsEnabled { get; set; }
@@ -252,6 +848,76 @@ internal partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string LoadingDialogMessage { get; set; } = string.Empty;
+
+    #endregion
+
+    #region 私有辅助
+
+    private void ShowLoadingDialog
+    (
+        string message
+    )
+    {
+        IsLoadingDialogOpen  = true;
+        LoadingDialogMessage = message;
+    }
+
+    private void HideLoadingDialog() =>
+        IsLoadingDialogOpen = false;
+
+    private XIVAccountType ResolveAccountType() =>
+        CurrentGameLaunchContext?.AccountType ?? accountService.CurrentAccount?.AccountType ?? LoginPage.LoginTypeOption.LoginType.ToAccountType(XIVAccountType.Sdo);
+
+    private async Task SetupServersAsync()
+    {
+        var areas = await LoginArea.Get().ConfigureAwait(false);
+
+        loginPresenter.Invoke
+        (() =>
+            {
+                if (areas.Length == 0)
+                    areas = [new LoginArea { AreaName = "获取大区失败", AreaID = "-1" }];
+
+                LoginPage.LoginAreas = areas;
+                LoginPage.Area       = areas[0];
+            }
+        );
+    }
+
+    private void ApplyInjectionDelayForInjectors()
+    {
+        try
+        {
+            var hasInjector = Process.GetProcesses().Any
+            (process =>
+                 process.ProcessName.Contains
+                     ("rtss", StringComparison.OrdinalIgnoreCase) ||
+                 process.ProcessName.Contains("skifsvc64", StringComparison.OrdinalIgnoreCase)
+            );
+
+            if (!hasInjector)
+                return;
+
+            settingsStore.Update(settings => settings.Dalamud.InjectionDelayMS = 4000);
+            Log.Information("RTSS/SpecialK detected, setting delay");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not check for RTSS/SpecialK");
+        }
+    }
+
+    private static MessageBoxImage ToMessageBoxImage
+    (
+        LoginMessageKind kind
+    ) =>
+        kind switch
+        {
+            LoginMessageKind.Question => MessageBoxImage.Question,
+            LoginMessageKind.Warning  => MessageBoxImage.Warning,
+            LoginMessageKind.Error    => MessageBoxImage.Error,
+            _                         => MessageBoxImage.Information
+        };
 
     #endregion
 }

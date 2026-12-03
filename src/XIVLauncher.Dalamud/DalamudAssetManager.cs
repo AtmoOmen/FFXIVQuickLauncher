@@ -2,9 +2,9 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Serilog;
-using XIVLauncher.Common.Constant;
-using XIVLauncher.Common.Http;
-using XIVLauncher.Common.Util;
+using XIVLauncher.Core.Constants;
+using XIVLauncher.Core.Http;
+using XIVLauncher.Core.Utilities;
 
 namespace XIVLauncher.Dalamud;
 

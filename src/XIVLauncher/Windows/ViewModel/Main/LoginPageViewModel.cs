@@ -2,14 +2,19 @@ using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Serilog;
-using XIVLauncher.Common.Game;
+using XIVLauncher.Accounts;
+using XIVLauncher.Application.GameClientFiles;
+using XIVLauncher.Game;
 using XIVLauncher.Login.Models;
-using XIVLauncher.Windows.GameClientFiles;
+using XIVLauncher.Settings;
 
 namespace XIVLauncher.Windows.ViewModel.Main;
 
 public sealed partial class LoginPageViewModel : ObservableObject
 {
+    private readonly ISettingsStore  settingsStore;
+    private readonly IAccountService accountService;
+
     private readonly Func<bool>                                   isBusyFunc;
     private readonly Action<LoginPageViewModel, LoginAfterAction> requestLoginAction;
     private readonly Func<GameClientFileTaskKind, Task>           requestGameClientFileTaskAction;
@@ -21,6 +26,8 @@ public sealed partial class LoginPageViewModel : ObservableObject
 
     public LoginPageViewModel
     (
+        ISettingsStore                               settingsStore,
+        IAccountService                              accountService,
         Func<bool>                                   isBusyFunc,
         Action<LoginPageViewModel, LoginAfterAction> requestLoginAction,
         Func<GameClientFileTaskKind, Task>           requestGameClientFileTaskAction,
@@ -31,6 +38,8 @@ public sealed partial class LoginPageViewModel : ObservableObject
         Action                                       requestFakeStartAction
     )
     {
+        this.settingsStore                   = settingsStore;
+        this.accountService                  = accountService;
         this.isBusyFunc                      = isBusyFunc;
         this.requestLoginAction              = requestLoginAction;
         this.requestGameClientFileTaskAction = requestGameClientFileTaskAction;
@@ -42,7 +51,7 @@ public sealed partial class LoginPageViewModel : ObservableObject
 
         LoginTypeOptions = [.. LoginTypeOption.Get()];
 
-        loginTypeOption = LoginTypeOptions.FirstOrDefault(x => x.LoginType == App.Settings.SelectedLoginType) ??
+        loginTypeOption = LoginTypeOptions.FirstOrDefault(x => x.LoginType == settingsStore.Settings.Login.SelectedLoginType) ??
                           LoginTypeOptions.First(x => x.LoginType          == LoginType.Slide);
 
         ApplyLoginType(loginTypeOption.LoginType);
@@ -59,10 +68,7 @@ public sealed partial class LoginPageViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsReadWegameInfo { get; set; }
 
-    partial void OnIsReadWegameInfoChanged
-    (
-        bool value
-    )
+    partial void OnIsReadWegameInfoChanged(bool value)
     {
         if (isApplyingLoginType)
             return;
@@ -73,10 +79,7 @@ public sealed partial class LoginPageViewModel : ObservableObject
     [ObservableProperty]
     public partial string Username { get; set; } = string.Empty;
 
-    partial void OnUsernameChanged
-    (
-        string value
-    )
+    partial void OnUsernameChanged(string value)
     {
         RefreshAccountStatus();
 
@@ -87,10 +90,7 @@ public sealed partial class LoginPageViewModel : ObservableObject
     [ObservableProperty]
     public partial string Password { get; set; } = string.Empty;
 
-    partial void OnPasswordChanged
-    (
-        string value
-    )
+    partial void OnPasswordChanged(string value)
     {
         if (!isApplyingLoginType)
             RefreshStartLoginState();
@@ -101,13 +101,13 @@ public sealed partial class LoginPageViewModel : ObservableObject
         get => loginTypeOption;
         set
         {
-            var previousGroup = loginTypeOption?.Group;
+            var previousGroup = loginTypeOption.Group;
 
-            if (!SetProperty(ref loginTypeOption!, value))
+            if (!SetProperty(ref loginTypeOption, value))
                 return;
 
-            App.Settings.SelectedLoginType = value.LoginType;
-            if (previousGroup.HasValue && previousGroup.Value != value.Group)
+            settingsStore.Update(settings => settings.Login.SelectedLoginType = value.LoginType);
+            if (previousGroup != value.Group)
                 Username = string.Empty;
             Password = string.Empty;
             ApplyLoginType(value.LoginType);
@@ -116,7 +116,7 @@ public sealed partial class LoginPageViewModel : ObservableObject
 
     public int AreaIndex
     {
-        set => App.Settings.SelectedServer = value;
+        set => settingsStore.Update(settings => settings.Game.SelectedServer = value);
     }
 
     [ObservableProperty]
@@ -127,7 +127,7 @@ public sealed partial class LoginPageViewModel : ObservableObject
         LoginArea? oldValue,
         LoginArea? newValue
     ) =>
-        Log.Information("大区变更 {OldArea} -> {NewArea}", oldValue, newValue);
+        Log.Information("大区变更 {OldArea} -> {NewArea}", oldValue?.AreaName, newValue?.AreaName);
 
     [ObservableProperty]
     public partial LoginArea[] LoginAreas { get; set; } = [];
@@ -324,12 +324,12 @@ public sealed partial class LoginPageViewModel : ObservableObject
 
     private void RefreshAccountStatus()
     {
-        var loginType = loginTypeOption?.LoginType ?? LoginType.Slide;
+        var loginType = loginTypeOption.LoginType;
         var accountType = loginType == LoginType.WeGame ?
                               XIVAccountType.WeGame :
                               XIVAccountType.Sdo;
 
-        var exists = !string.IsNullOrWhiteSpace(Username) && App.AccountManager.FindAccount(Username, accountType) != null;
+        var exists = !string.IsNullOrWhiteSpace(Username) && accountService.FindAccount(Username, accountType) != null;
 
         IsNewAccountBadgeVisible = IsUsernameVisible && !exists && !string.IsNullOrWhiteSpace(Username);
     }

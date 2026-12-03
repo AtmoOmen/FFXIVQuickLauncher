@@ -13,14 +13,14 @@ public class SerilogEventSink : ILogEventSink
     /// </summary>
     public static SerilogEventSink Instance => instance ??= new SerilogEventSink(null);
 
-    private readonly IFormatProvider  formatProvider;
-    private static   SerilogEventSink instance;
+    private readonly IFormatProvider?  formatProvider;
+    private static   SerilogEventSink? instance;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="SerilogEventSink" /> class.
     /// </summary>
     /// <param name="formatProvider">Logging format provider.</param>
-    private SerilogEventSink(IFormatProvider formatProvider) =>
+    private SerilogEventSink(IFormatProvider? formatProvider) =>
         this.formatProvider = formatProvider;
 
     /// <summary>

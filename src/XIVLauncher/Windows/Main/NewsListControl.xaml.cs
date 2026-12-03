@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using XIVLauncher.Common.Http.Site;
+using XIVLauncher.Application.News;
 using XIVLauncher.Windows.ViewModel.Main.Models;
 
 namespace XIVLauncher.Windows.Main;
@@ -75,17 +75,19 @@ public partial class NewsListControl
     {
         var items = new List<object>();
 
-        if (currentTab == NewsTabMode.Announcements)
+        switch (currentTab)
         {
-            items.AddRange(announcements.Select(news => new NewsDisplayItem(news)));
-        }
-        else if (currentTab == NewsTabMode.Topics)
-        {
-            items.AddRange(topics.Select(news => new NewsDisplayItem(news)));
-        }
-        else
-        {
-            AppendOverviewItems(items);
+            case NewsTabMode.Announcements:
+                items.AddRange(announcements.Select(news => new NewsDisplayItem(news)));
+                break;
+
+            case NewsTabMode.Topics:
+                items.AddRange(topics.Select(news => new NewsDisplayItem(news)));
+                break;
+
+            default:
+                AppendOverviewItems(items);
+                break;
         }
 
         NewsItemsControl.ItemsSource = items;

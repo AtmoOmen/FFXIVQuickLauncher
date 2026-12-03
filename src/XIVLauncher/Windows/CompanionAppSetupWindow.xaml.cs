@@ -1,11 +1,11 @@
 using System.Windows;
-using XIVLauncher.CompanionApp;
+using XIVLauncher.Game.CompanionApp;
 using XIVLauncher.Windows.ViewModel;
 using XIVLauncher.Xaml.Components;
 
 namespace XIVLauncher.Windows;
 
-public partial class CompanionAppSetupWindow : ChromeWindow
+public partial class CompanionAppSetupWindow
 {
     public CompanionAppConfiguration? Result { get; private set; }
 

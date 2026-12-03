@@ -10,8 +10,8 @@ using System.Windows.Data;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using XIVLauncher.Account;
-using XIVLauncher.Common.Constant;
+using XIVLauncher.Accounts;
+using XIVLauncher.Core;
 using XIVLauncher.Windows.Services;
 using XIVLauncher.Windows.ViewModel.Main.Models;
 
@@ -91,29 +91,32 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
                 account.WeGameQuickLoginSecret = null;
             }
 
-            accountManager.Save();
+            accountService.Save();
             RefreshEntries(selectedAccountId);
         }
     }
 
     private AccountSwitcherEntry? ActiveEntry => ContextEntry ?? SelectedEntry;
 
-    private readonly AccountManager   accountManager;
+    private readonly IAccountService  accountService;
+    private readonly AppPaths         appPaths;
     private readonly IDialogService   dialogService;
     private readonly IShortcutService shortcutService;
     private readonly Action?          requestClose;
 
     public AccountSwitcherViewModel
     (
-        AccountManager    accountManager,
-        IDialogService?   dialogService   = null,
-        IShortcutService? shortcutService = null,
-        Action?           requestClose    = null
+        IAccountService  accountService,
+        IDialogService   dialogService,
+        IShortcutService shortcutService,
+        AppPaths         appPaths,
+        Action?          requestClose = null
     )
     {
-        this.accountManager  = accountManager;
-        this.dialogService   = dialogService   ?? new DialogService();
-        this.shortcutService = shortcutService ?? new ShortcutService();
+        this.accountService  = accountService;
+        this.dialogService   = dialogService;
+        this.shortcutService = shortcutService;
+        this.appPaths        = appPaths;
         this.requestClose    = requestClose;
 
         RefreshEntries();
@@ -129,7 +132,7 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         try
         {
             var iconPath     = ResolveShortcutIconPath(activeEntry);
-            var launcherPath = Paths.ResolveExecutablePath();
+            var launcherPath = AppPaths.ResolveExecutablePath();
             var desktop      = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
 
             shortcutService.CreateShortcut
@@ -164,7 +167,7 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         var removedUserName   = activeEntry.Account.UserName;
         var selectedAccountId = SelectedEntry?.Account.ID;
         AccountSwitcherEntry.RemoveCustomProfileImage(activeEntry.Account);
-        accountManager.RemoveAccount(activeEntry.Account);
+        accountService.RemoveAccount(activeEntry.Account);
         RefreshEntries
         (
             selectedAccountId == activeEntry.Account.ID ?
@@ -193,7 +196,7 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         else
             AccountSwitcherEntry.SaveCustomProfileImage(account, profileImagePath);
 
-        accountManager.Save();
+        accountService.Save();
 
         RefreshEntries(SelectedEntry?.Account.ID);
     }
@@ -207,7 +210,7 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
 
         var account = FindTrackedAccount(selectedEntry.Account);
         requestClose?.Invoke();
-        var changed = dialogService.ShowAccountDeviceProfileSettings(account, accountManager);
+        var changed = dialogService.ShowAccountDeviceProfileSettings(account);
         if (changed)
             RefreshEntries(SelectedEntry?.Account.ID);
     }
@@ -223,12 +226,12 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         ContextEntry = null;
         if (useCurrentAccountSelection)
             selectedAccountId ??= SelectedEntry?.Account.ID;
-        if (string.IsNullOrWhiteSpace(selectedAccountId) && useCurrentAccountSelection && accountManager.HasCurrentAccountSelection)
-            selectedAccountId = accountManager.CurrentAccountID;
+        if (string.IsNullOrWhiteSpace(selectedAccountId) && useCurrentAccountSelection && accountService.HasCurrentAccountSelection)
+            selectedAccountId = accountService.CurrentAccountID;
 
         Entries.Clear();
 
-        foreach (var account in accountManager.Accounts)
+        foreach (var account in accountService.Accounts)
         {
             var entry = new AccountSwitcherEntry { Account = account };
 
@@ -301,8 +304,8 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         if (fromIndex == toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= Entries.Count || toIndex >= Entries.Count)
             return;
 
+        accountService.MoveAccount(fromIndex, toIndex);
         Entries.Move(fromIndex, toIndex);
-        accountManager.Accounts.Move(fromIndex, toIndex);
         SelectedEntry = Entries[toIndex];
     }
 
@@ -372,12 +375,12 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         stream.WriteByte((byte)(dataLength >> 8));
     }
 
-    private static string ResolveShortcutIconPath
+    private string ResolveShortcutIconPath
     (
         AccountSwitcherEntry entry
     )
     {
-        var launcherPath = Paths.ResolveExecutablePath();
+        var launcherPath = AppPaths.ResolveExecutablePath();
 
         if (!AccountSwitcherEntry.TryGetCustomProfileImagePath(entry.Account, out var customProfileImagePath))
             return launcherPath;
@@ -388,7 +391,7 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         if (entry.ProfileImage is not BitmapSource bitmapSource)
             return launcherPath;
 
-        var iconDirectory = Path.Combine(Paths.RoamingPath, "profileIcons");
+        var iconDirectory = Path.Combine(appPaths.RoamingPath, "profileIcons");
         Directory.CreateDirectory(iconDirectory);
 
         var iconFileName = $"{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(entry.Account.ID)))}.ico";
@@ -401,5 +404,5 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
     (
         XIVAccount account
     ) =>
-        accountManager.Accounts.First(existing => existing.ID == account.ID);
+        accountService.Accounts.First(existing => existing.ID == account.ID);
 }

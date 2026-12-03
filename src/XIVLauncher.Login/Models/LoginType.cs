@@ -1,4 +1,4 @@
-using XIVLauncher.Common.Game;
+using XIVLauncher.Game;
 
 namespace XIVLauncher.Login.Models;
 
@@ -32,14 +32,19 @@ public enum LoginType
 
 public static class LoginTypeExtensions
 {
-    public static XIVAccountType ToAccountType(this LoginType loginType) =>
-        loginType switch
-        {
-            LoginType.WeGame                                        => XIVAccountType.WeGame,
-            LoginType.Static or LoginType.Slide or LoginType.QRCode => XIVAccountType.Sdo,
-            _                                                       => throw new ArgumentOutOfRangeException(nameof(loginType), loginType, "未知登录类型")
-        };
+    extension(LoginType loginType)
+    {
+        public XIVAccountType ToAccountType() =>
+            loginType switch
+            {
+                LoginType.WeGame                                        => XIVAccountType.WeGame,
+                LoginType.Static or LoginType.Slide or LoginType.QRCode => XIVAccountType.Sdo,
+                _                                                       => throw new ArgumentOutOfRangeException(nameof(loginType), loginType, "未知登录类型")
+            };
 
-    public static XIVAccountType ToAccountType(this LoginType loginType, XIVAccountType quickLoginAccountType) =>
-        loginType == LoginType.QuickLogin ? quickLoginAccountType : loginType.ToAccountType();
+        public XIVAccountType ToAccountType(XIVAccountType quickLoginAccountType) =>
+            loginType == LoginType.QuickLogin ?
+                quickLoginAccountType :
+                loginType.ToAccountType();
+    }
 }

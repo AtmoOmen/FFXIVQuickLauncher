@@ -3,18 +3,20 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Serilog;
-using XIVLauncher.Common.Game;
-using XIVLauncher.Common.Util;
-using XIVLauncher.Windows.ViewModel.Main.Flows;
-using XIVLauncher.Windows.ViewModel.Main.Services;
+using XIVLauncher.Application.GameLaunch;
+using XIVLauncher.Core.Utilities;
+using XIVLauncher.Game;
+using XIVLauncher.Settings;
+using XIVLauncher.Windows.Services;
 
 namespace XIVLauncher.Windows.ViewModel.Main;
 
-public sealed partial class InjectPageViewModel : ObservableObject
+internal sealed partial class InjectPageViewModel : ObservableObject
 {
-    private readonly Window                  window;
-    private readonly GameInjectionFlow       gameInjectionFlow;
-    private readonly CompanionAppService     companionAppService;
+    private readonly IUIDispatcher           dispatcher;
+    private readonly GameInjectionUseCase    gameInjectionUseCase;
+    private readonly CompanionAppCoordinator companionAppCoordinator;
+    private readonly ISettingsStore          settingsStore;
     private readonly SettingsWindowViewModel settings;
     private readonly Func<bool>              isLoggingInFunc;
     private readonly Action<string>          showLoadingDialogAction;
@@ -30,9 +32,10 @@ public sealed partial class InjectPageViewModel : ObservableObject
 
     public InjectPageViewModel
     (
-        Window                  window,
-        GameInjectionFlow       gameInjectionFlow,
-        CompanionAppService     companionAppService,
+        IUIDispatcher           dispatcher,
+        GameInjectionUseCase    gameInjectionUseCase,
+        CompanionAppCoordinator companionAppCoordinator,
+        ISettingsStore          settingsStore,
         SettingsWindowViewModel settings,
         Func<bool>              isLoggingInFunc,
         Action<string>          showLoadingDialogAction,
@@ -41,9 +44,10 @@ public sealed partial class InjectPageViewModel : ObservableObject
         Action                  requestReturnToLoginPageAction
     )
     {
-        this.window                         = window;
-        this.gameInjectionFlow              = gameInjectionFlow;
-        this.companionAppService            = companionAppService;
+        this.dispatcher                     = dispatcher;
+        this.gameInjectionUseCase           = gameInjectionUseCase;
+        this.companionAppCoordinator        = companionAppCoordinator;
+        this.settingsStore                  = settingsStore;
         this.settings                       = settings;
         this.isLoggingInFunc                = isLoggingInFunc;
         this.showLoadingDialogAction        = showLoadingDialogAction;
@@ -81,7 +85,7 @@ public sealed partial class InjectPageViewModel : ObservableObject
         bool value
     )
     {
-        App.Settings.ManualInjectAutoInjectEnabled = value;
+        settingsStore.Update(settings => settings.Dalamud.ManualInjectAutoInjectEnabled = value);
 
         if (!value)
         {
@@ -100,8 +104,8 @@ public sealed partial class InjectPageViewModel : ObservableObject
         decimal? value
     )
     {
-        App.Settings.ManualInjectDelayMs = value ?? 0;
-        settings.ManualInjectDelayMs     = value;
+        settingsStore.Update(settings => settings.Dalamud.ManualInjectDelayMs = value ?? 0);
+        settings.ManualInjectDelayMs = value;
         SyncAutoInjectState();
     }
 
@@ -117,16 +121,13 @@ public sealed partial class InjectPageViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(InjectGameCommand))]
     public partial bool IsInjecting { get; private set; }
 
-    partial void OnIsInjectingChanged
-    (
-        bool value
-    ) =>
+    partial void OnIsInjectingChanged(bool value) =>
         SyncAutoInjectState();
 
     public void ReloadSettings()
     {
-        AutoInjectEnabled   = App.Settings.ManualInjectAutoInjectEnabled;
-        ManualInjectDelayMs = App.Settings.ManualInjectDelayMs;
+        AutoInjectEnabled   = settingsStore.Settings.Dalamud.ManualInjectAutoInjectEnabled;
+        ManualInjectDelayMs = settingsStore.Settings.Dalamud.ManualInjectDelayMs;
     }
 
     public void SetActive
@@ -137,6 +138,7 @@ public sealed partial class InjectPageViewModel : ObservableObject
         if (isActive)
         {
             StartRefreshFFXIVProcess();
+
             return;
         }
 
@@ -186,9 +188,10 @@ public sealed partial class InjectPageViewModel : ObservableObject
         bool          isAutoInjection
     )
     {
-        if (!window.Dispatcher.CheckAccess())
+        if (!dispatcher.CheckAccess())
         {
-            window.Dispatcher.Invoke(() => StartInject(targetProcess, isAutoInjection));
+            dispatcher.Invoke(() => StartInject(targetProcess, isAutoInjection));
+
             return;
         }
 
@@ -203,7 +206,7 @@ public sealed partial class InjectPageViewModel : ObservableObject
         IsInjecting = true;
 
         Task.Run
-        (() =>
+        (async () =>
             {
                 try
                 {
@@ -212,21 +215,24 @@ public sealed partial class InjectPageViewModel : ObservableObject
                         if (isAutoInjection)
                             return;
 
-                        CustomMessageBox.Builder
-                                        .NewFrom("选定进程已被注入")
-                                        .WithButtons(MessageBoxButton.OK)
-                                        .WithCaption("XIVLauncherCN (Soil)")
-                                        .WithParentWindow(window)
-                                        .Show();
+                        dispatcher.Invoke
+                        (() =>
+                             CustomMessageBox.Builder
+                                             .NewFrom("选定进程已被注入")
+                                             .WithButtons(MessageBoxButton.OK)
+                                             .WithCaption("XIVLauncherCN (Soil)")
+                                             .Show()
+                        );
+
                         return;
                     }
 
-                    if (!gameInjectionFlow.InjectGame(targetProcess.ProcessID))
+                    if (!await gameInjectionUseCase.InjectGameAsync(targetProcess.ProcessID).ConfigureAwait(false))
                         return;
 
-                    companionAppService.StartCompanionAppsUntilGameExit(targetProcess.ProcessID);
+                    companionAppCoordinator.StartCompanionAppsUntilGameExit(targetProcess.ProcessID);
 
-                    window.Dispatcher.Invoke
+                    dispatcher.Invoke
                     (() =>
                         {
                             targetProcess.HasInjected = true;
@@ -238,14 +244,18 @@ public sealed partial class InjectPageViewModel : ObservableObject
                     if (isAutoInjection)
                         return;
 
-                    var dialog = CustomMessageBox.Builder
-                                                 .NewFrom("注入完成, 是否要退出 XIVLauncherCN")
-                                                 .WithButtons(MessageBoxButton.YesNo)
-                                                 .WithCaption("XIVLauncherCN (Soil)")
-                                                 .WithParentWindow(window)
-                                                 .Show();
+                    var exitChoice = dispatcher.CheckAccess() ?
+                                         PromptExitAfterInjection() :
+                                         default;
 
-                    if (dialog == MessageBoxResult.Yes)
+                    if (!dispatcher.CheckAccess())
+                    {
+                        var completionSource = new TaskCompletionSource<MessageBoxResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+                        dispatcher.Invoke(() => completionSource.TrySetResult(PromptExitAfterInjection()));
+                        exitChoice = await completionSource.Task.ConfigureAwait(false);
+                    }
+
+                    if (exitChoice == MessageBoxResult.Yes)
                     {
                         Log.CloseAndFlush();
                         Environment.Exit(0);
@@ -253,14 +263,16 @@ public sealed partial class InjectPageViewModel : ObservableObject
                 }
                 catch (Exception ex)
                 {
-                    CustomMessageBox.Builder
-                                    .NewFromUnexpectedException(ex, "InjectGame")
-                                    .WithParentWindow(window)
-                                    .Show();
+                    dispatcher.Invoke
+                    (() =>
+                         CustomMessageBox.Builder
+                                         .NewFromUnexpectedException(ex, "InjectGame")
+                                         .Show()
+                    );
                 }
                 finally
                 {
-                    window.Dispatcher.Invoke
+                    dispatcher.Invoke
                     (() =>
                         {
                             hideLoadingDialogAction();
@@ -274,6 +286,13 @@ public sealed partial class InjectPageViewModel : ObservableObject
             }
         );
     }
+
+    private static MessageBoxResult PromptExitAfterInjection() =>
+        CustomMessageBox.Builder
+                        .NewFrom("注入完成, 是否要退出 XIVLauncherCN")
+                        .WithButtons(MessageBoxButton.YesNo)
+                        .WithCaption("XIVLauncherCN (Soil)")
+                        .Show();
 
     private void CancelPendingAutoInject()
     {
@@ -297,6 +316,7 @@ public sealed partial class InjectPageViewModel : ObservableObject
         if (!CanAutoInject())
         {
             CancelPendingAutoInject();
+
             return;
         }
 
@@ -305,6 +325,7 @@ public sealed partial class InjectPageViewModel : ObservableObject
         if (candidate == null)
         {
             CancelPendingAutoInject();
+
             return;
         }
 
@@ -325,18 +346,19 @@ public sealed partial class InjectPageViewModel : ObservableObject
                 try
                 {
                     if (delayMs > 0)
-                        await Task.Delay(delayMs, autoInjectToken);
+                        await Task.Delay(delayMs, autoInjectToken).ConfigureAwait(false);
 
                     if (autoInjectToken.IsCancellationRequested)
                         return;
 
-                    window.Dispatcher.Invoke
+                    dispatcher.Invoke
                     (() =>
                         {
                             if (pendingAutoInjectProcessId != candidate.ProcessID || !CanAutoInject())
                                 return;
 
                             var process = FFXIVProcesses.FirstOrDefault(p => p.ProcessID == candidate.ProcessID);
+
                             if (process is not { HasInjected: false })
                                 return;
 
@@ -348,6 +370,7 @@ public sealed partial class InjectPageViewModel : ObservableObject
                 }
                 catch (OperationCanceledException)
                 {
+                    // ignored
                 }
                 finally
                 {
@@ -377,26 +400,27 @@ public sealed partial class InjectPageViewModel : ObservableObject
                     while (!processRefreshToken.IsCancellationRequested)
                     {
                         var newProcesses = FFXIVProcess.GetGameProcess();
-                        Application.Current.Dispatcher.Invoke
+                        dispatcher.Invoke
                         (() =>
                             {
                                 var selectedProcessId  = SelectedProcess?.ProcessID;
                                 var incomingProcessMap = newProcesses.ToDictionary(p => p.ProcessID);
 
-                                for (var i = FFXIVProcesses.Count - 1; i >= 0; i--)
+                                for (var index = FFXIVProcesses.Count - 1; index >= 0; index--)
                                 {
-                                    var existingProcess = FFXIVProcesses[i];
+                                    var existingProcess = FFXIVProcesses[index];
 
                                     if (incomingProcessMap.TryGetValue(existingProcess.ProcessID, out var duplicateProcess))
                                     {
                                         existingProcess.HasInjected = duplicateProcess.HasInjected;
                                         duplicateProcess.Dispose();
                                         incomingProcessMap.Remove(existingProcess.ProcessID);
+
                                         continue;
                                     }
 
                                     existingProcess.Dispose();
-                                    FFXIVProcesses.RemoveAt(i);
+                                    FFXIVProcesses.RemoveAt(index);
                                 }
 
                                 foreach (var process in incomingProcessMap.Values)
@@ -415,11 +439,12 @@ public sealed partial class InjectPageViewModel : ObservableObject
                         );
 
                         Log.Verbose("Refreshing Processes...");
-                        await Task.Delay(1000, processRefreshToken);
+                        await Task.Delay(1000, processRefreshToken).ConfigureAwait(false);
                     }
                 }
                 catch (OperationCanceledException)
                 {
+                    // ignored
                 }
             },
             processRefreshToken

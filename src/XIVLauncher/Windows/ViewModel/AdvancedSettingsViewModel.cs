@@ -1,11 +1,20 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Serilog.Events;
+using XIVLauncher.Settings;
 using XIVLauncher.Support;
 
 namespace XIVLauncher.Windows.ViewModel;
 
 public partial class AdvancedSettingsViewModel : ObservableObject
 {
+    private readonly ISettingsStore _settingsStore;
+
+    public AdvancedSettingsViewModel
+    (
+        ISettingsStore settingsStore
+    ) =>
+        _settingsStore = settingsStore;
+
     [ObservableProperty]
     public partial bool TreatNonZeroExitCodeAsFailure { get; set; }
 
@@ -17,24 +26,25 @@ public partial class AdvancedSettingsViewModel : ObservableObject
 
     public void Load()
     {
-        TreatNonZeroExitCodeAsFailure = App.Settings.TreatNonZeroExitCodeAsFailure;
-        EnableSkipUpdate              = App.Settings.EnableSkipUpdate;
-        EnableVerboseLog              = LogInit.LevelSwitch.MinimumLevel == LogEventLevel.Verbose;
+        TreatNonZeroExitCodeAsFailure = _settingsStore.Settings.Game.TreatNonZeroExitCodeAsFailure;
+        EnableSkipUpdate              = _settingsStore.Settings.Patch.EnableSkipUpdate;
+        EnableVerboseLog              = LogInit.LevelSwitch?.MinimumLevel == LogEventLevel.Verbose;
     }
 
     public void Save()
     {
-        App.Settings.Update
+        _settingsStore.Update
         (settings =>
             {
-                settings.TreatNonZeroExitCodeAsFailure = TreatNonZeroExitCodeAsFailure;
-                settings.EnableSkipUpdate              = EnableSkipUpdate;
-                settings.EnableVerboseLog              = EnableVerboseLog;
+                settings.Game.TreatNonZeroExitCodeAsFailure = TreatNonZeroExitCodeAsFailure;
+                settings.Patch.EnableSkipUpdate             = EnableSkipUpdate;
+                settings.Advanced.EnableVerboseLog          = EnableVerboseLog;
             }
         );
 
-        LogInit.LevelSwitch.MinimumLevel = EnableVerboseLog ?
-                                               LogEventLevel.Verbose :
-                                               LogInit.GetDefaultLevel();
+        if (LogInit.LevelSwitch != null)
+            LogInit.LevelSwitch.MinimumLevel = EnableVerboseLog ?
+                                                   LogEventLevel.Verbose :
+                                                   LogInit.GetDefaultLevel();
     }
 }

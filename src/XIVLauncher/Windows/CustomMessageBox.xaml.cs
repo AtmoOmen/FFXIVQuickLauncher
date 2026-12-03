@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -12,10 +13,13 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
 using MaterialDesignThemes.Wpf;
 using Serilog;
-using XIVLauncher.Common.Constant;
-using XIVLauncher.Common.Util;
-using XIVLauncher.Support;
+using XIVLauncher.Application.Diagnostics;
+using XIVLauncher.Core;
+using XIVLauncher.Core.Constants;
+using XIVLauncher.Core.Utilities;
+using XIVLauncher.Settings;
 using XIVLauncher.Windows.ViewModel;
+using WpfApplication = System.Windows.Application;
 
 namespace XIVLauncher.Windows;
 
@@ -25,6 +29,12 @@ namespace XIVLauncher.Windows;
 public partial class CustomMessageBox
 {
     public const string ERROR_EXPLANATION = "XIVLauncher 发生错误，请稍后重试。若持续发生，请上报反馈。";
+
+    public static IDiagnosticsService? Diagnostics { get; set; }
+
+    public static ISettingsStore? SettingsStore { get; set; }
+
+    public static AppPaths? PathProvider { get; set; }
 
     private readonly Builder _builder;
 
@@ -82,7 +92,8 @@ public partial class CustomMessageBox
                 (builder.DefaultResult switch
                         {
                             MessageBoxResult.OK => Button1,
-                            _                   => throw new ArgumentOutOfRangeException(nameof(builder.DefaultResult), builder.DefaultResult, null)
+                            _ =>
+                                throw new ArgumentOutOfRangeException(nameof(builder), builder.DefaultResult, null)
                         }).Focus();
                 break;
 
@@ -94,7 +105,8 @@ public partial class CustomMessageBox
                         {
                             MessageBoxResult.OK     => Button1,
                             MessageBoxResult.Cancel => Button2,
-                            _                       => throw new ArgumentOutOfRangeException(nameof(builder.DefaultResult), builder.DefaultResult, null)
+                            _ =>
+                                throw new ArgumentOutOfRangeException(nameof(builder), builder.DefaultResult, null)
                         }).Focus();
                 break;
 
@@ -107,7 +119,8 @@ public partial class CustomMessageBox
                             MessageBoxResult.Yes    => Button1,
                             MessageBoxResult.No     => Button2,
                             MessageBoxResult.Cancel => Button3,
-                            _                       => throw new ArgumentOutOfRangeException(nameof(builder.DefaultResult), builder.DefaultResult, null)
+                            _ =>
+                                throw new ArgumentOutOfRangeException(nameof(builder), builder.DefaultResult, null)
                         }).Focus();
                 break;
 
@@ -119,7 +132,8 @@ public partial class CustomMessageBox
                         {
                             MessageBoxResult.Yes => Button1,
                             MessageBoxResult.No  => Button2,
-                            _                    => throw new ArgumentOutOfRangeException(nameof(builder.DefaultResult), builder.DefaultResult, null)
+                            _ =>
+                                throw new ArgumentOutOfRangeException(nameof(builder), builder.DefaultResult, null)
                         }).Focus();
 
                 if (builder.YesCountDownSeconds > 0)
@@ -135,7 +149,8 @@ public partial class CustomMessageBox
                                 countdown -= 1;
                                 if (countdown <= 0)
                                     break;
-                                Dispatcher.Invoke(() => Button1.Content = $"{builder.YesButtonText ?? "是"} ({countdown})");
+                                var remaining = countdown;
+                                Dispatcher.Invoke(() => Button1.Content = $"{builder.YesButtonText ?? "是"} ({remaining})");
                             }
 
                             Dispatcher.Invoke
@@ -152,7 +167,7 @@ public partial class CustomMessageBox
                 break;
 
             default:
-                throw new ArgumentOutOfRangeException(nameof(builder.Buttons), builder.Buttons, null);
+                throw new ArgumentOutOfRangeException(nameof(builder), builder.Buttons, null);
         }
 
         switch (builder.Image)
@@ -190,15 +205,25 @@ public partial class CustomMessageBox
                 break;
 
             default:
-                throw new ArgumentOutOfRangeException(nameof(builder.Image), builder.Image, null);
+                throw new ArgumentOutOfRangeException(nameof(builder), builder.Image, null);
         }
 
-        OfficialLauncherButton.Visibility = builder.ShowOfficialLauncher ? Visibility.Visible : Visibility.Collapsed;
-        DiscordButton.Visibility          = builder.ShowDiscordLink ? Visibility.Visible : Visibility.Collapsed;
-        IntegrityReportButton.Visibility  = builder.ShowIntegrityReportLinks ? Visibility.Visible : Visibility.Collapsed;
-        NewGitHubIssueButton.Visibility   = builder.ShowNewGitHubIssue ? Visibility.Visible : Visibility.Collapsed;
+        OfficialLauncherButton.Visibility = builder.ShowOfficialLauncher ?
+                                                Visibility.Visible :
+                                                Visibility.Collapsed;
+        DiscordButton.Visibility = builder.ShowDiscordLink ?
+                                       Visibility.Visible :
+                                       Visibility.Collapsed;
+        IntegrityReportButton.Visibility = builder.ShowIntegrityReportLinks ?
+                                               Visibility.Visible :
+                                               Visibility.Collapsed;
+        NewGitHubIssueButton.Visibility = builder.ShowNewGitHubIssue ?
+                                              Visibility.Visible :
+                                              Visibility.Collapsed;
 
-        Topmost = builder.OverrideTopMostFromParentWindow ? builder.ParentWindow?.Topmost ?? builder.TopMost : builder.TopMost;
+        Topmost = builder.OverrideTopMostFromParentWindow ?
+                      builder.ParentWindow?.Topmost ?? builder.TopMost :
+                      builder.TopMost;
 
         Closing += CustomMessageBox_Closing;
     }
@@ -213,7 +238,7 @@ public partial class CustomMessageBox
         bool             showDiscordLink      = true,
         bool             showReportLinks      = false,
         bool             showOfficialLauncher = false,
-        Window           parentWindow         = null!
+        Window?          parentWindow         = null
     ) =>
         new Builder()
             .WithCaption(caption)
@@ -227,7 +252,7 @@ public partial class CustomMessageBox
             .WithParentWindow(parentWindow)
             .Show();
 
-    public static bool AssertOrShowError(bool condition, string context, bool fatal = false, Window parentWindow = null!)
+    public static bool AssertOrShowError(bool condition, string context, bool fatal = false, Window? parentWindow = null)
     {
         if (condition)
             return false;
@@ -238,7 +263,14 @@ public partial class CustomMessageBox
         }
         catch (Exception e)
         {
-            Builder.NewFrom(e, context, fatal ? ExitOnCloseModes.ExitOnClose : ExitOnCloseModes.DontExitOnClose)
+            Builder.NewFrom
+                   (
+                       e,
+                       context,
+                       fatal ?
+                           ExitOnCloseModes.ExitOnClose :
+                           ExitOnCloseModes.DontExitOnClose
+                   )
                    .WithAppendText("\n\n")
                    .WithAppendText("发生了不可能发生的事情")
                    .WithParentWindow(parentWindow)
@@ -257,9 +289,11 @@ public partial class CustomMessageBox
     }
 
     // https://docs.microsoft.com/en-us/archive/blogs/twistylittlepassagesallalike/everyone-quotes-command-line-arguments-the-wrong-way
+    private static readonly SearchValues<char> ArgumentEscapeChars = SearchValues.Create(" \t\n\v\"");
+
     private static string EncodeParameterArgument(string argument, bool force = false)
     {
-        if (!force && argument.Length > 0 && argument.IndexOfAny(" \t\n\v\"".ToCharArray()) == -1)
+        if (!force && argument.Length > 0 && argument.AsSpan().IndexOfAny(ArgumentEscapeChars) == -1)
             return argument;
 
         var quoted = new StringBuilder(argument.Length * 2);
@@ -277,15 +311,14 @@ public partial class CustomMessageBox
 
                 case '"':
                     quoted.Append('\\', (numberBackslashes * 2) + 1);
-                    quoted.Append(chr);
                     break;
 
                 default:
                     quoted.Append('\\', numberBackslashes);
-                    quoted.Append(chr);
                     break;
             }
 
+            quoted.Append(chr);
             numberBackslashes = 0;
         }
 
@@ -326,7 +359,8 @@ public partial class CustomMessageBox
             MessageBoxButton.OKCancel    => MessageBoxResult.OK,
             MessageBoxButton.YesNoCancel => MessageBoxResult.Yes,
             MessageBoxButton.YesNo       => MessageBoxResult.Yes,
-            _                            => throw new NotImplementedException()
+            _ =>
+                throw new NotImplementedException()
         };
         if (_builder.ShowInputTextBox)
             _builder.InputTextBoxText = InputTextBox.Text;
@@ -340,7 +374,8 @@ public partial class CustomMessageBox
             MessageBoxButton.OKCancel    => MessageBoxResult.Cancel,
             MessageBoxButton.YesNoCancel => MessageBoxResult.No,
             MessageBoxButton.YesNo       => MessageBoxResult.No,
-            _                            => throw new NotImplementedException()
+            _ =>
+                throw new NotImplementedException()
         };
         Close();
     }
@@ -350,14 +385,17 @@ public partial class CustomMessageBox
         result = _builder.Buttons switch
         {
             MessageBoxButton.YesNoCancel => MessageBoxResult.Cancel,
-            _                            => throw new NotImplementedException()
+            _ =>
+                throw new NotImplementedException()
         };
         Close();
     }
 
     private void OfficialLauncherButton_Click(object sender, RoutedEventArgs e)
     {
-        if (App.Settings.GamePath == null || !GameHelpers.GetOfficialLauncherPath(App.Settings.GamePath).Exists)
+        var gamePath = SettingsStore?.Settings.Game.GamePath;
+
+        if (gamePath == null || !GameHelpers.GetOfficialLauncherPath(gamePath).Exists)
         {
             Show
             (
@@ -370,7 +408,7 @@ public partial class CustomMessageBox
             return;
         }
 
-        GameHelpers.StartOfficialLauncher(App.Settings.GamePath);
+        GameHelpers.StartOfficialLauncher(gamePath);
 
         Environment.Exit(0);
     }
@@ -378,14 +416,92 @@ public partial class CustomMessageBox
     private void DiscordButton_Click(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(Links.DISCORD_URL) { UseShellExecute = true });
 
-    private void IntegrityReportButton_Click(object sender, RoutedEventArgs e) =>
-        Process.Start(Path.Combine(Paths.RoamingPath, "integrityreport.txt"));
+    private void IntegrityReportButton_Click(object sender, RoutedEventArgs e)
+    {
+        var pathProvider = PathProvider;
+
+        if (pathProvider == null)
+            return;
+
+        Process.Start(Path.Combine(pathProvider.RoamingPath, "integrityreport.txt"));
+    }
 
     private void NewGitHubIssueButton_OnClick(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(Links.REPO_URL) { UseShellExecute = true });
 
     private void PackTroubleshooting_OnClick(object sender, RoutedEventArgs e) =>
-        PackGenerator.PackAndShowMessage(this);
+        _ = PackTroubleshootingAsync();
+
+    private async Task PackTroubleshootingAsync()
+    {
+        if (Diagnostics == null)
+            return;
+
+        try
+        {
+            var result      = await Diagnostics.CreatePackAsync();
+            var description = BuildPackDescription(result);
+            var builder = Builder.NewFrom("已生成疑难排查包")
+                                 .WithCaption("打包日志")
+                                 .WithDescription(description)
+                                 .WithButtons(MessageBoxButton.OKCancel)
+                                 .WithOkButtonText("打开位置")
+                                 .WithCancelButtonText("关闭")
+                                 .WithImage(MessageBoxImage.Information)
+                                 .WithShowHelpLinks(false)
+                                 .WithShowDiscordLink(false)
+                                 .WithShowTroubleshootingPackButton(false)
+                                 .WithShowNewGitHubIssue(false)
+                                 .WithParentWindow(this);
+
+            if (builder.Show() == MessageBoxResult.OK)
+                Process.Start("explorer.exe", $"/select,\"{Path.GetFullPath(result.PackFullName)}\"");
+        }
+        catch (Exception ex)
+        {
+            Builder.NewFrom("生成疑难排查包失败")
+                   .WithCaption("打包日志")
+                   .WithDescription
+                   (
+                       new StringBuilder()
+                           .Append("未能生成疑难排查包")
+                           .Append("\n\n")
+                           .Append(ex)
+                           .ToString()
+                   )
+                   .WithImage(MessageBoxImage.Error)
+                   .WithShowHelpLinks(false)
+                   .WithShowDiscordLink(false)
+                   .WithShowTroubleshootingPackButton(false)
+                   .WithShowNewGitHubIssue(false)
+                   .WithParentWindow(this)
+                   .Show();
+        }
+    }
+
+    private static string BuildPackDescription
+    (
+        TroubleshootingPackResult result
+    )
+    {
+        var description = new StringBuilder()
+                          .Append("位置: ")
+                          .Append(result.PackFullName)
+                          .Append("\n大小: ")
+                          .Append(APIHelper.BytesToString(result.FileSizeBytes));
+
+        if (result.CollectedLogs.Count > 0)
+            description.Append("\n\n已收集")
+                       .Append('\n')
+                       .Append(string.Join("\n", result.CollectedLogs.Select(static fileName => $"- {fileName}")));
+
+        if (result.SkippedLogs.Count > 0)
+            description.Append("\n\n未纳入包内")
+                       .Append('\n')
+                       .Append(string.Join("\n", result.SkippedLogs.Select(static fileName => $"- {fileName}")));
+
+        return description.ToString();
+    }
 
     public enum ExitOnCloseModes
     {
@@ -395,17 +511,17 @@ public partial class CustomMessageBox
 
     public class Builder
     {
-        internal string           Text;
+        internal string           Text    = string.Empty;
         internal string           Caption = "XIVLauncherCN (Soil)";
-        internal string           Description;
+        internal string?          Description;
         internal MessageBoxButton Buttons       = MessageBoxButton.OK;
         internal MessageBoxResult DefaultResult = MessageBoxResult.None; // On enter
         internal MessageBoxResult CancelResult  = MessageBoxResult.None; // On escape
         internal MessageBoxImage  Image         = MessageBoxImage.None;
-        internal string           OkButtonText;
-        internal string           CancelButtonText;
-        internal string           YesButtonText;
-        internal string           NoButtonText;
+        internal string?          OkButtonText;
+        internal string?          CancelButtonText;
+        internal string?          YesButtonText;
+        internal string?          NoButtonText;
         internal bool             TopMost;
         internal ExitOnCloseModes ExitOnCloseMode = ExitOnCloseModes.DontExitOnClose;
         internal bool             ShowHelpLinks;
@@ -414,7 +530,7 @@ public partial class CustomMessageBox
         internal bool             ShowOfficialLauncher;
         internal bool             ShowNewGitHubIssue;
         internal bool             ShowTroubleshootingPackButton;
-        internal Window           ParentWindow;
+        internal Window?          ParentWindow;
         internal bool             OverrideTopMostFromParentWindow = true;
         internal float            YesCountDownSeconds;
         internal bool             ShowInputTextBox;
@@ -593,13 +709,13 @@ public partial class CustomMessageBox
             return this;
         }
 
-        public Builder WithParentWindow(Window window)
+        public Builder WithParentWindow(Window? window)
         {
             ParentWindow = window;
             return this;
         }
 
-        public Builder WithParentWindow(Window window, bool overrideTopMost)
+        public Builder WithParentWindow(Window? window, bool overrideTopMost)
         {
             ParentWindow                    = window;
             OverrideTopMostFromParentWindow = overrideTopMost;
@@ -624,11 +740,11 @@ public partial class CustomMessageBox
                 .WithAppendDescription("\n操作系统: "   + Environment.OSVersion)
                 .WithAppendDescription("\n64 位: "   + Environment.Is64BitProcess);
 
-            if (App.Settings != null)
+            if (SettingsStore != null)
             {
-                WithAppendDescription("\n启用 Dalamud: " + App.Settings.DalamudEnabled)
-                    .WithAppendDescription("\n盛趣游戏路径: " + App.Settings.GamePath)
-                    .WithAppendDescription("\nWeGame 游戏路径: " + App.Settings.WeGamePath);
+                WithAppendDescription("\n启用 Dalamud: "       + SettingsStore.Settings.Dalamud.Enabled)
+                    .WithAppendDescription("\n盛趣游戏路径: "      + SettingsStore.Settings.Game.GamePath)
+                    .WithAppendDescription("\nWeGame 游戏路径: " + SettingsStore.Settings.Game.WeGamePath);
             }
 
 #if DEBUG
@@ -646,26 +762,28 @@ public partial class CustomMessageBox
 
         public MessageBoxResult ShowAssumingDispatcherThread()
         {
-            DefaultResult = DefaultResult != MessageBoxResult.None
-                                ? DefaultResult
-                                : Buttons switch
+            DefaultResult = DefaultResult != MessageBoxResult.None ?
+                                DefaultResult :
+                                Buttons switch
                                 {
                                     MessageBoxButton.OK          => MessageBoxResult.OK,
                                     MessageBoxButton.OKCancel    => MessageBoxResult.OK,
                                     MessageBoxButton.YesNoCancel => MessageBoxResult.Yes,
                                     MessageBoxButton.YesNo       => MessageBoxResult.Yes,
-                                    _                            => throw new NotImplementedException()
+                                    _ =>
+                                        throw new NotImplementedException()
                                 };
 
-            CancelResult = CancelResult != MessageBoxResult.None
-                               ? CancelResult
-                               : Buttons switch
+            CancelResult = CancelResult != MessageBoxResult.None ?
+                               CancelResult :
+                               Buttons switch
                                {
                                    MessageBoxButton.OK          => MessageBoxResult.OK,
                                    MessageBoxButton.OKCancel    => MessageBoxResult.Cancel,
                                    MessageBoxButton.YesNoCancel => MessageBoxResult.Cancel,
                                    MessageBoxButton.YesNo       => MessageBoxResult.No,
-                                   _                            => throw new NotImplementedException()
+                                   _ =>
+                                       throw new NotImplementedException()
                                };
 
             var res = new CustomMessageBox(this);
@@ -690,16 +808,15 @@ public partial class CustomMessageBox
 
             if (ParentWindow != null)
             {
-                result = Dispatcher.CurrentDispatcher == ParentWindow.Dispatcher
-                             ? ShowAssumingDispatcherThread()
-                             : ParentWindow.Dispatcher.Invoke(ShowAssumingDispatcherThread);
+                result = Dispatcher.CurrentDispatcher == ParentWindow.Dispatcher ?
+                             ShowAssumingDispatcherThread() :
+                             ParentWindow.Dispatcher.Invoke(ShowAssumingDispatcherThread);
             }
             else
             {
-                if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA)
-                    result = ShowAssumingDispatcherThread();
-                else
-                    result = Application.Current.Dispatcher.Invoke(ShowAssumingDispatcherThread);
+                result = Thread.CurrentThread.GetApartmentState() == ApartmentState.STA ?
+                             ShowAssumingDispatcherThread() :
+                             WpfApplication.Current.Dispatcher.Invoke(ShowAssumingDispatcherThread);
             }
 
             if (ExitOnCloseMode == ExitOnCloseModes.ExitOnClose)
@@ -710,7 +827,7 @@ public partial class CustomMessageBox
                 {
                     Process.Start
                     (
-                        Process.GetCurrentProcess().MainModule!.FileName,
+                        Environment.ProcessPath ?? throw new InvalidOperationException("无法获取当前进程路径"),
                         string.Join(" ", Environment.GetCommandLineArgs().Skip(1).Select(x => EncodeParameterArgument(x)))
                     );
                 }

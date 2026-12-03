@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <Product>XIVLauncher.Settings</Product>
+        <AssemblyTitle>XIVLauncher.Settings</AssemblyTitle>
+        <Description>Typed launcher configuration model with atomic persistence and legacy migration.</Description>
+        <VersionPrefix>1.0.0</VersionPrefix>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <OutputType>Library</OutputType>
+        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+        <LangVersion>preview</LangVersion>
+        <Deterministic>true</Deterministic>
+        <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\XIVLauncher.Core\XIVLauncher.Core.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.Accounts\XIVLauncher.Accounts.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.Login\XIVLauncher.Login.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.Dalamud\XIVLauncher.Dalamud.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.Game\XIVLauncher.Game.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Serilog"/>
+    </ItemGroup>
+</Project>

@@ -1,11 +1,15 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
+using System.Windows.Media.Imaging;
+using Microsoft.Extensions.DependencyInjection;
 using Serilog;
-using XIVLauncher.Account;
-using XIVLauncher.Common.Http.Site;
+using XIVLauncher.Accounts;
+using XIVLauncher.Application.News;
 using XIVLauncher.Login.WeGame;
+using XIVLauncher.Settings;
 using XIVLauncher.Windows.ViewModel.Main;
-using XIVLauncher.Windows.ViewModel.Main.Flows;
+using XIVLauncher.Windows.ViewModel.Main.Services;
 using XIVLauncher.Xaml;
 
 namespace XIVLauncher.Windows.Main;
@@ -15,39 +19,40 @@ namespace XIVLauncher.Windows.Main;
 /// </summary>
 public partial class MainWindow
 {
-    internal MainWindowViewModel Model => (DataContext as MainWindowViewModel)!;
+    private readonly INewsService     newsService;
+    private readonly IServiceProvider services;
+    private readonly ISettingsStore   settingsStore;
 
     private bool everShown;
 
-    public MainWindow()
+    internal MainWindow
+    (
+        MainWindowViewModel viewModel,
+        INewsService        newsService,
+        ISettingsStore      settingsStore,
+        IAccountService     accountService,
+        IServiceProvider    services
+    )
     {
         InitializeComponent();
 
-        DataContext = new MainWindowViewModel(this);
+        this.newsService   = newsService;
+        this.settingsStore = settingsStore;
+        this.services      = services;
 
-        LoginCard.AccountListView.ContextMenu!.DataContext = Model.AccountSwitcher;
+        DataContext = viewModel;
 
-        Model.NewsFlow.HeadlinesUpdated += (announcements, topics) => Dispatcher.Invoke(() => NewsList.SetHeadlines(announcements, topics));
-        Model.NewsFlow.NewsLoadFailed   += message => Dispatcher.Invoke(() => NewsList.ShowError(message));
-        Model.NewsFlow.BannersUpdated   += bitmaps => Dispatcher.Invoke
+        LoginCard.AccountListView.ContextMenu!.DataContext = viewModel.AccountSwitcher;
+
+        viewModel.WorkflowInteractionFactory = () => new MainWindowLoginUIService(this, viewModel.LoginPage, settingsStore, accountService);
+        viewModel.IsWindowActive             = () => Dispatcher.Invoke(() => IsVisible);
+
+        viewModel.LoginPasswordDisplayRequested += password => LoginCard.LoginPassword.Password = password;
+        viewModel.ActivateRequested += () => Dispatcher.Invoke
         (() =>
             {
-                NewsCarousel.UpdateBanners(bitmaps);
-                NewsCarousel.StartRotation();
-            }
-        );
-        Model.AccountFlow.LoginPasswordDisplay += password => LoginCard.LoginPassword.Password = password;
-
-        Closed       += MainWindow_OnClosed;
-        Closed       += Model.OnWindowClosed;
-        Closing      += Model.OnWindowClosing;
-        StateChanged += (_, _) => UpdateBannerActivity();
-
-        Model.Activate += () => Dispatcher.Invoke
-        (() =>
-            {
-                Model.GameUpdateMonitor.QueueCheck();
-                Model.NewsFlow.RefreshOnActivate();
+                viewModel.GameUpdateMonitor.QueueCheck();
+                newsService.RefreshOnActivate();
 
                 Show();
                 Activate();
@@ -58,43 +63,47 @@ public partial class MainWindow
                 Focus();
             }
         );
+        viewModel.HideRequested     += () => Dispatcher.Invoke(Hide);
+        viewModel.SnackbarRequested += message => Dispatcher.Invoke(() => CopySnackbar.MessageQueue?.Enqueue(message));
 
-        Model.Hide += () => Dispatcher.Invoke(HideMainWindow);
-
-        Model.ShowSnackbar += message => Dispatcher.Invoke(() => CopySnackbar.MessageQueue?.Enqueue(message));
-
-        Model.AccountFlow.RequestSwitchToCurrentAccount = () => Dispatcher.Invoke
+        newsService.HeadlinesUpdated += snapshot => Dispatcher.Invoke(() => NewsList.SetHeadlines(snapshot.Announcements, snapshot.Topics));
+        newsService.LoadFailed       += message => Dispatcher.Invoke(() => NewsList.ShowError(message));
+        newsService.BannersUpdated += banners => Dispatcher.Invoke
         (() =>
             {
-                if (Model.AccountManager.CurrentAccount is { } account)
-                    SwitchAccount(account, false);
+                NewsCarousel.UpdateBanners(ToBannerBitmaps(banners));
+                NewsCarousel.StartRotation();
             }
         );
 
-        // 订阅控件事件
-        NewsCarousel.BannerClicked             += Model.NewsFlow.OpenBanner;
-        NewsList.NewsClicked                   += Model.NewsFlow.OpenNews;
-        NewsList.NewsCenterClicked             += Model.NewsFlow.OpenNewsCenter;
+        NewsCarousel.BannerClicked             += viewModel.OpenBanner;
+        NewsList.NewsClicked                   += viewModel.OpenNews;
+        NewsList.NewsCenterClicked             += viewModel.OpenNewsCenter;
         LoginCard.SettingsRequested            += OnSettingsRequested;
         LoginCard.AccountSwitchRequested       += OnAccountSwitchRequested;
         LoginCard.AccountFieldCopyRequested    += OnAccountFieldCopyRequested;
         LoginCard.ClearCurrentAccountRequested += OnClearCurrentAccountRequested;
+
+        Closed       += MainWindow_OnClosed;
+        Closed       += viewModel.OnWindowClosed;
+        Closing      += viewModel.OnWindowClosing;
+        StateChanged += (_, _) => UpdateBannerActivity();
 
         NewsList.ShowLoading();
 
         Title += " v" + AppUtil.GetAssemblyVersion();
     }
 
+    private MainWindowViewModel Model => (MainWindowViewModel)DataContext;
+
     public async Task InitializeAsync()
     {
-        StartupFlow.ApplyStartupDefaults();
-        Model.NewsFlow.Start();
+        Model.ApplyStartupDefaults();
+        newsService.Start();
 
-        if (App.Settings.GamePath?.Exists != true &&
-            (!WeGamePathValidator.IsValidGameRoot(App.Settings.WeGamePath?.FullName) ||
-             !WeGamePathValidator.IsValidSdologinDir(WeGamePathValidator.DeriveSdologinDir(App.Settings.WeGamePath!.FullName))))
+        if (!HasPlayableGamePath())
         {
-            var setup = new FirstTimeSetup();
+            var setup = ActivatorUtilities.CreateInstance<FirstTimeSetup>(services);
             setup.ShowDialog();
 
             if (!setup.WasCompleted)
@@ -108,9 +117,9 @@ public partial class MainWindow
 
         Model.GameUpdateMonitor.Start();
 
-        var startupFlow               = Model.StartupFlow;
-        var shouldRestoreSavedSession = startupFlow.CanRestoreSavedSession;
-        var startupTask               = Task.Run(startupFlow.RunStartupTasksAsync);
+        var shouldRestoreSavedSession = Model.CanRestoreSavedSession;
+        var startupTask               = Task.Run(Model.RunStartupTasksAsync);
+
         if (shouldRestoreSavedSession)
             await startupTask;
 
@@ -119,25 +128,75 @@ public partial class MainWindow
         Show();
         Activate();
 
-        Model.StartupFlow.ShowCredTypeRecoveryMessage();
+        Model.ShowCredTypeRecoveryMessage();
 
         everShown =  true;
         Activated += (_, _) => Model.GameUpdateMonitor.QueueCheck();
     }
 
-    private void SwitchAccount
+    protected override void OnSourceInitialized
     (
-        XIVAccount account,
-        bool       saveAsCurrent
-    ) =>
-        SuppressAccountSelectionTracking(() => Model.AccountFlow.SwitchAccount(account, saveAsCurrent));
+        EventArgs e
+    )
+    {
+        base.OnSourceInitialized(e);
+
+        try
+        {
+            PreserveWindowPosition.RestorePosition(this);
+
+            Width  = 780;
+            Height = 588;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Couldn't restore window position");
+        }
+    }
+
+    private bool HasPlayableGamePath()
+    {
+        if (settingsStore.Settings.Game.GamePath?.Exists == true)
+            return true;
+
+        var weGamePath = settingsStore.Settings.Game.WeGamePath;
+        if (weGamePath == null)
+            return false;
+
+        return WeGamePathValidator.IsValidGameRoot(weGamePath.FullName) &&
+               WeGamePathValidator.IsValidSdologinDir(WeGamePathValidator.DeriveSdologinDir(weGamePath.FullName));
+    }
+
+    private static BitmapImage[] ToBannerBitmaps
+    (
+        IReadOnlyList<BannerImageData> banners
+    )
+    {
+        var bitmaps = new BitmapImage[banners.Count];
+
+        for (var index = 0; index < banners.Count; index++)
+        {
+            using var stream = new MemoryStream(banners[index].ImageBytes);
+
+            var bitmapImage = new BitmapImage();
+            bitmapImage.BeginInit();
+            bitmapImage.StreamSource = stream;
+            bitmapImage.CacheOption  = BitmapCacheOption.OnLoad;
+            bitmapImage.EndInit();
+            bitmapImage.Freeze();
+
+            bitmaps[index] = bitmapImage;
+        }
+
+        return bitmaps;
+    }
 
     private void OnAccountSwitchRequested
     (
         object?   sender,
         EventArgs e
     ) =>
-        SuppressAccountSelectionTracking(Model.AccountFlow.SwitchAccountFromSwitcher);
+        SuppressAccountSelectionTracking(Model.SwitchAccountFromSwitcher);
 
     private void SuppressAccountSelectionTracking
     (
@@ -161,14 +220,14 @@ public partial class MainWindow
         object? sender,
         string  text
     ) =>
-        Model.AccountFlow.CopyAccountField(text);
+        Model.CopyAccountField(text);
 
     private void OnClearCurrentAccountRequested
     (
         object?   sender,
         EventArgs e
     ) =>
-        Model.AccountFlow.ClearCurrentAccount();
+        Model.ClearCurrentAccount();
 
     private void OnSettingsRequested
     (
@@ -183,29 +242,6 @@ public partial class MainWindow
 
         window.ShowDialog();
     }
-
-    protected override void OnSourceInitialized
-    (
-        EventArgs e
-    )
-    {
-        base.OnSourceInitialized(e);
-
-        try
-        {
-            PreserveWindowPosition.RestorePosition(this);
-
-            Width  = 780;
-            Height = 588;
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Couldn't restore window position");
-        }
-    }
-
-    private void HideMainWindow() =>
-        Hide();
 
     private void UpdateBannerActivity()
     {
@@ -240,7 +276,7 @@ public partial class MainWindow
         EventArgs e
     )
     {
-        Model.NewsFlow.Stop();
+        newsService.Stop();
         NewsCarousel.StopRotation();
     }
 }

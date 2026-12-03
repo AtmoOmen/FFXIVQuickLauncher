@@ -1,12 +1,14 @@
 using System.Windows;
-using XIVLauncher.Account;
-using XIVLauncher.CompanionApp;
+using Microsoft.Extensions.DependencyInjection;
+using XIVLauncher.Accounts;
+using XIVLauncher.Game.CompanionApp;
 
 namespace XIVLauncher.Windows.Services;
 
 internal sealed class DialogService
 (
-    Window? owner = null
+    IServiceProvider services,
+    Window?          owner = null
 ) : IDialogService
 {
     public MessageBoxResult ShowMessage(CustomMessageBox.Builder builder) =>
@@ -37,7 +39,13 @@ internal sealed class DialogService
             parentWindow ?? ResolveOwnerWindow()!
         );
 
-    public string? ShowTextInput(string text, string caption, string initialText, Window? parentWindow = null)
+    public string? ShowTextInput
+    (
+        string  text,
+        string  caption,
+        string  initialText,
+        Window? parentWindow = null
+    )
     {
         var builder = CustomMessageBox.Builder.NewFrom(text)
                                       .WithCaption(caption)
@@ -45,65 +53,103 @@ internal sealed class DialogService
                                       .WithInputTextBox(initialText)
                                       .WithParentWindow(parentWindow ?? ResolveOwnerWindow()!);
 
-        return builder.Show() == MessageBoxResult.OK ? builder.InputTextBoxText : null;
+        return builder.Show() == MessageBoxResult.OK ?
+                   builder.InputTextBoxText :
+                   null;
     }
 
-    public bool ShowFirstTimeSetup(out bool wasCompleted)
+    public bool ShowFirstTimeSetup
+    (
+        out bool wasCompleted
+    )
     {
-        var window = new FirstTimeSetup();
+        var window = ActivatorUtilities.CreateInstance<FirstTimeSetup>(services);
         PrepareOwner(window);
         window.ShowDialog();
         wasCompleted = window.WasCompleted;
+
         return wasCompleted;
     }
 
     public void ShowAdvancedSettings()
     {
-        var window = new AdvancedSettingsWindow();
+        var window = ActivatorUtilities.CreateInstance<AdvancedSettingsWindow>(services);
         PrepareOwner(window);
         window.ShowDialog();
     }
 
-    public CompanionAppConfiguration? ShowCompanionAppSetup(CompanionAppConfiguration? companionApp = null)
+    public CompanionAppConfiguration? ShowCompanionAppSetup
+    (
+        CompanionAppConfiguration? companionApp = null
+    )
     {
-        var window = new CompanionAppSetupWindow(companionApp);
+        var window = companionApp == null ?
+                         ActivatorUtilities.CreateInstance<CompanionAppSetupWindow>(services) :
+                         ActivatorUtilities.CreateInstance<CompanionAppSetupWindow>(services, companionApp);
         PrepareOwner(window);
         window.ShowDialog();
+
         return window.Result;
     }
 
-    public bool ShowProfilePictureInput(XIVAccount account, out string? profileImagePath)
+    public bool ShowProfilePictureInput
+    (
+        XIVAccount  account,
+        out string? profileImagePath
+    )
     {
-        var window = new AccountProfileWindow(account);
+        var window = ActivatorUtilities.CreateInstance<AccountProfileWindow>(services, account);
         PrepareOwner(window);
         var dialogResult = window.ShowDialog();
         profileImagePath = window.ResultPath;
+
         return dialogResult == true;
     }
 
-    public bool ShowAccountDeviceProfileSettings(XIVAccount account, AccountManager accountManager)
+    public bool ShowAccountDeviceProfileSettings
+    (
+        XIVAccount account
+    )
     {
-        var window = new AccountDeviceProfileWindow(account, accountManager);
+        var window = new AccountDeviceProfileWindow
+        (
+            services.GetRequiredService<IAccountService>(),
+            services.GetRequiredService<IDeviceProfileService>(),
+            account
+        );
         PrepareOwner(window);
+
         return window.ShowDialog() == true;
     }
 
-    public bool ShowSharedDeviceProfileSettings(AccountManager accountManager)
+    public bool ShowSharedDeviceProfileSettings()
     {
-        var window = new AccountDeviceProfileWindow(accountManager);
+        var window = new AccountDeviceProfileWindow
+        (
+            services.GetRequiredService<IAccountService>(),
+            services.GetRequiredService<IDeviceProfileService>(),
+            null
+        );
         PrepareOwner(window);
+
         return window.ShowDialog() == true;
     }
 
-    public void ShowChangelog(string version)
+    public void ShowChangelog
+    (
+        string version
+    )
     {
-        var window = new ChangelogWindow();
+        var window = ActivatorUtilities.CreateInstance<ChangelogWindow>(services);
         PrepareOwner(window);
         window.UpdateVersion(version);
         window.ShowDialog();
     }
 
-    private void PrepareOwner(Window window)
+    private void PrepareOwner
+    (
+        Window window
+    )
     {
         if (ResolveOwnerWindow() is { IsVisible: true } ownerWindow)
         {
@@ -122,6 +168,8 @@ internal sealed class DialogService
         while (ownerWindow.Owner is { } parentOwner)
             ownerWindow = parentOwner;
 
-        return ownerWindow.IsVisible ? ownerWindow : owner;
+        return ownerWindow.IsVisible ?
+                   ownerWindow :
+                   owner;
     }
 }

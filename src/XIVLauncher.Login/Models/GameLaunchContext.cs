@@ -1,4 +1,4 @@
-using XIVLauncher.Common.Game;
+using XIVLauncher.Game;
 using XIVLauncher.Login.Client;
 
 namespace XIVLauncher.Login.Models;

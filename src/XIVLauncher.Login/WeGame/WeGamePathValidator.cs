@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+using System.Text.Json;
 
 namespace XIVLauncher.Login.WeGame;
 
@@ -42,8 +42,9 @@ public static class WeGamePathValidator
 
         try
         {
-            var json = JObject.Parse(File.ReadAllText(marker));
-            return (int?)json["game_id"] == FFXIV_WE_GAME_GAME_ID;
+            using var json = JsonDocument.Parse(File.ReadAllText(marker));
+
+            return json.RootElement.TryGetProperty("game_id", out var gameId) && gameId.TryGetInt32(out var value) && value == FFXIV_WE_GAME_GAME_ID;
         }
         catch
         {

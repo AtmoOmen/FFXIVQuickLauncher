@@ -3,13 +3,15 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using XIVLauncher.Account;
-using XIVLauncher.Common.Constant;
+using XIVLauncher.Accounts;
+using XIVLauncher.Core;
 
 namespace XIVLauncher.Windows.ViewModel.Main.Models;
 
 internal class AccountSwitcherEntry
 {
+    public static AppPaths PathProvider { get; set; } = null!;
+
     public XIVAccount Account { get; set; } = null!;
 
     public ImageSource ProfileImage { get; set; } = DefaultImage;
@@ -109,7 +111,7 @@ internal class AccountSwitcherEntry
     }
 
     private static string GetProfileImageDirectory() =>
-        Path.Combine(Paths.RoamingPath, "profilePictures", "custom");
+        Path.Combine(PathProvider.RoamingPath, "profilePictures", "custom");
 
     private static string GetProfileImageFileKey
     (

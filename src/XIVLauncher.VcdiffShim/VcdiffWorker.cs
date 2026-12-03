@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using Serilog;
 using SharedMemory;
-using XIVLauncher.GamePatchV3;
+using XIVLauncher.GamePatch;
 
 namespace XIVLauncher.VcdiffShim;
 

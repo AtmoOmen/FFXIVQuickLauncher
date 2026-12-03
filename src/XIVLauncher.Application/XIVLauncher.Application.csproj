@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <Product>XIVLauncher.Application</Product>
+        <AssemblyTitle>XIVLauncher.Application</AssemblyTitle>
+        <Description>Use case orchestration across accounts, login, game launching, patching, and diagnostics.</Description>
+        <VersionPrefix>1.0.0</VersionPrefix>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <OutputType>Library</OutputType>
+        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+        <LangVersion>preview</LangVersion>
+        <Deterministic>true</Deterministic>
+        <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\XIVLauncher.Core\XIVLauncher.Core.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.Settings\XIVLauncher.Settings.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.Accounts\XIVLauncher.Accounts.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.Login\XIVLauncher.Login.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.Game\XIVLauncher.Game.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.GamePatch\XIVLauncher.GamePatch.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.Dalamud\XIVLauncher.Dalamud.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Serilog"/>
+        <PackageReference Include="Velopack"/>
+    </ItemGroup>
+</Project>

@@ -8,11 +8,6 @@
         <ImplicitUsings>enable</ImplicitUsings>
     </PropertyGroup>
 
-    <PropertyGroup Label="Configuration" Condition="'$(Configuration)'=='Release'">
-        <AppOutputBase>$(MSBuildProjectDirectory)\</AppOutputBase>
-        <PathMap>$(AppOutputBase)=C:\goatsoft\xl\XIVLauncher.Login\</PathMap>
-    </PropertyGroup>
-
     <PropertyGroup>
         <OutputType>Library</OutputType>
         <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
@@ -22,13 +17,12 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\XIVLauncher.Account\XIVLauncher.Account.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.Accounts\XIVLauncher.Accounts.csproj"/>
         <ProjectReference Include="..\XIVLauncher.ArgReader\XIVLauncher.ArgReader.csproj"/>
-        <ProjectReference Include="..\XIVLauncher.Common\XIVLauncher.Common.csproj"/>
+        <ProjectReference Include="..\XIVLauncher.Core\XIVLauncher.Core.csproj"/>
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Newtonsoft.Json"/>
         <PackageReference Include="Serilog"/>
         <PackageReference Include="StreamJsonRpc"/>
     </ItemGroup>

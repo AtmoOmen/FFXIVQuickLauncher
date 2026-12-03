@@ -1,5 +1,5 @@
 using System.Globalization;
-using XIVLauncher.Common.Http.Site;
+using XIVLauncher.Application.News;
 
 namespace XIVLauncher.Windows.ViewModel.Main.Models;
 
@@ -13,10 +13,12 @@ public sealed class NewsDisplayItem
         News news
     )
     {
-        Source     = news;
-        Title      = news.Title;
-        DateText   = news.Date == default ? string.Empty : news.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        Summary    = news.Summary?.Trim() ?? string.Empty;
+        Source = news;
+        Title  = news.Title;
+        DateText = news.Date == default ?
+                       string.Empty :
+                       news.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Summary    = news.Summary.Trim();
         HasSummary = Summary.Length > 0;
 
         (BadgeKind, BadgeText) = news switch
@@ -28,8 +30,8 @@ public sealed class NewsDisplayItem
             _                       => (NewsBadgeKind.None, string.Empty)
         };
 
-        IsHighlighted       = news.IsAnnouncement && news.IsPinned;
-        IsPinnedMaintenance = news.IsMaintenance && news.IsPinned;
+        IsHighlighted       = news is { IsAnnouncement: true, IsPinned: true };
+        IsPinnedMaintenance = news is { IsMaintenance: true, IsPinned: true };
         IsRecent            = news.IsRecent;
     }
 

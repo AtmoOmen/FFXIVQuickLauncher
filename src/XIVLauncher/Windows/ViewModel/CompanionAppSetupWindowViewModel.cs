@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using XIVLauncher.CompanionApp;
+using XIVLauncher.Game.CompanionApp;
 
 namespace XIVLauncher.Windows.ViewModel;
 

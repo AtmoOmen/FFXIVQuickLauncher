@@ -1,10 +1,19 @@
 using Serilog;
+using XIVLauncher.Core;
 using XIVLauncher.Login.Workflow;
 
 namespace XIVLauncher.Login.WeGame;
 
 public sealed class WeGameTokenCaptureCoordinator : IWeGameTokenCaptureCoordinator
 {
+    private readonly AppPaths paths;
+
+    public WeGameTokenCaptureCoordinator
+    (
+        AppPaths paths
+    ) =>
+        this.paths = paths;
+
     public async Task<WeGameCaptureResult?> CaptureAsync
     (
         ILoginWorkflowUI        interaction,
@@ -22,7 +31,7 @@ public sealed class WeGameTokenCaptureCoordinator : IWeGameTokenCaptureCoordinat
         {
             try
             {
-                var capturer = new WeGameLoginCapturer();
+                var capturer = new WeGameLoginCapturer(paths);
                 return await capturer.CaptureAsync(sdologinDir, loginCancellationTokenSource.Token, progress).ConfigureAwait(false);
             }
             catch (VersionDllPermissionDeniedException ex)

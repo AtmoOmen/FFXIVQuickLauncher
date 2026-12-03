@@ -1,11 +1,14 @@
 using System.IO;
+using XIVLauncher.Application.Diagnostics;
 using XIVLauncher.Dalamud;
-using XIVLauncher.Support;
 
 namespace XIVLauncher.Startup;
 
-internal sealed class AppDalamudTroubleshootingProvider : IDalamudTroubleshootingProvider
+internal sealed class AppDalamudTroubleshootingProvider
+(
+    IDiagnosticsService diagnosticsService
+) : IDalamudTroubleshootingProvider
 {
     public string GetTroubleshootingJson(DirectoryInfo? gamePath) =>
-        Troubleshooting.GetTroubleshootingJson(gamePath);
+        diagnosticsService.GetTroubleshootingJsonSnapshot(gamePath);
 }

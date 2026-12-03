@@ -5,7 +5,7 @@ namespace XIVLauncher.Windows.Services;
 internal sealed class UIDispatcher
 (
     Dispatcher dispatcher
-) : IUiDispatcher
+) : IUIDispatcher
 {
     public bool CheckAccess() =>
         dispatcher.CheckAccess();

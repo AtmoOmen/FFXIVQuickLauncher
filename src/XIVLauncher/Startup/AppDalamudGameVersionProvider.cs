@@ -1,5 +1,5 @@
 using System.IO;
-using XIVLauncher.Common;
+using XIVLauncher.Core;
 using XIVLauncher.Dalamud;
 
 namespace XIVLauncher.Startup;

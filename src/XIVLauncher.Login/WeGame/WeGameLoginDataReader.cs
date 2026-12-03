@@ -1,14 +1,14 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using XIVLauncher.ArgReader;
-using XIVLauncher.Common.Game;
+using XIVLauncher.Game;
 using XIVLauncher.Login.Workflow;
 
 namespace XIVLauncher.Login.WeGame;
 
 internal sealed class WeGameLoginDataReader
 {
-    public async Task<GameArgumentInterop.LoginData?> ReadAsync(CancellationTokenSource loginCancellationTokenSource, ILoginWorkflowUI interaction)
+    public static async Task<GameArgumentInterop.LoginData?> ReadAsync(CancellationTokenSource loginCancellationTokenSource, ILoginWorkflowUI interaction)
     {
         try
         {
@@ -41,11 +41,13 @@ internal sealed class WeGameLoginDataReader
                 }
 
                 await Task.Delay(1000);
-                var newPidList = FFXIVProcess.GetGameProcessIDs().Except(pidList).ToArray();
-                interaction.ShowLoginMessage("请使用 WeGame 登录需要读取的游戏账号并启动游戏");
 #if DEBUG
-                newPidList = FFXIVProcess.GetGameProcessIDs().ToArray();
+                int[] newPidList = [.. FFXIVProcess.GetGameProcessIDs()];
+#else
+                int[] newPidList = [.. FFXIVProcess.GetGameProcessIDs().Except(pidList)];
 #endif
+                interaction.ShowLoginMessage("请使用 WeGame 登录需要读取的游戏账号并启动游戏");
+
                 if (newPidList.Length == 0)
                     continue;
 

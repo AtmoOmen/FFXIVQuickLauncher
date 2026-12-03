@@ -1,12 +1,12 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Cryptography;
-using Newtonsoft.Json;
+using System.Text.Json;
 using Serilog;
-using XIVLauncher.Common.Constant;
-using XIVLauncher.Common.Http;
-using XIVLauncher.Common.Runtime;
-using XIVLauncher.Common.Util;
+using XIVLauncher.Core.Constants;
+using XIVLauncher.Core.Http;
+using XIVLauncher.Game.Runtime;
+using XIVLauncher.Core.Utilities;
 
 namespace XIVLauncher.Dalamud;
 
@@ -56,6 +56,7 @@ public class DalamudUpdater
 
     private readonly DirectoryInfo addonDirectory;
     private readonly DirectoryInfo assetDirectory;
+    private readonly string        resourcesPath;
 
     private readonly HttpClient httpClient;
 
@@ -66,12 +67,14 @@ public class DalamudUpdater
         DirectoryInfo addonDirectory,
         DirectoryInfo runtimeDirectory,
         DirectoryInfo assetDirectory,
+        string        resourcesPath,
         HttpClient?   httpClient = null
     )
     {
         this.addonDirectory = addonDirectory;
         Runtime             = runtimeDirectory;
         this.assetDirectory = assetDirectory;
+        this.resourcesPath  = resourcesPath;
         this.httpClient     = httpClient ?? XLHttpClientFactory.Create(TimeSpan.FromSeconds(10), 50, DecompressionMethods.All);
 
         if (httpClient == null)
@@ -156,8 +159,8 @@ public class DalamudUpdater
         );
     }
 
-    public void WaitForCompletion() =>
-        Volatile.Read(ref updateTask)?.GetAwaiter().GetResult();
+    public Task WaitForCompletionAsync() =>
+        Volatile.Read(ref updateTask) ?? Task.CompletedTask;
 
     #region Steps
 
@@ -461,7 +464,7 @@ public class DalamudUpdater
             if (addonPath.Exists)
                 addonPath.Delete(true);
             addonPath.Create();
-            PlatformHelpers.Unzip7ZAsset(downloadPath, addonPath.FullName);
+            PlatformHelpers.Unzip7ZAsset(downloadPath, addonPath.FullName, resourcesPath);
         }
         finally
         {
@@ -480,7 +483,7 @@ public class DalamudUpdater
         {
             Log.Verbose("[DUPDATE] 开始检查目录 {Directory} 的完整性", directory.FullName);
 
-            var hashes = JsonConvert.DeserializeObject<Dictionary<string, string>>(hashesJson);
+            var hashes = JsonSerializer.Deserialize<Dictionary<string, string>>(hashesJson);
             if (hashes == null)
                 throw new InvalidDataException("Dalamud 文件校验清单为空");
 

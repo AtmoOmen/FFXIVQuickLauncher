@@ -1,18 +1,19 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Win32.SafeHandles;
-using Newtonsoft.Json;
 using PInvoke;
 using Serilog;
-using XIVLauncher.Common;
-using XIVLauncher.Common.Util;
+using XIVLauncher.Core;
+using XIVLauncher.Core.Utilities;
 
 namespace XIVLauncher.Dalamud;
 
-public class DalamudInjector : IDalamudRunner
+public partial class DalamudInjector : IDalamudRunner
 {
     public static void Inject
     (
@@ -80,7 +81,7 @@ public class DalamudInjector : IDalamudRunner
             }
 
             using var dalamudProcess = Process.Start(psi) ?? throw new DalamudRunnerException("无法启动 Dalamud 注入器");
-            var output = new ConcurrentQueue<string>();
+            var       output         = new ConcurrentQueue<string>();
 
             if (!shouldElevate)
             {
@@ -91,6 +92,7 @@ public class DalamudInjector : IDalamudRunner
             }
 
             const int WAIT_INJECTOR_TIMEOUT_MS = 60 * 1000;
+
             if (!dalamudProcess.WaitForExit(WAIT_INJECTOR_TIMEOUT_MS))
             {
                 dalamudProcess.Kill(true);
@@ -155,12 +157,17 @@ public class DalamudInjector : IDalamudRunner
             throw new ArgumentNullException(nameof(dalamudStartInfo), "StartInfo was null");
 
         if (dalamudStartInfo.TroubleshootingPackData == null)
-            throw new ArgumentNullException(nameof(dalamudStartInfo.TroubleshootingPackData), "TS data was null");
+            throw new ArgumentNullException(nameof(dalamudStartInfo), "TS data was null");
 
         var launchArguments = new List<string>
         {
             DalamudInjectorArgs.LAUNCH,
-            DalamudInjectorArgs.Mode(loadMethod == DalamudLoadMethod.EntryPoint ? "entrypoint" : "inject"),
+            DalamudInjectorArgs.Mode
+            (
+                loadMethod == DalamudLoadMethod.EntryPoint ?
+                    "entrypoint" :
+                    "inject"
+            ),
             DalamudInjectorArgs.Game(gameExe.FullName),
             DalamudInjectorArgs.WorkingDirectory(dalamudStartInfo.WorkingDirectory),
             DalamudInjectorArgs.ConfigurationPath(dalamudStartInfo.ConfigurationPath),
@@ -225,7 +232,16 @@ public class DalamudInjector : IDalamudRunner
 
             var currentProcHandle = Kernel32.GetCurrentProcess();
 
-            if (!DuplicateHandle(currentProcHandle.DangerousGetHandle(), tempOutputHandle.DangerousGetHandle(), currentProcHandle.DangerousGetHandle(), out var parentOutputPipeHandle, 0, false, DuplicateOptions.SameAccess))
+            if (!DuplicateHandle
+                (
+                    currentProcHandle.DangerousGetHandle(),
+                    tempOutputHandle.DangerousGetHandle(),
+                    currentProcHandle.DangerousGetHandle(),
+                    out var parentOutputPipeHandle,
+                    0,
+                    false,
+                    DuplicateOptions.SameAccess
+                ))
                 throw new System.ComponentModel.Win32Exception();
 
             Log.Verbose("=> Duplicated pipe handle");
@@ -263,10 +279,33 @@ public class DalamudInjector : IDalamudRunner
             childOutputPipeHandle.Dispose();
             tempOutputHandle.Dispose();
 
-            var       stdoutEncoding = new UTF8Encoding(false);
+            var       stdoutEncoding        = new UTF8Encoding(false);
             using var injectorProcessHandle = new SafeProcessHandle(kernelProcessInfo.hProcess, true);
-            using var stdoutStream   = new StreamReader(new FileStream(new SafeFileHandle(parentOutputPipeHandle, true), FileAccess.Read, 4096, false), stdoutEncoding, true, 4096);
-            var       outputTask     = stdoutStream.ReadToEndAsync();
+
+            string?    outputs       = null;
+            Exception? readException = null;
+
+            var outputReaderThread = new Thread
+            (() =>
+                {
+                    try
+                    {
+                        using var stdoutStream = new StreamReader
+                            (new FileStream(new SafeFileHandle(parentOutputPipeHandle, true), FileAccess.Read, 4096, false), stdoutEncoding, true, 4096);
+
+                        outputs = stdoutStream.ReadToEnd();
+                    }
+                    catch (Exception ex)
+                    {
+                        readException = ex;
+                    }
+                }
+            )
+            {
+                IsBackground = true
+            };
+
+            outputReaderThread.Start();
 
             const int WAIT_INJECTOR_TIMEOUT_MS = 60 * 1000;
             var       res                      = Kernel32.WaitForSingleObject(injectorProcessHandle, WAIT_INJECTOR_TIMEOUT_MS);
@@ -287,11 +326,16 @@ public class DalamudInjector : IDalamudRunner
             if (exitCode != 0)
                 throw new DalamudRunnerException($"Injector exit code was {exitCode}");
 
-            var outputs = outputTask.GetAwaiter().GetResult();
+            if (!outputReaderThread.Join(WAIT_INJECTOR_TIMEOUT_MS))
+                throw new DalamudRunnerException("Timed out reading injector output stream");
+
+            if (readException != null)
+                ExceptionDispatchInfo.Capture(readException).Throw();
+
             if (string.IsNullOrWhiteSpace(outputs))
                 throw new DalamudRunnerException("Injector output stream was empty");
 
-            var output = outputs.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            var output = outputs!.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
             if (string.IsNullOrEmpty(output))
                 throw new DalamudRunnerException("No injector output");
 
@@ -302,36 +346,42 @@ public class DalamudInjector : IDalamudRunner
             try
             {
                 Log.Verbose("=> Dalamud.Injector output: {Output}", output);
-                var dalamudConsoleOutput = JsonConvert.DeserializeObject<DalamudConsoleOutput>(output);
+                var dalamudConsoleOutput = JsonSerializer.Deserialize<DalamudConsoleOutput>(output);
 
                 if (dalamudConsoleOutput == null)
-                    throw new JsonReaderException("Unable to deserialize Dalamud console output");
+                    throw new JsonException("Unable to deserialize Dalamud console output");
 
                 if (dalamudConsoleOutput.Handle == 0)
                 {
-                    Log.Warning($"=> Dalamud returned NULL process handle, attempting to recover by creating a new one from pid {dalamudConsoleOutput.Pid}...");
+                    Log.Warning("=> Dalamud returned NULL process handle, attempting to recover by creating a new one from pid {Pid}...", dalamudConsoleOutput.Pid);
                     gameProcess = Process.GetProcessById(dalamudConsoleOutput.Pid);
                 }
                 else
-                    gameProcess = new ExistingProcess((IntPtr)dalamudConsoleOutput.Handle);
+                    gameProcess = new ExistingProcess(checked((IntPtr)dalamudConsoleOutput.Handle));
 
                 try
                 {
-                    Log.Verbose($"=> Got game process handle {gameProcess.Handle} with pid {gameProcess.Id}");
+                    Log.Verbose("=> Got game process handle {Handle} with pid {Pid}", gameProcess.Handle, gameProcess.Id);
                 }
                 catch (InvalidOperationException ex)
                 {
-                    Log.Error(ex, $"=> Dalamud returned invalid process handle {gameProcess.Handle}, attempting to recover by creating a new one from pid {dalamudConsoleOutput.Pid}...");
+                    Log.Error
+                    (
+                        ex,
+                        "=> Dalamud returned invalid process handle {Handle}, attempting to recover by creating a new one from pid {Pid}...",
+                        gameProcess.Handle,
+                        dalamudConsoleOutput.Pid
+                    );
                     gameProcess = Process.GetProcessById(dalamudConsoleOutput.Pid);
-                    Log.Warning($"=> Recovered with process handle {gameProcess.Handle}");
+                    Log.Warning("=> Recovered with process handle {Handle}", gameProcess.Handle);
                 }
 
                 if (gameProcess.Id != dalamudConsoleOutput.Pid)
-                    Log.Warning($"=> Internal Process ID {gameProcess.Id} does not match Dalamud provided one {dalamudConsoleOutput.Pid}");
+                    Log.Warning("=> Internal Process ID {ProcessId} does not match Dalamud provided one {DalamudPid}", gameProcess.Id, dalamudConsoleOutput.Pid);
             }
-            catch (JsonReaderException ex)
+            catch (JsonException ex)
             {
-                Log.Error(ex, $"=> Couldn't parse Dalamud output: {output}");
+                Log.Error(ex, "=> Couldn't parse Dalamud output: {Output}", output);
                 return null;
             }
 
@@ -345,9 +395,9 @@ public class DalamudInjector : IDalamudRunner
         }
     }
 
-    [DllImport("kernel32.dll", SetLastError = true)]
+    [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DuplicateHandle
+    private static partial bool DuplicateHandle
     (
         IntPtr                               hSourceProcessHandle,
         IntPtr                               hSourceHandle,
@@ -358,7 +408,7 @@ public class DalamudInjector : IDalamudRunner
         DuplicateOptions                     dwOptions
     );
 
-    private static Process? GetInheritableCurrentProcessHandle()
+    private static ExistingProcess? GetInheritableCurrentProcessHandle()
     {
         if (!DuplicateHandle
             (
@@ -371,14 +421,14 @@ public class DalamudInjector : IDalamudRunner
                 DuplicateOptions.SameAccess
             ))
         {
-            Log.Error("Failed to call DuplicateHandle: Win32 error code {0}", Marshal.GetLastWin32Error());
+            Log.Error("Failed to call DuplicateHandle: Win32 error code {ErrorCode}", Marshal.GetLastWin32Error());
             return null;
         }
 
         return new ExistingProcess(inheritableCurrentProcessHandle);
     }
 
-    private static IDictionary<string, string> SafeGetEnvVars()
+    private static Dictionary<string, string> SafeGetEnvVars()
     {
         var envVars = Environment.GetEnvironmentVariables();
 
@@ -415,12 +465,12 @@ public class DalamudInjector : IDalamudRunner
 
         public int Count => contents.Count;
 
-        public           bool                        IsReadOnly     => ((IDictionary)contents).IsReadOnly;
-        public           bool                        IsSynchronized => ((IDictionary)contents).IsSynchronized;
-        public           bool                        IsFixedSize    => ((IDictionary)contents).IsFixedSize;
-        public           object                      SyncRoot       => ((IDictionary)contents).SyncRoot;
+        public bool   IsReadOnly     => ((IDictionary)contents).IsReadOnly;
+        public bool   IsSynchronized => ((IDictionary)contents).IsSynchronized;
+        public bool   IsFixedSize    => ((IDictionary)contents).IsFixedSize;
+        public object SyncRoot       => ((IDictionary)contents).SyncRoot;
 
-        ICollection IDictionary.Keys => contents.Keys;
+        ICollection IDictionary.Keys   => contents.Keys;
         ICollection IDictionary.Values => contents.Values;
 
         public void Add(string key, string? value) => this[key] = value;
@@ -438,8 +488,6 @@ public class DalamudInjector : IDalamudRunner
 
         public bool ContainsKey(string key) => contents.ContainsKey(key);
 
-        public bool ContainsValue(string? value) => contents.ContainsValue(value);
-
         public void CopyTo(KeyValuePair<string, string?>[] array, int arrayIndex) =>
             ((IDictionary<string, string?>)contents).CopyTo(array, arrayIndex);
 
@@ -449,13 +497,8 @@ public class DalamudInjector : IDalamudRunner
 
         public void Remove(object key) => Remove((string)key);
 
-        public bool Remove(KeyValuePair<string, string?> item)
-        {
-            if (!Contains(item))
-                return false;
-
-            return Remove(item.Key);
-        }
+        public bool Remove(KeyValuePair<string, string?> item) =>
+            Contains(item) && Remove(item.Key);
 
         public bool TryGetValue(string key, out string? value) => contents.TryGetValue(key, out value);
 

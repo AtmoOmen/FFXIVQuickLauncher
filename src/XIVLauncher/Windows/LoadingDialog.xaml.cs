@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
-using XIVLauncher.Common.Util;
+using XIVLauncher.Core.Utilities;
 using XIVLauncher.Windows.ViewModel;
 using XIVLauncher.Xaml;
 

@@ -5,9 +5,9 @@ using XIVLauncher.Login.Models;
 
 namespace XIVLauncher.Login.Client;
 
-public sealed class LoginClient
+public sealed class LoginClient : ILoginClient
 {
-    public static async Task<LoginResult> LoginAsync
+    public async Task<LoginResult> LoginAsync
     (
         LoginType         loginType,
         LoginRequest      request,
@@ -23,7 +23,7 @@ public sealed class LoginClient
         return await channel.LoginAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
-    public static async Task<LoginResult> LoginWithFallback
+    public async Task<LoginResult> LoginWithFallback
     (
         LoginType                     loginType,
         LoginType                     fallbackLoginType,

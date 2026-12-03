@@ -3,8 +3,8 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Media.Imaging;
-using XIVLauncher.Common.Util;
-using XIVLauncher.GamePatchV3.Repair;
+using XIVLauncher.Core.Utilities;
+using XIVLauncher.GamePatch.Repair;
 using XIVLauncher.Windows;
 
 namespace XIVLauncher;
@@ -66,7 +66,7 @@ public static class AppUtil
         return reader.ReadToEnd();
     }
 
-    public static bool TryYellOnGameFilesBeingOpen(Window parentWindow, DirectoryInfo gameRootPath, Func<int, string> messageGenerator)
+    public static bool TryYellOnGameFilesBeingOpen(Window? parentWindow, DirectoryInfo gameRootPath, Func<int, string> messageGenerator)
     {
         try
         {
@@ -92,9 +92,9 @@ public static class AppUtil
                             var exeName = process.MainModule?.ModuleName ?? "??";
                             var title   = process.MainWindowTitle;
 
-                            return string.IsNullOrWhiteSpace(title) || title == x.AppName
-                                       ? $"{x.AppName} ({pid}: {exeName})"
-                                       : $"{x.AppName} ({pid}: {exeName}, \"{title}\")";
+                            return string.IsNullOrWhiteSpace(title) || title == x.AppName ?
+                                       $"{x.AppName} ({pid}: {exeName})" :
+                                       $"{x.AppName} ({pid}: {exeName}, \"{title}\")";
                         }
                     )
                 );
@@ -110,11 +110,12 @@ public static class AppUtil
                                              .WithParentWindow(parentWindow)
                                              .Show();
 
-                if (result == MessageBoxResult.No)
-                    return true;
-
-                if (result == MessageBoxResult.Cancel)
-                    return false;
+                return result switch
+                {
+                    MessageBoxResult.No     => true,
+                    MessageBoxResult.Cancel => false,
+                    _                       => throw new InvalidOperationException($"未预期的返回值: {result}")
+                };
             }
         }
         catch

@@ -2,9 +2,10 @@ using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using XIVLauncher.Common.Constant;
-using XIVLauncher.Common.Util;
+using XIVLauncher.Core;
+using XIVLauncher.Core.Utilities;
 using XIVLauncher.Login.WeGame;
+using XIVLauncher.Settings;
 using XIVLauncher.Windows.Services;
 
 namespace XIVLauncher.Windows.ViewModel;
@@ -28,24 +29,33 @@ internal sealed partial class FirstTimeSetupViewModel : ObservableObject
 
     public bool WasCompleted { get; private set; }
 
+    private readonly AppPaths         _appPaths;
     private readonly IDialogService   _dialogService;
+    private readonly ISettingsStore   _settingsStore;
     private readonly IShortcutService _shortcutService;
 
     public FirstTimeSetupViewModel
     (
-        IDialogService?   dialogService     = null,
-        IShortcutService? shortcutService   = null,
-        string?           initialGamePath   = null,
-        string?           initialWeGamePath = null,
-        string?           initialPatchPath  = null
+        IDialogService   dialogService,
+        IShortcutService shortcutService,
+        ISettingsStore   settingsStore,
+        AppPaths         appPaths
     )
     {
-        _dialogService   = dialogService   ?? new DialogService();
-        _shortcutService = shortcutService ?? new ShortcutService();
+        _dialogService   = dialogService;
+        _shortcutService = shortcutService;
+        _settingsStore   = settingsStore;
+        _appPaths        = appPaths;
 
-        GamePath   = initialGamePath   ?? string.Empty;
-        WeGamePath = initialWeGamePath ?? string.Empty;
-        PatchPath  = initialPatchPath  ?? Paths.ResolvePatchPath(null, Paths.RoamingPath).FullName;
+        var detectedGamePath = AppPaths.DetectGamePath();
+        var settings         = settingsStore.Settings;
+
+        GamePath = settings.Game.GamePath?.FullName ??
+                   (GameHelpers.IsValidGamePath(detectedGamePath) ?
+                        detectedGamePath :
+                        string.Empty);
+        WeGamePath = settings.Game.WeGamePath?.FullName ?? string.Empty;
+        PatchPath  = AppPaths.ResolvePatchPath(settings.Game.PatchPath, _appPaths.RoamingPath).FullName;
     }
 
     [RelayCommand]
@@ -61,17 +71,17 @@ internal sealed partial class FirstTimeSetupViewModel : ObservableObject
                 return;
 
             case 1:
-                App.Settings.Update
+                _settingsStore.Update
                 (settings =>
                     {
-                        settings.GamePath = string.IsNullOrWhiteSpace(GamePath) ?
-                                                null! :
-                                                new DirectoryInfo(GamePath);
-                        settings.WeGamePath = string.IsNullOrWhiteSpace(WeGamePath) ?
-                                                  null :
-                                                  new DirectoryInfo(WeGamePath);
-                        settings.PatchPath      = new DirectoryInfo(PatchPath);
-                        settings.DalamudEnabled = EnableDalamud;
+                        settings.Game.GamePath = string.IsNullOrWhiteSpace(GamePath) ?
+                                                     null :
+                                                     new DirectoryInfo(GamePath);
+                        settings.Game.WeGamePath = string.IsNullOrWhiteSpace(WeGamePath) ?
+                                                       null :
+                                                       new DirectoryInfo(WeGamePath);
+                        settings.Game.PatchPath  = new DirectoryInfo(PatchPath);
+                        settings.Dalamud.Enabled = EnableDalamud;
                     }
                 );
 
@@ -97,7 +107,7 @@ internal sealed partial class FirstTimeSetupViewModel : ObservableObject
         try
         {
             var desktop      = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            var launcherPath = Paths.ResolveExecutablePath();
+            var launcherPath = AppPaths.ResolveExecutablePath();
 
             _shortcutService.CreateShortcut(desktop, "XIVLauncherCN (Soil)", launcherPath);
         }

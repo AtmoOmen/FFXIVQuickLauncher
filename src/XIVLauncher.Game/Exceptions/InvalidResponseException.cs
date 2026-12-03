@@ -1,0 +1,10 @@
+namespace XIVLauncher.Game.Exceptions;
+
+public class InvalidResponseException
+(
+    string message,
+    string document
+) : Exception(message)
+{
+    public string Document { get; set; } = document;
+}

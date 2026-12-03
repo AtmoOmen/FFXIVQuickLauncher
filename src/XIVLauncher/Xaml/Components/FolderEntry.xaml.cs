@@ -1,6 +1,6 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
-using Microsoft.WindowsAPICodePack.Dialogs;
+using Microsoft.Win32;
 
 namespace XIVLauncher.Xaml.Components;
 
@@ -11,7 +11,7 @@ public partial class FolderEntry
 {
     public static DependencyProperty TextProperty = DependencyProperty.Register
     (
-        "Text",
+        nameof(Text),
         typeof(string),
         typeof(FolderEntry),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault)
@@ -19,19 +19,19 @@ public partial class FolderEntry
 
     public static DependencyProperty DescriptionProperty = DependencyProperty.Register
     (
-        "Description",
+        nameof(Description),
         typeof(string),
         typeof(FolderEntry),
         new PropertyMetadata(null)
     );
 
-    public string Text
+    public string? Text
     {
         get => GetValue(TextProperty) as string;
         set => SetValue(TextProperty, value);
     }
 
-    public string Description
+    public string? Description
     {
         get => GetValue(DescriptionProperty) as string;
         set => SetValue(DescriptionProperty, value);
@@ -42,26 +42,22 @@ public partial class FolderEntry
 
     private void BrowseFolder(object sender, RoutedEventArgs e)
     {
-        using (var dlg = new CommonOpenFileDialog())
+        var dialog = new OpenFolderDialog
         {
-            dlg.Multiselect      = false;
-            dlg.IsFolderPicker   = true;
-            dlg.EnsurePathExists = true;
-            dlg.Title            = Description;
-            var result = dlg.ShowDialog();
+            Title       = Description,
+            Multiselect = false
+        };
 
-            if (result == CommonFileDialogResult.Ok)
-            {
-                Text = dlg.FileName;
-                var be = GetBindingExpression(TextProperty);
-                if (be != null)
-                    be.UpdateSource();
-            }
-        }
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true)
+            return;
+
+        Text = dialog.FolderName;
+
+        GetBindingExpression(TextProperty)?.UpdateSource();
     }
 
     private void TextBoxBase_OnTextChanged(object sender, TextChangedEventArgs e) =>
         TextChanged?.Invoke(sender, e);
 
-    public event TextChangedEventHandler TextChanged;
+    public event TextChangedEventHandler? TextChanged;
 }

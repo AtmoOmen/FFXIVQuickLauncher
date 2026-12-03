@@ -19,14 +19,14 @@ public class DalamudSession
     IDalamudGameVersionProvider gameVersionProvider
 )
 {
-    public DalamudInstallState EnsureReady(DirectoryInfo gamePathDir)
+    public async Task<DalamudInstallState> EnsureReadyAsync(DirectoryInfo gamePathDir)
     {
-        Log.Information("[HOOKS] DalamudSession::EnsureReady(gp:{0})", gamePathDir.FullName);
+        Log.Information("[HOOKS] DalamudSession::EnsureReady(gp:{GamePath})", gamePathDir.FullName);
 
         if (updater.State != DalamudUpdater.DownloadState.Done)
             updater.ShowLoading();
 
-        updater.WaitForCompletion();
+        await updater.WaitForCompletionAsync().ConfigureAwait(false);
 
         if (updater.State == DalamudUpdater.DownloadState.NoIntegrity)
         {
@@ -37,15 +37,14 @@ public class DalamudSession
         if (updater.State != DalamudUpdater.DownloadState.Done)
             throw new DalamudRunnerException("Dalamud 更新器未能进入就绪状态");
 
-        if (updater.Runner == null || !updater.Runner.Exists)
-            throw new DalamudRunnerException("Dalamud 本地注入文件不存在, 请重新启动 XIVLauncher 以开始完整性检测与下载流程");
-
-        return DalamudInstallState.Ok;
+        return updater.Runner is { Exists: true } ?
+                   DalamudInstallState.Ok :
+                   throw new DalamudRunnerException("Dalamud 本地注入文件不存在, 请重新启动 XIVLauncher 以开始完整性检测与下载流程");
     }
 
     public void InjectGame(int gamePid, bool safeMode = false)
     {
-        Log.Information("[HOOKS] DalamudSession::InjectGame(gp:{0})", gamePath.FullName);
+        Log.Information("[HOOKS] DalamudSession::InjectGame(gp:{GamePath})", gamePath.FullName);
 
         var startInfo = CreateStartInfo();
 
@@ -61,12 +60,12 @@ public class DalamudSession
 
     public Process LaunchGame(FileInfo gameExe, string gameArgs, IDictionary<string, string> environment)
     {
-        Log.Information("[Dalamud Session] 开始运行, 游戏路径: {0}", gamePath.FullName);
+        Log.Information("[Dalamud Session] 开始运行, 游戏路径: {GamePath}", gamePath.FullName);
 
         var startInfo = CreateStartInfo();
 
         if (loadMethod != DalamudLoadMethod.ACLonly)
-            Log.Information("[HOOKS] DelayInitializeMs: {0}", startInfo.DelayInitializeMs);
+            Log.Information("[HOOKS] DelayInitializeMs: {DelayInitializeMs}", startInfo.DelayInitializeMs);
 
         switch (loadMethod)
         {
