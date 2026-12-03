@@ -28,12 +28,11 @@ internal sealed class ArgReaderChannel : IDisposable
         rpcBuffer.RemoteRequest(JsonSerializer.SerializeToUtf8Bytes(message, SerializerOptions));
     }
 
-    private void OnMessageReceived(ulong messageId, byte[] payload)
+    private void OnMessageReceived(ulong messageID, byte[] payload)
     {
-        var message = JsonSerializer.Deserialize<ArgReaderMessage>(payload, SerializerOptions)
-                      ?? throw new InvalidOperationException("无法反序列化 ArgReader IPC 消息");
+        var message = JsonSerializer.Deserialize<ArgReaderMessage>(payload, SerializerOptions) ?? throw new InvalidOperationException("无法反序列化 ArgReader IPC 消息");
 
-        Log.Information("[ArgReaderIPC] 收到消息 {MessageId}: {MessageType}", messageId, message.GetType().Name);
+        Log.Information("[ArgReaderIPC] 收到消息 {MessageId}: {MessageType}", messageID, message.GetType().Name);
         MessageReceived?.Invoke(message);
     }
 }

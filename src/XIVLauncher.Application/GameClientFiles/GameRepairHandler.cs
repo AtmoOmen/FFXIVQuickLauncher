@@ -8,26 +8,13 @@ using XIVLauncher.Settings;
 namespace XIVLauncher.Application.GameClientFiles;
 
 public sealed class GameRepairHandler
+(
+    AppPaths                appPaths,
+    ISettingsStore          settingsStore,
+    IGameFileTaskPresenter  presenter,
+    GameFreshInstallHandler freshInstallHandler
+)
 {
-    private readonly AppPaths                appPaths;
-    private readonly GameFreshInstallHandler freshInstallHandler;
-    private readonly IGameFileTaskPresenter  presenter;
-    private readonly ISettingsStore          settingsStore;
-
-    public GameRepairHandler
-    (
-        AppPaths                appPaths,
-        ISettingsStore          settingsStore,
-        IGameFileTaskPresenter  presenter,
-        GameFreshInstallHandler freshInstallHandler
-    )
-    {
-        this.appPaths            = appPaths;
-        this.settingsStore       = settingsStore;
-        this.presenter           = presenter;
-        this.freshInstallHandler = freshInstallHandler;
-    }
-
     public async Task<GameClientFileTaskResult> RunAsync
     (
         IGameFileTaskSession session,

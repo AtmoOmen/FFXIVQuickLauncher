@@ -18,21 +18,21 @@ internal class HideFromWindowSwitcher
     }
 
     [DllImport("user32.dll")]
-    private static extern IntPtr GetWindowLong(IntPtr hWnd, int nIndex);
+    private static extern nint GetWindowLong(nint hWnd, int nIndex);
 
-    private static IntPtr SetWindowLong(IntPtr hWnd, int nIndex, IntPtr dwNewLong)
+    private static nint SetWindowLong(nint hWnd, int nIndex, nint dwNewLong)
     {
         var error  = 0;
-        var result = IntPtr.Zero;
+        var result = nint.Zero;
         // Win32 SetWindowLong doesn't clear error on success
         SetLastError(0);
 
-        if (IntPtr.Size == 4)
+        if (nint.Size == 4)
         {
             // use SetWindowLong
             var tempResult = IntSetWindowLong(hWnd, nIndex, IntPtrToInt32(dwNewLong));
             error  = Marshal.GetLastWin32Error();
-            result = new IntPtr(tempResult);
+            result = new nint(tempResult);
         }
         else
         {
@@ -41,19 +41,19 @@ internal class HideFromWindowSwitcher
             error  = Marshal.GetLastWin32Error();
         }
 
-        if (result == IntPtr.Zero && error != 0)
+        if (result == nint.Zero && error != 0)
             throw new Win32Exception(error);
 
         return result;
     }
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr", SetLastError = true)]
-    private static extern IntPtr IntSetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+    private static extern nint IntSetWindowLongPtr(nint hWnd, int nIndex, nint dwNewLong);
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLong", SetLastError = true)]
-    private static extern int IntSetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+    private static extern int IntSetWindowLong(nint hWnd, int nIndex, int dwNewLong);
 
-    private static int IntPtrToInt32(IntPtr intPtr) =>
+    private static int IntPtrToInt32(nint intPtr) =>
         unchecked((int)intPtr.ToInt64());
 
     [DllImport("kernel32.dll", EntryPoint = "SetLastError")]

@@ -2,12 +2,12 @@ namespace XIVLauncher.Game;
 
 public static class AutoInjectProcessSelector
 {
-    public static void CleanupAttemptedProcessIds(IEnumerable<FFXIVProcess> processes, HashSet<int> attemptedProcessIds)
+    public static void CleanupAttemptedProcessIDs(IEnumerable<FFXIVProcess> processes, HashSet<int> attemptedProcessIDs)
     {
-        var activeProcessIds = processes.Select(process => process.ProcessID).ToHashSet();
-        attemptedProcessIds.RemoveWhere(processId => !activeProcessIds.Contains(processId));
+        var activeProcessIDs = processes.Select(process => process.ProcessID).ToHashSet();
+        attemptedProcessIDs.RemoveWhere(processID => !activeProcessIDs.Contains(processID));
     }
 
-    public static FFXIVProcess? FindNextCandidate(IEnumerable<FFXIVProcess> processes, IReadOnlySet<int> attemptedProcessIds) =>
-        processes.FirstOrDefault(process => !process.HasInjected && !attemptedProcessIds.Contains(process.ProcessID));
+    public static FFXIVProcess? FindNextCandidate(IEnumerable<FFXIVProcess> processes, IReadOnlySet<int> attemptedProcessIDs) =>
+        processes.FirstOrDefault(process => !process.HasInjected && !attemptedProcessIDs.Contains(process.ProcessID));
 }

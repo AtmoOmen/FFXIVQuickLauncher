@@ -23,7 +23,7 @@ public class OAuthLoginResult
     public string? TGT { get; set; }
 
     // CAS GUID
-    public string? Guid { get; set; }
+    public string? GUID { get; set; }
 
     public DeviceProfileSnapshot? DeviceProfile { get; set; }
 }

@@ -7,6 +7,11 @@ namespace XIVLauncher.Core;
 ///     启动器运行时使用的全部文件系统路径, 由组合根在启动阶段解析后注入.
 /// </summary>
 public sealed class AppPaths
+(
+    string        baseDirectory,
+    string        roamingPath,
+    DirectoryInfo patchPath
+)
 {
     public const string APPLICATION_FOLDER_NAME = "XIVLauncherCN";
 
@@ -14,21 +19,9 @@ public sealed class AppPaths
 
     public const string LEGACY_CONFIG_FILE_NAME = "launcherConfigV3.json";
 
-    public AppPaths
-    (
-        string        baseDirectory,
-        string        roamingPath,
-        DirectoryInfo patchPath
-    )
-    {
-        BaseDirectory = baseDirectory;
-        RoamingPath   = roamingPath;
-        PatchPath     = patchPath;
-    }
+    public string BaseDirectory { get; } = baseDirectory;
 
-    public string BaseDirectory { get; }
-
-    public string RoamingPath { get; }
+    public string RoamingPath { get; } = roamingPath;
 
     public string ResourcesPath =>
         Path.Join(BaseDirectory, "Resources");
@@ -54,7 +47,7 @@ public sealed class AppPaths
     public string SharedDeviceProfilePath =>
         Path.Join(RoamingPath, "sharedDeviceProfile.json");
 
-    public DirectoryInfo PatchPath { get; }
+    public DirectoryInfo PatchPath { get; } = patchPath;
 
     public static AppPaths Create
     (

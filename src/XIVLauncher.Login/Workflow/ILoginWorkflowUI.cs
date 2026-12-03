@@ -29,5 +29,5 @@ public interface ILoginWorkflowUI
 
     string? PromptWeGameInstallDirectory(string? currentPath);
 
-    Task<bool> TryElevatedCopyVersionDllAsync(string sourcePath, string destinationPath, CancellationToken cancellationToken);
+    Task<bool> TryElevatedCopyVersionDLLAsync(string sourcePath, string destinationPath, CancellationToken cancellationToken);
 }

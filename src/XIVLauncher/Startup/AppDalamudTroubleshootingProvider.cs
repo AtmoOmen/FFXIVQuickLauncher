@@ -9,6 +9,6 @@ internal sealed class AppDalamudTroubleshootingProvider
     IDiagnosticsService diagnosticsService
 ) : IDalamudTroubleshootingProvider
 {
-    public string GetTroubleshootingJson(DirectoryInfo? gamePath) =>
-        diagnosticsService.GetTroubleshootingJsonSnapshot(gamePath);
+    public string GetTroubleshootingJSON(DirectoryInfo? gamePath) =>
+        diagnosticsService.GetTroubleshootingJSONSnapshot(gamePath);
 }

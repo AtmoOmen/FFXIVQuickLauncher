@@ -30,16 +30,17 @@ public class DalamudCompatibilityCheck : IDalamudCompatibilityCheck
                 throw new IDalamudCompatibilityCheck.ArchitectureNotSupportedException("Dalamud is not supported on ARM32.");
 
             case Architecture.Arm64:
-                throw new IDalamudCompatibilityCheck.ArchitectureNotSupportedException("x64 emulation was not detected. Please make sure to run XIVLauncher with x64 emulation.");
+                throw new IDalamudCompatibilityCheck.ArchitectureNotSupportedException
+                    ("x64 emulation was not detected. Please make sure to run XIVLauncher with x64 emulation.");
         }
     }
 
     [DllImport("kernel32", SetLastError = true)]
-    private static extern IntPtr LoadLibrary(string lpFileName);
+    private static extern nint LoadLibrary(string lpFileName);
 
     private static bool CheckLibrary(string fileName)
     {
-        if (LoadLibrary(fileName) != IntPtr.Zero)
+        if (LoadLibrary(fileName) != nint.Zero)
         {
             Log.Debug("Found " + fileName);
             return true;
@@ -80,7 +81,7 @@ public class DalamudCompatibilityCheck : IDalamudCompatibilityCheck
         };
 
         var passedRegistry  = false;
-        var passedDllChecks = true;
+        var passedDLLChecks = true;
 
         foreach (var path in vc2022Paths)
         {
@@ -90,8 +91,7 @@ public class DalamudCompatibilityCheck : IDalamudCompatibilityCheck
 
             var vcVersioncheck = vcregcheck.GetValue("Version") ?? "";
 
-            if (((string)vcVersioncheck).StartsWith("14",     StringComparison.Ordinal)
-                || ((string)vcVersioncheck).StartsWith("v14", StringComparison.Ordinal))
+            if (((string)vcVersioncheck).StartsWith("14", StringComparison.Ordinal) || ((string)vcVersioncheck).StartsWith("v14", StringComparison.Ordinal))
             {
                 passedRegistry = true;
                 Log.Debug("Passed Registry Check with: " + path);
@@ -102,7 +102,7 @@ public class DalamudCompatibilityCheck : IDalamudCompatibilityCheck
         foreach (var path in dllPaths)
         {
             Log.Debug("Checking for DLL: " + path);
-            passedDllChecks = passedDllChecks && CheckLibrary(path);
+            passedDLLChecks = passedDLLChecks && CheckLibrary(path);
             if (!CheckLibrary(path))
                 Log.Error("Cound not find " + path);
         }
@@ -110,9 +110,9 @@ public class DalamudCompatibilityCheck : IDalamudCompatibilityCheck
         if (!passedRegistry)
             Log.Error("Failed all registry checks to find any Visual C++ 2015-2022 Runtimes.");
 
-        if (!passedDllChecks)
+        if (!passedDLLChecks)
             Log.Error("Missing DLL files required by Dalamud. Please try installing vcredist bundle again.");
 
-        return passedRegistry && passedDllChecks;
+        return passedRegistry && passedDLLChecks;
     }
 }

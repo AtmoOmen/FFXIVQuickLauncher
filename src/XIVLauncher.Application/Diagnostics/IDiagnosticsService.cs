@@ -4,9 +4,9 @@ public interface IDiagnosticsService
 {
     void LogException(Exception exception, string context);
 
-    string GetTroubleshootingJsonSnapshot(DirectoryInfo? gamePath);
+    string GetTroubleshootingJSONSnapshot(DirectoryInfo? gamePath);
 
-    Task<string> GetTroubleshootingJsonAsync(DirectoryInfo? gamePath, CancellationToken cancellationToken = default);
+    Task<string> GetTroubleshootingJSONAsync(DirectoryInfo? gamePath, CancellationToken cancellationToken = default);
 
     Task LogTroubleshootingAsync(DirectoryInfo? gamePath, CancellationToken cancellationToken = default);
 

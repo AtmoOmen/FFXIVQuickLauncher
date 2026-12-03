@@ -121,7 +121,7 @@ public sealed partial class GameRepairer
 
             try
             {
-                downloader.Construct(repairTargets, remoteIntegrity.BaseUrl, remoteIntegrity.DataVersion);
+                downloader.Construct(repairTargets, remoteIntegrity.BaseURL, remoteIntegrity.DataVersion);
 
                 State = RepairState.Repairing;
 

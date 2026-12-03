@@ -59,7 +59,7 @@ public sealed class DiagnosticsService
         }
     }
 
-    public async Task<string> GetTroubleshootingJsonAsync
+    public async Task<string> GetTroubleshootingJSONAsync
     (
         DirectoryInfo?    gamePath,
         CancellationToken cancellationToken = default
@@ -100,7 +100,7 @@ public sealed class DiagnosticsService
         return BuildPayload(gamePath, integrity);
     }
 
-    public string GetTroubleshootingJsonSnapshot
+    public string GetTroubleshootingJSONSnapshot
     (
         DirectoryInfo? gamePath
     )
@@ -169,8 +169,8 @@ public sealed class DiagnosticsService
     {
         try
         {
-            var troubleshootingJson = await GetTroubleshootingJsonAsync(gamePath, cancellationToken).ConfigureAwait(false);
-            var encodedPayload      = Convert.ToBase64String(Encoding.UTF8.GetBytes(troubleshootingJson));
+            var troubleshootingJSON = await GetTroubleshootingJSONAsync(gamePath, cancellationToken).ConfigureAwait(false);
+            var encodedPayload      = Convert.ToBase64String(Encoding.UTF8.GetBytes(troubleshootingJSON));
             Log.Information("TROUBLESHXLTING:{EncodedPayload:l}", encodedPayload);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -194,8 +194,8 @@ public sealed class DiagnosticsService
 
         var accountType  = accountService.CurrentAccount?.AccountType ?? settingsStore.Settings.Login.SelectedLoginType.ToAccountType(XIVAccountType.Sdo);
         var gamePath     = settingsStore.Settings.Game.GetGamePath(accountType);
-        var troubleJson  = await GetTroubleshootingJsonAsync(gamePath, cancellationToken).ConfigureAwait(false);
-        var troubleBytes = Encoding.UTF8.GetBytes(troubleJson);
+        var troubleJSON  = await GetTroubleshootingJSONAsync(gamePath, cancellationToken).ConfigureAwait(false);
+        var troubleBytes = Encoding.UTF8.GetBytes(troubleJSON);
 
         var outFile       = new FileInfo(Path.Combine(appPaths.RoamingPath, $"trouble-{DateTimeOffset.Now:yyyyMMddHHmmss}.tspack"));
         var collectedLogs = new List<string>();

@@ -36,7 +36,7 @@ public partial class CustomMessageBox
 
     public static AppPaths? PathProvider { get; set; }
 
-    private readonly Builder _builder;
+    private readonly Builder builder;
 
     private CustomMessageBoxViewModel ViewModel => (DataContext as CustomMessageBoxViewModel)!;
 
@@ -45,8 +45,8 @@ public partial class CustomMessageBox
 
     private CustomMessageBox(Builder builder)
     {
-        _builder = builder;
-        result   = _builder.CancelResult;
+        this.builder = builder;
+        result       = builder.CancelResult;
 
         InitializeComponent();
 
@@ -54,7 +54,7 @@ public partial class CustomMessageBox
         viewModel.ApplyBuilder(builder);
         DataContext = viewModel;
 
-        ViewModel.CopyMessageTextCommand = new RelayCommand(() => Clipboard.SetText(_builder.Text));
+        ViewModel.CopyMessageTextCommand = new RelayCommand(() => Clipboard.SetText(builder.Text));
 
         if (builder.ParentWindow?.IsVisible ?? false)
         {
@@ -64,10 +64,10 @@ public partial class CustomMessageBox
         else
             ShowInTaskbar = true;
 
-        if (_builder.ShowInputTextBox)
+        if (builder.ShowInputTextBox)
         {
             InputTextBox.Visibility = Visibility.Visible;
-            InputTextBox.Text       = _builder.InputTextBoxText ?? string.Empty;
+            InputTextBox.Text       = builder.InputTextBoxText ?? string.Empty;
         }
         else
             InputTextBox.Visibility = Visibility.Collapsed;
@@ -353,7 +353,7 @@ public partial class CustomMessageBox
 
     private void Button1_Click(object sender, RoutedEventArgs e)
     {
-        result = _builder.Buttons switch
+        result = builder.Buttons switch
         {
             MessageBoxButton.OK          => MessageBoxResult.OK,
             MessageBoxButton.OKCancel    => MessageBoxResult.OK,
@@ -362,14 +362,14 @@ public partial class CustomMessageBox
             _ =>
                 throw new NotImplementedException()
         };
-        if (_builder.ShowInputTextBox)
-            _builder.InputTextBoxText = InputTextBox.Text;
+        if (builder.ShowInputTextBox)
+            builder.InputTextBoxText = InputTextBox.Text;
         Close();
     }
 
     private void Button2_Click(object sender, RoutedEventArgs e)
     {
-        result = _builder.Buttons switch
+        result = builder.Buttons switch
         {
             MessageBoxButton.OKCancel    => MessageBoxResult.Cancel,
             MessageBoxButton.YesNoCancel => MessageBoxResult.No,
@@ -382,7 +382,7 @@ public partial class CustomMessageBox
 
     private void Button3_Click(object sender, RoutedEventArgs e)
     {
-        result = _builder.Buttons switch
+        result = builder.Buttons switch
         {
             MessageBoxButton.YesNoCancel => MessageBoxResult.Cancel,
             _ =>

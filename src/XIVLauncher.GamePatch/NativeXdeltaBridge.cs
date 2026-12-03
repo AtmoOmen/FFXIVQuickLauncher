@@ -9,7 +9,7 @@ internal sealed class NativeXdeltaBridge : IDisposable
     private const int FLAG_COMPUTE_MD5    = 1 << 1;
     private const int MD5_SIZE            = 16;
 
-    private readonly IntPtr               libraryHandle;
+    private readonly nint                 libraryHandle;
     private readonly ApplyPatchDelegate   applyPatch;
     private readonly GetLastErrorDelegate getLastError;
     private readonly ProgressDelegate     progressDelegate;
@@ -197,12 +197,12 @@ internal sealed class NativeXdeltaBridge : IDisposable
 
     private static void OnProgress
     (
-        ulong  processed,
-        ulong  total,
-        IntPtr userData
+        ulong processed,
+        ulong total,
+        nint  userData
     )
     {
-        if (userData == IntPtr.Zero)
+        if (userData == nint.Zero)
             return;
 
         if (GCHandle.FromIntPtr(userData).Target is ProgressRelay relay)
@@ -250,9 +250,9 @@ internal sealed class NativeXdeltaBridge : IDisposable
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void ProgressDelegate
     (
-        ulong  processed,
-        ulong  total,
-        IntPtr userData
+        ulong processed,
+        ulong total,
+        nint  userData
     );
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -265,14 +265,14 @@ internal sealed class NativeXdeltaBridge : IDisposable
         [MarshalAs(UnmanagedType.LPUTF8Str)] string tempPath,
         long                                        expectedSize,
         uint                                        flags,
-        IntPtr                                      progressCallback,
-        IntPtr                                      userData,
+        nint                                        progressCallback,
+        nint                                        userData,
         [Out] byte[]                                digest,
         ref   NativeApplyStats                      stats
     );
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate IntPtr GetLastErrorDelegate();
+    private delegate nint GetLastErrorDelegate();
 
     #region Constants
 

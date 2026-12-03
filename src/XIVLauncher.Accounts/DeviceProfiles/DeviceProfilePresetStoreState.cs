@@ -1,10 +1,13 @@
+using System.Text.Json.Serialization;
+
 namespace XIVLauncher.Accounts.DeviceProfiles;
 
 public sealed class DeviceProfilePresetStoreState
 {
     public int Version { get; init; } = 1;
 
-    public string SharedPresetId { get; init; } = string.Empty;
+    [JsonPropertyName("SharedPresetId")]
+    public string SharedPresetID { get; init; } = string.Empty;
 
     public IReadOnlyList<DeviceProfilePreset> Presets { get; init; } = [];
 }

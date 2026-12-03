@@ -52,7 +52,7 @@ public sealed class DalamudService : IDalamudService
             options.FakeLogin,
             options.NoPlugins,
             options.NoThirdPlugins,
-            troubleshootingProvider.GetTroubleshootingJson(gamePath),
+            troubleshootingProvider.GetTroubleshootingJSON(gamePath),
             gameVersionProvider
         );
 

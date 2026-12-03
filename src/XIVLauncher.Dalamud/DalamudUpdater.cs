@@ -14,7 +14,7 @@ public class DalamudUpdater
 {
     public DirectoryInfo Runtime { get; }
 
-    private DateTime? lastCompletionUtc;
+    private DateTime? lastCompletionUTC;
     private Task?     updateTask;
 
     public DownloadState State
@@ -25,7 +25,7 @@ public class DalamudUpdater
             field = value;
 
             if (value == DownloadState.Done)
-                lastCompletionUtc = DateTime.UtcNow;
+                lastCompletionUTC = DateTime.UtcNow;
 
             NotifyStatusChanged();
         }
@@ -51,7 +51,7 @@ public class DalamudUpdater
 
     private static string runtimeVersion = string.Empty;
 
-    private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTimeUtcTicks, string Hash)> CachedFileHashes =
+    private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTimeUTCTicks, string Hash)> CachedFileHashes =
         new(StringComparer.OrdinalIgnoreCase);
 
     private readonly DirectoryInfo addonDirectory;
@@ -94,7 +94,7 @@ public class DalamudUpdater
     {
         if (State == DownloadState.Done && !refreshVersionInfo)
         {
-            if (lastCompletionUtc is { } lastCompletion && DateTime.UtcNow - lastCompletion < TimeSpan.FromHours(24))
+            if (lastCompletionUTC is { } lastCompletion && DateTime.UtcNow - lastCompletion < TimeSpan.FromHours(24))
             {
                 Log.Information("[DUPDATE] Dalamud 更新已完成，跳过重复检查");
                 return;
@@ -476,14 +476,14 @@ public class DalamudUpdater
     private static bool CheckIntegrity
     (
         DirectoryInfo directory,
-        string        hashesJson
+        string        hashesJSON
     )
     {
         try
         {
             Log.Verbose("[DUPDATE] 开始检查目录 {Directory} 的完整性", directory.FullName);
 
-            var hashes = JsonSerializer.Deserialize<Dictionary<string, string>>(hashesJson);
+            var hashes = JsonSerializer.Deserialize<Dictionary<string, string>>(hashesJSON);
             if (hashes == null)
                 throw new InvalidDataException("Dalamud 文件校验清单为空");
 
@@ -537,12 +537,12 @@ public class DalamudUpdater
             fileInfo.Refresh();
 
             var fileLength            = fileInfo.Length;
-            var lastWriteTimeUtcTicks = fileInfo.LastWriteTimeUtc.Ticks;
+            var lastWriteTimeUTCTicks = fileInfo.LastWriteTimeUtc.Ticks;
 
             if (CachedFileHashes.TryGetValue
                     (path, out var cachedFileHash)                 &&
                 cachedFileHash.Length                == fileLength &&
-                cachedFileHash.LastWriteTimeUtcTicks == lastWriteTimeUtcTicks)
+                cachedFileHash.LastWriteTimeUTCTicks == lastWriteTimeUTCTicks)
                 return cachedFileHash.Hash;
 
             using var stream = fileInfo.Open
@@ -559,7 +559,7 @@ public class DalamudUpdater
             using var md5 = MD5.Create();
 
             var hash = Convert.ToHexString(md5.ComputeHash(stream));
-            CachedFileHashes[path] = (fileLength, lastWriteTimeUtcTicks, hash);
+            CachedFileHashes[path] = (fileLength, lastWriteTimeUTCTicks, hash);
             return hash;
         }
         catch (Exception e)

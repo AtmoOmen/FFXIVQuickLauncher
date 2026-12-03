@@ -141,7 +141,7 @@ public partial class DalamudInjector : IDalamudRunner
         bool                        fakeLogin,
         bool                        noPlugins,
         bool                        noThirdPlugins,
-        FileInfo                    gameExe,
+        FileInfo                    gameEXE,
         string                      gameArgs,
         IDictionary<string, string> environment,
         DalamudLoadMethod           loadMethod,
@@ -150,8 +150,8 @@ public partial class DalamudInjector : IDalamudRunner
     {
         var inheritableCurrentProcess = GetInheritableCurrentProcessHandle();
 
-        if (gameExe == null)
-            throw new ArgumentNullException(nameof(gameExe), "Game path was null");
+        if (gameEXE == null)
+            throw new ArgumentNullException(nameof(gameEXE), "Game path was null");
 
         if (dalamudStartInfo == null)
             throw new ArgumentNullException(nameof(dalamudStartInfo), "StartInfo was null");
@@ -168,7 +168,7 @@ public partial class DalamudInjector : IDalamudRunner
                     "entrypoint" :
                     "inject"
             ),
-            DalamudInjectorArgs.Game(gameExe.FullName),
+            DalamudInjectorArgs.Game(gameEXE.FullName),
             DalamudInjectorArgs.WorkingDirectory(dalamudStartInfo.WorkingDirectory),
             DalamudInjectorArgs.ConfigurationPath(dalamudStartInfo.ConfigurationPath),
             DalamudInjectorArgs.LoggingPath(dalamudStartInfo.LoggingPath),
@@ -273,7 +273,7 @@ public partial class DalamudInjector : IDalamudRunner
 
             Log.Verbose("=> Started process");
 
-            if (kernelProcessInfo.hThread != IntPtr.Zero && kernelProcessInfo.hThread != new IntPtr(-1))
+            if (kernelProcessInfo.hThread != nint.Zero && kernelProcessInfo.hThread != new nint(-1))
                 Kernel32.CloseHandle(kernelProcessInfo.hThread);
 
             childOutputPipeHandle.Dispose();
@@ -357,7 +357,7 @@ public partial class DalamudInjector : IDalamudRunner
                     gameProcess = Process.GetProcessById(dalamudConsoleOutput.Pid);
                 }
                 else
-                    gameProcess = new ExistingProcess(checked((IntPtr)dalamudConsoleOutput.Handle));
+                    gameProcess = new ExistingProcess(checked((nint)dalamudConsoleOutput.Handle));
 
                 try
                 {
@@ -399,10 +399,10 @@ public partial class DalamudInjector : IDalamudRunner
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool DuplicateHandle
     (
-        IntPtr                               hSourceProcessHandle,
-        IntPtr                               hSourceHandle,
-        IntPtr                               hTargetProcessHandle,
-        out IntPtr                           lpTargetHandle,
+        nint                                 hSourceProcessHandle,
+        nint                                 hSourceHandle,
+        nint                                 hTargetProcessHandle,
+        out nint                             lpTargetHandle,
         uint                                 dwDesiredAccess,
         [MarshalAs(UnmanagedType.Bool)] bool bInheritHandle,
         DuplicateOptions                     dwOptions

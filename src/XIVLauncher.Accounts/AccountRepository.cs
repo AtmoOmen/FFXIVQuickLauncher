@@ -33,14 +33,14 @@ public sealed class AccountRepository
     {
         try
         {
-            SetupDb();
+            SetupDB();
         }
         catch (Exception ex) when (IsDatabaseFileDamaged(ex))
         {
             Log.Error(ex, "账号数据库文件已损坏，隔离备份后重建");
 
             QuarantineDamagedDatabaseFile();
-            SetupDb();
+            SetupDB();
         }
         catch (Exception ex)
         {
@@ -98,12 +98,12 @@ public sealed class AccountRepository
     /// </summary>
     public void Delete
     (
-        string accountId
+        string accountID
     ) =>
         Database.RunInTransaction
         (() =>
             {
-                var record = Database.Table<XIVAccount>().FirstOrDefault(a => a.ID == accountId);
+                var record = Database.Table<XIVAccount>().FirstOrDefault(a => a.ID == accountID);
 
                 if (record != null)
                     Database.Delete(record);
@@ -113,7 +113,7 @@ public sealed class AccountRepository
     /// <summary>
     ///     初始化数据库连接并执行表结构迁移.
     /// </summary>
-    private void SetupDb()
+    private void SetupDB()
     {
         database = new SQLiteConnection
         (

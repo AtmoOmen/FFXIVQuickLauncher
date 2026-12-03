@@ -16,7 +16,8 @@ internal sealed record HelloMessage : ArgReaderMessage;
 
 internal sealed record ReadLoginDataRequest
 (
-    int ProcessId
+    [property: JsonPropertyName("ProcessId")]
+    int ProcessID
 ) : ArgReaderMessage;
 
 internal sealed record ReadLoginDataSucceeded
@@ -33,7 +34,8 @@ internal sealed record CommandFailed
 internal sealed record ShutdownRequest
 (
     bool KillTargetProcess,
-    int? TargetProcessId
+    [property: JsonPropertyName("TargetProcessId")]
+    int? TargetProcessID
 ) : ArgReaderMessage;
 
 internal sealed record GoodbyeMessage : ArgReaderMessage;

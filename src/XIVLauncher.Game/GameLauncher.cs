@@ -17,7 +17,7 @@ public partial class GameLauncher : IGameLauncher
     );
 
     public RestartMonitor RestartMonitor { get; } = new();
-    public HttpClient     MockHttpClient { get; } = new(new HttpClientHandler { UseCookies = true });
+    public HttpClient     MockHTTPClient { get; } = new(new HttpClientHandler { UseCookies = true });
 
     public FFXIVProcess? LaunchGame
     (
@@ -97,7 +97,7 @@ public partial class GameLauncher : IGameLauncher
         request.Headers.AddWithoutValidation("Referer", Links.SDO_LAUNCHER_REFERER_URL);
 
         using var cts  = new CancellationTokenSource(DOWNLOAD_TIMEOUT);
-        var       resp = await MockHttpClient.SendAsync(request, cts.Token).ConfigureAwait(false);
+        var       resp = await MockHTTPClient.SendAsync(request, cts.Token).ConfigureAwait(false);
         return await resp.Content.ReadAsByteArrayAsync(cts.Token).ConfigureAwait(false);
     }
 

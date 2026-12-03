@@ -1,8 +1,11 @@
+using System.Text.Json.Serialization;
+
 namespace XIVLauncher.Accounts.DeviceProfiles;
 
 public sealed class DeviceProfileSnapshot : IEquatable<DeviceProfileSnapshot>
 {
-    public required string DeviceId { get; init; }
+    [JsonPropertyName("DeviceId")]
+    public required string DeviceID { get; init; }
 
     public required string MacAddress { get; init; }
 
@@ -14,7 +17,7 @@ public sealed class DeviceProfileSnapshot : IEquatable<DeviceProfileSnapshot>
 
     public bool Equals(DeviceProfileSnapshot? other) =>
         other is not null                                                     &&
-        string.Equals(DeviceId,   other.DeviceId,   StringComparison.Ordinal) &&
+        string.Equals(DeviceID,   other.DeviceID,   StringComparison.Ordinal) &&
         string.Equals(MacAddress, other.MacAddress, StringComparison.Ordinal) &&
         string.Equals(HostName,   other.HostName,   StringComparison.Ordinal);
 
@@ -22,5 +25,5 @@ public sealed class DeviceProfileSnapshot : IEquatable<DeviceProfileSnapshot>
         obj is DeviceProfileSnapshot other && Equals(other);
 
     public override int GetHashCode() =>
-        HashCode.Combine(DeviceId, MacAddress, HostName);
+        HashCode.Combine(DeviceID, MacAddress, HostName);
 }

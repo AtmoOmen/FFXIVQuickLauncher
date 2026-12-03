@@ -9,28 +9,23 @@ namespace XIVLauncher.Accounts;
 /// <summary>
 ///     设备预设的存储、解析、轮换与账号绑定.
 /// </summary>
-public sealed class DeviceProfileService : IDeviceProfileService
+public sealed class DeviceProfileService
+(
+    AppPaths          paths,
+    AccountRepository repository
+) : IDeviceProfileService
 {
-    private static readonly JsonSerializerOptions StoreJsonOptions = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions StoreJSONOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        WriteIndented               = true
+    };
 
-    private readonly string legacySharedDeviceProfilePath;
+    private readonly string legacySharedDeviceProfilePath = paths.SharedDeviceProfilePath;
 
-    private readonly string presetStorePath;
-
-    private readonly AccountRepository repository;
+    private readonly string presetStorePath = paths.DeviceProfilePresetStorePath;
 
     private DeviceProfilePresetStoreState? store;
-
-    public DeviceProfileService
-    (
-        AppPaths          paths,
-        AccountRepository repository
-    )
-    {
-        presetStorePath               = paths.DeviceProfilePresetStorePath;
-        legacySharedDeviceProfilePath = paths.SharedDeviceProfilePath;
-        this.repository               = repository;
-    }
 
     /// <summary>
     ///     规范化设备预设轮换天数, 保证值始终落在有效范围内.
@@ -60,8 +55,8 @@ public sealed class DeviceProfileService : IDeviceProfileService
             return;
 
         ClearLegacySnapshot(account);
-        account.DeviceProfilePresetId              = resolvedDeviceProfile.PresetId ?? string.Empty;
-        account.DeviceProfileLastGeneratedUtcTicks = resolvedDeviceProfile.LastGeneratedUtcTicks;
+        account.DeviceProfilePresetID              = resolvedDeviceProfile.PresetID ?? string.Empty;
+        account.DeviceProfileLastGeneratedUTCTicks = resolvedDeviceProfile.LastGeneratedUTCTicks;
     }
 
     /// <summary>
@@ -75,14 +70,14 @@ public sealed class DeviceProfileService : IDeviceProfileService
 
     public DeviceProfilePreset? FindPreset
     (
-        string? presetId
+        string? presetID
     ) =>
-        FindPresetById(GetStoreState(), presetId);
+        FindPresetByID(GetStoreState(), presetID);
 
     public DeviceProfilePreset GetSharedPreset()
     {
         var state  = GetStoreState();
-        var preset = FindPresetById(state, state.SharedPresetId);
+        var preset = FindPresetByID(state, state.SharedPresetID);
         if (preset != null)
             return preset;
 
@@ -91,7 +86,7 @@ public sealed class DeviceProfileService : IDeviceProfileService
             var normalizedState = new DeviceProfilePresetStoreState
             {
                 Version        = state.Version,
-                SharedPresetId = state.Presets[0].Id,
+                SharedPresetID = state.Presets[0].ID,
                 Presets        = [.. state.Presets]
             };
 
@@ -102,7 +97,7 @@ public sealed class DeviceProfileService : IDeviceProfileService
         var created = CreatePresetCore(RealMachineInfo.CreateSnapshot(), DateTimeOffset.UtcNow.UtcTicks);
         var fallbackState = new DeviceProfilePresetStoreState
         {
-            SharedPresetId = created.Id,
+            SharedPresetID = created.ID,
             Presets        = [created]
         };
 
@@ -130,7 +125,7 @@ public sealed class DeviceProfileService : IDeviceProfileService
                 false,
                 true,
                 AccountService.DEFAULT_DEVICE_PROFILE_ROTATION_DAYS,
-                sharedPreset.GeneratedUtcTicks
+                sharedPreset.GeneratedUTCTicks
             );
         }
 
@@ -148,16 +143,16 @@ public sealed class DeviceProfileService : IDeviceProfileService
                 false,
                 account.IsDeviceProfileRotation,
                 NormalizeRotationDays(account.DeviceProfileRotationDays),
-                sharedPreset.GeneratedUtcTicks
+                sharedPreset.GeneratedUTCTicks
             );
         }
 
-        var nowUtc        = DateTimeOffset.UtcNow;
-        var accountPreset = EnsureAccountPreset(account, sharedPreset, nowUtc, ref isChanged);
+        var nowUTC        = DateTimeOffset.UtcNow;
+        var accountPreset = EnsureAccountPreset(account, sharedPreset, nowUTC, ref isChanged);
 
-        if (ShouldRotate(account, nowUtc))
+        if (ShouldRotate(account, nowUTC))
         {
-            accountPreset = AssignPresetToAccount(account, FakeMachineInfo.CreateSnapshot(), nowUtc.UtcTicks);
+            accountPreset = AssignPresetToAccount(account, FakeMachineInfo.CreateSnapshot(), nowUTC.UtcTicks);
             isChanged     = true;
         }
 
@@ -167,11 +162,11 @@ public sealed class DeviceProfileService : IDeviceProfileService
         return new ResolvedDeviceProfile
         (
             accountPreset.ToSnapshot(),
-            account.DeviceProfilePresetId,
+            account.DeviceProfilePresetID,
             account.DeviceProfileDynamicEnabled,
             account.IsDeviceProfileRotation,
             NormalizeRotationDays(account.DeviceProfileRotationDays),
-            account.DeviceProfileLastGeneratedUtcTicks
+            account.DeviceProfileLastGeneratedUTCTicks
         );
     }
 
@@ -200,11 +195,11 @@ public sealed class DeviceProfileService : IDeviceProfileService
     (
         XIVAccount            account,
         DeviceProfileSnapshot snapshot,
-        long                  generatedUtcTicks,
+        long                  generatedUTCTicks,
         string?               remark
     )
     {
-        var preset = ApplySelection(account, snapshot, generatedUtcTicks, remark);
+        var preset = ApplySelection(account, snapshot, generatedUTCTicks, remark);
         repository.Upsert(account);
         return preset;
     }
@@ -216,10 +211,10 @@ public sealed class DeviceProfileService : IDeviceProfileService
     (
         XIVAccount            account,
         DeviceProfileSnapshot snapshot,
-        long                  generatedUtcTicks,
+        long                  generatedUTCTicks,
         string?               remark
     ) =>
-        AssignPresetToAccount(account, snapshot, NormalizeGeneratedUtcTicks(generatedUtcTicks), remark);
+        AssignPresetToAccount(account, snapshot, NormalizeGeneratedUTCTicks(generatedUTCTicks), remark);
 
     /// <summary>
     ///     保存账号设备预设选择, 直接指定预设.
@@ -230,10 +225,10 @@ public sealed class DeviceProfileService : IDeviceProfileService
         DeviceProfilePreset preset
     )
     {
-        var found = FindPreset(preset.Id) ?? throw new InvalidOperationException("目标预设不存在。");
+        var found = FindPreset(preset.ID) ?? throw new InvalidOperationException("目标预设不存在。");
 
-        account.DeviceProfilePresetId              = found.Id;
-        account.DeviceProfileLastGeneratedUtcTicks = found.GeneratedUtcTicks;
+        account.DeviceProfilePresetID              = found.ID;
+        account.DeviceProfileLastGeneratedUTCTicks = found.GeneratedUTCTicks;
         ClearLegacySnapshot(account);
         repository.Upsert(account);
 
@@ -246,19 +241,19 @@ public sealed class DeviceProfileService : IDeviceProfileService
     public DeviceProfilePreset SaveSharedSelection
     (
         DeviceProfileSnapshot snapshot,
-        long                  generatedUtcTicks,
+        long                  generatedUTCTicks,
         string?               remark
     )
     {
         var state  = GetStoreState();
-        var result = FindOrCreatePreset(state, snapshot, NormalizeGeneratedUtcTicks(generatedUtcTicks), remark);
+        var result = FindOrCreatePreset(state, snapshot, NormalizeGeneratedUTCTicks(generatedUTCTicks), remark);
 
         PersistStoreState
         (
             new DeviceProfilePresetStoreState
             {
                 Version        = state.Version,
-                SharedPresetId = result.Preset.Id,
+                SharedPresetID = result.Preset.ID,
                 Presets        = result.State.Presets
             }
         );
@@ -275,14 +270,14 @@ public sealed class DeviceProfileService : IDeviceProfileService
     )
     {
         var state = GetStoreState();
-        var found = FindPresetById(state, preset.Id) ?? throw new InvalidOperationException("目标预设不存在。");
+        var found = FindPresetByID(state, preset.ID) ?? throw new InvalidOperationException("目标预设不存在。");
 
         PersistStoreState
         (
             new DeviceProfilePresetStoreState
             {
                 Version        = state.Version,
-                SharedPresetId = found.Id,
+                SharedPresetID = found.ID,
                 Presets        = state.Presets
             }
         );
@@ -296,12 +291,12 @@ public sealed class DeviceProfileService : IDeviceProfileService
     public DeviceProfilePreset CreatePreset
     (
         DeviceProfileSnapshot snapshot,
-        long                  generatedUtcTicks,
+        long                  generatedUTCTicks,
         string?               remark
     )
     {
         var state   = GetStoreState();
-        var created = CreatePresetCore(snapshot, NormalizeGeneratedUtcTicks(generatedUtcTicks), remark);
+        var created = CreatePresetCore(snapshot, NormalizeGeneratedUTCTicks(generatedUTCTicks), remark);
         var presets = state.Presets.ToList();
         presets.Insert(0, created);
 
@@ -310,7 +305,7 @@ public sealed class DeviceProfileService : IDeviceProfileService
             new DeviceProfilePresetStoreState
             {
                 Version        = state.Version,
-                SharedPresetId = state.SharedPresetId,
+                SharedPresetID = state.SharedPresetID,
                 Presets        = presets
             }
         );
@@ -323,40 +318,40 @@ public sealed class DeviceProfileService : IDeviceProfileService
     /// </summary>
     public DeviceProfilePreset DeletePreset
     (
-        string                    presetId,
+        string                    presetID,
         IReadOnlyList<XIVAccount> accounts
     )
     {
         var state         = GetStoreState();
-        var removedPreset = FindPresetById(state, presetId) ?? throw new InvalidOperationException("目标预设不存在。");
+        var removedPreset = FindPresetByID(state, presetID) ?? throw new InvalidOperationException("目标预设不存在。");
         if (state.Presets.Count <= 1)
             throw new InvalidOperationException("至少需要保留一个预设。");
 
         var presets = state.Presets
-                           .Where(preset => !string.Equals(preset.Id, presetId, StringComparison.Ordinal))
+                           .Where(preset => !string.Equals(preset.ID, presetID, StringComparison.Ordinal))
                            .ToList();
 
         var replacementPreset = presets.FirstOrDefault(preset => preset.Matches(removedPreset.ToSnapshot())) ??
-                                (string.Equals(state.SharedPresetId, presetId, StringComparison.Ordinal) ?
+                                (string.Equals(state.SharedPresetID, presetID, StringComparison.Ordinal) ?
                                      presets[0] :
-                                     FindPresetById(state, state.SharedPresetId) ?? presets[0]);
+                                     FindPresetByID(state, state.SharedPresetID) ?? presets[0]);
 
         PersistStoreState
         (
             new DeviceProfilePresetStoreState
             {
                 Version = state.Version,
-                SharedPresetId = string.Equals(state.SharedPresetId, presetId, StringComparison.Ordinal) ?
-                                     replacementPreset.Id :
-                                     state.SharedPresetId,
+                SharedPresetID = string.Equals(state.SharedPresetID, presetID, StringComparison.Ordinal) ?
+                                     replacementPreset.ID :
+                                     state.SharedPresetID,
                 Presets = presets
             }
         );
 
-        foreach (var account in accounts.Where(account => string.Equals(account.DeviceProfilePresetId, presetId, StringComparison.Ordinal)).ToArray())
+        foreach (var account in accounts.Where(account => string.Equals(account.DeviceProfilePresetID, presetID, StringComparison.Ordinal)).ToArray())
         {
-            account.DeviceProfilePresetId              = replacementPreset.Id;
-            account.DeviceProfileLastGeneratedUtcTicks = replacementPreset.GeneratedUtcTicks;
+            account.DeviceProfilePresetID              = replacementPreset.ID;
+            account.DeviceProfileLastGeneratedUTCTicks = replacementPreset.GeneratedUTCTicks;
             ClearLegacySnapshot(account);
             repository.Upsert(account);
         }
@@ -369,21 +364,21 @@ public sealed class DeviceProfileService : IDeviceProfileService
     /// </summary>
     public void CleanupUnusedPreset
     (
-        string                    presetId,
+        string                    presetID,
         IReadOnlyList<XIVAccount> accounts
     )
     {
-        if (string.IsNullOrWhiteSpace(presetId))
+        if (string.IsNullOrWhiteSpace(presetID))
             return;
 
         var state = GetStoreState();
 
-        if (string.Equals(state.SharedPresetId, presetId, StringComparison.Ordinal) ||
-            accounts.Any(existing => string.Equals(existing.DeviceProfilePresetId, presetId, StringComparison.Ordinal)))
+        if (string.Equals(state.SharedPresetID, presetID, StringComparison.Ordinal) ||
+            accounts.Any(existing => string.Equals(existing.DeviceProfilePresetID, presetID, StringComparison.Ordinal)))
             return;
 
         var presets = state.Presets
-                           .Where(preset => !string.Equals(preset.Id, presetId, StringComparison.Ordinal))
+                           .Where(preset => !string.Equals(preset.ID, presetID, StringComparison.Ordinal))
                            .ToList();
 
         PersistStoreState
@@ -391,7 +386,7 @@ public sealed class DeviceProfileService : IDeviceProfileService
             new DeviceProfilePresetStoreState
             {
                 Version        = state.Version,
-                SharedPresetId = state.SharedPresetId,
+                SharedPresetID = state.SharedPresetID,
                 Presets        = presets
             }
         );
@@ -420,13 +415,13 @@ public sealed class DeviceProfileService : IDeviceProfileService
     (
         DeviceProfileSnapshot snapshot
     ) =>
-        !string.IsNullOrWhiteSpace(snapshot.DeviceId) && !string.IsNullOrWhiteSpace(snapshot.MacAddress) && !string.IsNullOrWhiteSpace(snapshot.HostName);
+        !string.IsNullOrWhiteSpace(snapshot.DeviceID) && !string.IsNullOrWhiteSpace(snapshot.MacAddress) && !string.IsNullOrWhiteSpace(snapshot.HostName);
 
     private static bool HasDeviceProfile
     (
         XIVAccount account
     ) =>
-        !string.IsNullOrWhiteSpace(account.DeviceProfileDeviceId)   &&
+        !string.IsNullOrWhiteSpace(account.DeviceProfileDeviceID)   &&
         !string.IsNullOrWhiteSpace(account.DeviceProfileMacAddress) &&
         !string.IsNullOrWhiteSpace(account.DeviceProfileHostName);
 
@@ -436,7 +431,7 @@ public sealed class DeviceProfileService : IDeviceProfileService
     ) =>
         new()
         {
-            DeviceId   = account.DeviceProfileDeviceId,
+            DeviceID   = account.DeviceProfileDeviceID,
             MacAddress = account.DeviceProfileMacAddress,
             HostName   = account.DeviceProfileHostName
         };
@@ -446,7 +441,7 @@ public sealed class DeviceProfileService : IDeviceProfileService
         XIVAccount account
     )
     {
-        account.DeviceProfileDeviceId   = string.Empty;
+        account.DeviceProfileDeviceID   = string.Empty;
         account.DeviceProfileMacAddress = string.Empty;
         account.DeviceProfileHostName   = string.Empty;
     }
@@ -454,18 +449,18 @@ public sealed class DeviceProfileService : IDeviceProfileService
     private static bool ShouldRotate
     (
         XIVAccount     account,
-        DateTimeOffset nowUtc
+        DateTimeOffset nowUTC
     )
     {
         if (!account.DeviceProfileDynamicEnabled || !account.IsDeviceProfileRotation)
             return false;
 
-        if (account.DeviceProfileLastGeneratedUtcTicks <= 0)
+        if (account.DeviceProfileLastGeneratedUTCTicks <= 0)
             return true;
 
-        var lastGeneratedUtc = new DateTimeOffset(account.DeviceProfileLastGeneratedUtcTicks, TimeSpan.Zero);
+        var lastGeneratedUTC = new DateTimeOffset(account.DeviceProfileLastGeneratedUTCTicks, TimeSpan.Zero);
         var interval         = TimeSpan.FromDays(NormalizeRotationDays(account.DeviceProfileRotationDays));
-        return nowUtc - lastGeneratedUtc >= interval;
+        return nowUTC - lastGeneratedUTC >= interval;
     }
 
     private static bool NormalizeSettings
@@ -494,7 +489,7 @@ public sealed class DeviceProfileService : IDeviceProfileService
             return null;
 
         var presets        = new List<DeviceProfilePreset>(state.Presets.Count);
-        var sharedPresetId = string.Empty;
+        var sharedPresetID = string.Empty;
 
         foreach (var preset in state.Presets)
         {
@@ -504,14 +499,14 @@ public sealed class DeviceProfileService : IDeviceProfileService
 
             var normalizedPreset = new DeviceProfilePreset
             {
-                Id = string.IsNullOrWhiteSpace(preset.Id) ?
+                ID = string.IsNullOrWhiteSpace(preset.ID) ?
                          Guid.NewGuid().ToString("N") :
-                         preset.Id,
+                         preset.ID,
                 Remark            = NormalizePresetRemark(preset.Remark),
-                DeviceId          = snapshot.DeviceId,
+                DeviceID          = snapshot.DeviceID,
                 MacAddress        = snapshot.MacAddress,
                 HostName          = snapshot.HostName,
-                GeneratedUtcTicks = NormalizeGeneratedUtcTicks(preset.GeneratedUtcTicks)
+                GeneratedUTCTicks = NormalizeGeneratedUTCTicks(preset.GeneratedUTCTicks)
             };
 
             var existingIndex = presets.FindIndex(existing => existing.Matches(snapshot));
@@ -519,53 +514,53 @@ public sealed class DeviceProfileService : IDeviceProfileService
             if (existingIndex >= 0)
             {
                 var existing                = presets[existingIndex];
-                var mergedGeneratedUtcTicks = Math.Max(existing.GeneratedUtcTicks, normalizedPreset.GeneratedUtcTicks);
+                var mergedGeneratedUTCTicks = Math.Max(existing.GeneratedUTCTicks, normalizedPreset.GeneratedUTCTicks);
                 var mergedRemark = string.IsNullOrWhiteSpace(existing.Remark) ?
                                        normalizedPreset.Remark :
                                        existing.Remark;
-                if (mergedGeneratedUtcTicks != existing.GeneratedUtcTicks || !string.Equals(mergedRemark, existing.Remark, StringComparison.Ordinal))
-                    presets[existingIndex] = existing.WithGeneratedUtcTicks(mergedGeneratedUtcTicks, mergedRemark);
+                if (mergedGeneratedUTCTicks != existing.GeneratedUTCTicks || !string.Equals(mergedRemark, existing.Remark, StringComparison.Ordinal))
+                    presets[existingIndex] = existing.WithGeneratedUTCTicks(mergedGeneratedUTCTicks, mergedRemark);
 
-                if (string.Equals(state.SharedPresetId, preset.Id, StringComparison.Ordinal))
-                    sharedPresetId = presets[existingIndex].Id;
+                if (string.Equals(state.SharedPresetID, preset.ID, StringComparison.Ordinal))
+                    sharedPresetID = presets[existingIndex].ID;
 
                 continue;
             }
 
             presets.Add(normalizedPreset);
 
-            if (string.Equals(state.SharedPresetId, preset.Id, StringComparison.Ordinal))
-                sharedPresetId = normalizedPreset.Id;
+            if (string.Equals(state.SharedPresetID, preset.ID, StringComparison.Ordinal))
+                sharedPresetID = normalizedPreset.ID;
         }
 
         if (presets.Count == 0)
             return null;
 
-        if (string.IsNullOrWhiteSpace(sharedPresetId))
-            sharedPresetId = presets[0].Id;
+        if (string.IsNullOrWhiteSpace(sharedPresetID))
+            sharedPresetID = presets[0].ID;
 
         return new DeviceProfilePresetStoreState
         {
             Version        = 1,
-            SharedPresetId = sharedPresetId,
+            SharedPresetID = sharedPresetID,
             Presets        = [.. presets]
         };
     }
 
-    private static DeviceProfilePreset? FindPresetById
+    private static DeviceProfilePreset? FindPresetByID
     (
         DeviceProfilePresetStoreState state,
-        string?                       presetId
+        string?                       presetID
     ) =>
-        string.IsNullOrWhiteSpace(presetId) ?
+        string.IsNullOrWhiteSpace(presetID) ?
             null :
-            state.Presets.FirstOrDefault(preset => string.Equals(preset.Id, presetId, StringComparison.Ordinal));
+            state.Presets.FirstOrDefault(preset => string.Equals(preset.ID, presetID, StringComparison.Ordinal));
 
     private static (DeviceProfilePresetStoreState State, DeviceProfilePreset Preset) FindOrCreatePreset
     (
         DeviceProfilePresetStoreState state,
         DeviceProfileSnapshot         snapshot,
-        long                          generatedUtcTicks,
+        long                          generatedUTCTicks,
         string?                       remark = null
     )
     {
@@ -578,28 +573,28 @@ public sealed class DeviceProfileService : IDeviceProfileService
             var normalizedRemark = remark == null ?
                                        existing.Remark :
                                        NormalizePresetRemark(remark);
-            var updatedGeneratedTicks = Math.Max(existing.GeneratedUtcTicks, generatedUtcTicks);
+            var updatedGeneratedTicks = Math.Max(existing.GeneratedUTCTicks, generatedUTCTicks);
 
-            if (existing.GeneratedUtcTicks == updatedGeneratedTicks && string.Equals(existing.Remark, normalizedRemark, StringComparison.Ordinal))
+            if (existing.GeneratedUTCTicks == updatedGeneratedTicks && string.Equals(existing.Remark, normalizedRemark, StringComparison.Ordinal))
                 return (state, existing);
 
-            var updated = existing.WithGeneratedUtcTicks(updatedGeneratedTicks, normalizedRemark);
+            var updated = existing.WithGeneratedUTCTicks(updatedGeneratedTicks, normalizedRemark);
             presets[existingIndex] = updated;
             var updatedState = new DeviceProfilePresetStoreState
             {
                 Version        = state.Version,
-                SharedPresetId = state.SharedPresetId,
+                SharedPresetID = state.SharedPresetID,
                 Presets        = presets
             };
             return (updatedState, updated);
         }
 
-        var created = CreatePresetCore(snapshot, generatedUtcTicks, remark);
+        var created = CreatePresetCore(snapshot, generatedUTCTicks, remark);
         presets.Add(created);
         var createdState = new DeviceProfilePresetStoreState
         {
             Version        = state.Version,
-            SharedPresetId = state.SharedPresetId,
+            SharedPresetID = state.SharedPresetID,
             Presets        = presets
         };
         return (createdState, created);
@@ -608,25 +603,25 @@ public sealed class DeviceProfileService : IDeviceProfileService
     private static DeviceProfilePreset CreatePresetCore
     (
         DeviceProfileSnapshot snapshot,
-        long                  generatedUtcTicks,
+        long                  generatedUTCTicks,
         string?               remark = null
     ) =>
         new()
         {
-            Id                = Guid.NewGuid().ToString("N"),
+            ID                = Guid.NewGuid().ToString("N"),
             Remark            = NormalizePresetRemark(remark),
-            DeviceId          = snapshot.DeviceId,
+            DeviceID          = snapshot.DeviceID,
             MacAddress        = snapshot.MacAddress,
             HostName          = snapshot.HostName,
-            GeneratedUtcTicks = NormalizeGeneratedUtcTicks(generatedUtcTicks)
+            GeneratedUTCTicks = NormalizeGeneratedUTCTicks(generatedUTCTicks)
         };
 
-    private static long NormalizeGeneratedUtcTicks
+    private static long NormalizeGeneratedUTCTicks
     (
-        long generatedUtcTicks
+        long generatedUTCTicks
     ) =>
-        generatedUtcTicks > 0 ?
-            generatedUtcTicks :
+        generatedUTCTicks > 0 ?
+            generatedUTCTicks :
             DateTimeOffset.UtcNow.UtcTicks;
 
     private static string NormalizePresetRemark
@@ -644,24 +639,24 @@ public sealed class DeviceProfileService : IDeviceProfileService
 
         if (HasDeviceProfile(account))
         {
-            var preset = FindOrCreatePreset(CreateSnapshot(account), account.DeviceProfileLastGeneratedUtcTicks);
+            var preset = FindOrCreatePreset(CreateSnapshot(account), account.DeviceProfileLastGeneratedUTCTicks);
 
-            if (!string.Equals(account.DeviceProfilePresetId, preset.Id, StringComparison.Ordinal))
+            if (!string.Equals(account.DeviceProfilePresetID, preset.ID, StringComparison.Ordinal))
             {
-                account.DeviceProfilePresetId = preset.Id;
+                account.DeviceProfilePresetID = preset.ID;
             }
 
-            if (account.DeviceProfileLastGeneratedUtcTicks <= 0)
+            if (account.DeviceProfileLastGeneratedUTCTicks <= 0)
             {
-                account.DeviceProfileLastGeneratedUtcTicks = NormalizeGeneratedUtcTicks(preset.GeneratedUtcTicks);
+                account.DeviceProfileLastGeneratedUTCTicks = NormalizeGeneratedUTCTicks(preset.GeneratedUTCTicks);
             }
 
             ClearLegacySnapshot(account);
             isChanged = true;
         }
-        else if (!string.IsNullOrWhiteSpace(account.DeviceProfilePresetId) && FindPreset(account.DeviceProfilePresetId) == null)
+        else if (!string.IsNullOrWhiteSpace(account.DeviceProfilePresetID) && FindPreset(account.DeviceProfilePresetID) == null)
         {
-            account.DeviceProfilePresetId = string.Empty;
+            account.DeviceProfilePresetID = string.Empty;
             isChanged                     = true;
         }
 
@@ -672,11 +667,11 @@ public sealed class DeviceProfileService : IDeviceProfileService
     (
         XIVAccount          account,
         DeviceProfilePreset sharedPreset,
-        DateTimeOffset      nowUtc,
+        DateTimeOffset      nowUTC,
         ref bool            isChanged
     )
     {
-        var preset = FindPreset(account.DeviceProfilePresetId);
+        var preset = FindPreset(account.DeviceProfilePresetID);
         if (preset != null)
             return preset;
 
@@ -686,15 +681,15 @@ public sealed class DeviceProfileService : IDeviceProfileService
             (
                 account,
                 CreateSnapshot(account),
-                account.DeviceProfileLastGeneratedUtcTicks > 0 ?
-                    account.DeviceProfileLastGeneratedUtcTicks :
-                    nowUtc.UtcTicks
+                account.DeviceProfileLastGeneratedUTCTicks > 0 ?
+                    account.DeviceProfileLastGeneratedUTCTicks :
+                    nowUTC.UtcTicks
             );
             isChanged = true;
             return preset;
         }
 
-        preset    = AssignPresetToAccount(account, sharedPreset.ToSnapshot(), nowUtc.UtcTicks);
+        preset    = AssignPresetToAccount(account, sharedPreset.ToSnapshot(), nowUTC.UtcTicks);
         isChanged = true;
         return preset;
     }
@@ -703,15 +698,15 @@ public sealed class DeviceProfileService : IDeviceProfileService
     (
         XIVAccount            account,
         DeviceProfileSnapshot snapshot,
-        long                  generatedUtcTicks,
+        long                  generatedUTCTicks,
         string?               remark = null
     )
     {
-        var normalizedTicks = NormalizeGeneratedUtcTicks(generatedUtcTicks);
+        var normalizedTicks = NormalizeGeneratedUTCTicks(generatedUTCTicks);
         var preset          = FindOrCreatePreset(snapshot, normalizedTicks, remark);
 
-        account.DeviceProfilePresetId              = preset.Id;
-        account.DeviceProfileLastGeneratedUtcTicks = normalizedTicks;
+        account.DeviceProfilePresetID              = preset.ID;
+        account.DeviceProfileLastGeneratedUTCTicks = normalizedTicks;
         ClearLegacySnapshot(account);
         return preset;
     }
@@ -719,12 +714,12 @@ public sealed class DeviceProfileService : IDeviceProfileService
     private DeviceProfilePreset FindOrCreatePreset
     (
         DeviceProfileSnapshot snapshot,
-        long                  generatedUtcTicks,
+        long                  generatedUTCTicks,
         string?               remark = null
     )
     {
         var state  = GetStoreState();
-        var result = FindOrCreatePreset(state, snapshot, NormalizeGeneratedUtcTicks(generatedUtcTicks), remark);
+        var result = FindOrCreatePreset(state, snapshot, NormalizeGeneratedUTCTicks(generatedUTCTicks), remark);
         PersistStoreState(result.State);
         return result.Preset;
     }
@@ -742,7 +737,7 @@ public sealed class DeviceProfileService : IDeviceProfileService
             if (File.Exists(presetStorePath))
             {
                 var json       = File.ReadAllText(presetStorePath, Encoding.UTF8);
-                var stored     = JsonSerializer.Deserialize<DeviceProfilePresetStoreState>(json, StoreJsonOptions);
+                var stored     = JsonSerializer.Deserialize<DeviceProfilePresetStoreState>(json, StoreJSONOptions);
                 var normalized = NormalizeStoreState(stored);
 
                 if (normalized != null)
@@ -762,7 +757,7 @@ public sealed class DeviceProfileService : IDeviceProfileService
 
         var state = new DeviceProfilePresetStoreState
         {
-            SharedPresetId = legacyPreset.Id,
+            SharedPresetID = legacyPreset.ID,
             Presets        = [legacyPreset]
         };
 
@@ -780,18 +775,18 @@ public sealed class DeviceProfileService : IDeviceProfileService
                 return null;
 
             var json   = File.ReadAllText(legacySharedDeviceProfilePath, Encoding.UTF8);
-            var legacy = JsonSerializer.Deserialize<DeviceProfilePreset>(json, StoreJsonOptions);
+            var legacy = JsonSerializer.Deserialize<DeviceProfilePreset>(json, StoreJSONOptions);
             if (legacy == null || !HasDeviceProfile(legacy.ToSnapshot()))
                 return null;
 
             return new DeviceProfilePreset
             {
-                Id                = Guid.NewGuid().ToString("N"),
+                ID                = Guid.NewGuid().ToString("N"),
                 Remark            = NormalizePresetRemark(legacy.Remark),
-                DeviceId          = legacy.DeviceId,
+                DeviceID          = legacy.DeviceID,
                 MacAddress        = legacy.MacAddress,
                 HostName          = legacy.HostName,
-                GeneratedUtcTicks = NormalizeGeneratedUtcTicks(legacy.GeneratedUtcTicks)
+                GeneratedUTCTicks = NormalizeGeneratedUTCTicks(legacy.GeneratedUTCTicks)
             };
         }
         catch (Exception ex)
@@ -822,7 +817,7 @@ public sealed class DeviceProfileService : IDeviceProfileService
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(presetStorePath)!);
-            var json = JsonSerializer.Serialize(state, StoreJsonOptions);
+            var json = JsonSerializer.Serialize(state, StoreJSONOptions);
             File.WriteAllText(presetStorePath, json, new UTF8Encoding(false));
             store = state;
         }

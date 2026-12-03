@@ -24,7 +24,7 @@ public static class GameIntegrityChecker
         {
             using var metadataClient = new GamePatchMetadataClient();
             var       remoteVersion  = await metadataClient.DownloadRemoteVersion(cancellationToken).ConfigureAwait(false);
-            var       targetArea     = remoteVersion.Areas.FirstOrDefault(area => area.Id == "0") ?? remoteVersion.Areas.FirstOrDefault();
+            var       targetArea     = remoteVersion.Areas.FirstOrDefault(area => area.ID == "0") ?? remoteVersion.Areas.FirstOrDefault();
             var minimumSupportedDataVersion = targetArea == null ?
                                                   SdoInfos.DEFAULT_MINIMUM_SUPPORTED_DATA_VERSION :
                                                   GamePatchMetadataClient.ResolveMinimumSupportedDataVersion(targetArea);

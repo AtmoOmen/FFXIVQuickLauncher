@@ -17,9 +17,9 @@ public class XLHttpClientFileDownloader : IFileDownloader
 
     private static readonly TimeSpan MinimumFileDownloadTimeout = TimeSpan.FromMinutes(10);
 
-    private static readonly HttpClient HTTPClient = CreateHttpClient();
+    private static readonly HttpClient HTTPClient = CreateHTTPClient();
 
-    private static HttpClient CreateHttpClient()
+    private static HttpClient CreateHTTPClient()
     {
         var client = XLHttpClientFactory.Create(ConnectTimeout, 8, DecompressionMethods.All);
         client.Timeout = Timeout.InfiniteTimeSpan;

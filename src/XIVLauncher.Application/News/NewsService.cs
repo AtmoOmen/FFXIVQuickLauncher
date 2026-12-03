@@ -148,7 +148,7 @@ public sealed class NewsService
     public IReadOnlyList<Banner> GetBanners() =>
         Volatile.Read(ref banners);
 
-    public string? GetBannerUrl
+    public string? GetBannerURL
     (
         int index
     )

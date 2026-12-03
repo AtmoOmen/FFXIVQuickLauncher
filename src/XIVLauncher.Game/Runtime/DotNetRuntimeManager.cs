@@ -79,14 +79,14 @@ public static class DotNetRuntimeManager
         try
         {
             var packageBaseAddress = await GetPackageBaseAddressAsync(cancellationToken).ConfigureAwait(false);
-            var dotnetUrl =
+            var dotnetURL =
                 $"{packageBaseAddress}/microsoft.netcore.app.runtime.{runtimeIdentifier}/{version}/microsoft.netcore.app.runtime.{runtimeIdentifier}.{version}.nupkg";
-            var desktopUrl =
+            var desktopURL =
                 $"{packageBaseAddress}/microsoft.windowsdesktop.app.runtime.{runtimeIdentifier}/{version}/microsoft.windowsdesktop.app.runtime.{runtimeIdentifier}.{version}.nupkg";
             var dotnetVersion = version.Split('.')[0];
 
             Log.Information("[Runtime] 正在下载 .NET 运行时 {RuntimeIdentifier} v{Version}", runtimeIdentifier, version);
-            using var downloader = new HttpClientDownloadWithProgress([(dotnetUrl, downloadPath), (desktopUrl, desktopDownloadPath)]);
+            using var downloader = new HttpClientDownloadWithProgress([(dotnetURL, downloadPath), (desktopURL, desktopDownloadPath)]);
             if (reportProgress != null)
                 downloader.ProgressChanged += (size, downloaded, progress) => reportProgress(size, downloaded, progress);
             await downloader.Download(cancellationToken).ConfigureAwait(false);

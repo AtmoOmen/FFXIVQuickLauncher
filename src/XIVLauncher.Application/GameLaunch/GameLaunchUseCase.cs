@@ -205,7 +205,7 @@ public sealed class GameLaunchUseCase
             GameStartRequest request
         )
         {
-            Log.Information("Game Exe:{ExePath}", request.ExePath);
+            Log.Information("Game Exe:{ExePath}", request.EXEPath);
 
             if (dalamudOk)
             {
@@ -233,13 +233,13 @@ public sealed class GameLaunchUseCase
                 if (string.IsNullOrWhiteSpace(previousDotnetLookup))
                     request.Environment.Add("DOTNET_MULTILEVEL_LOOKUP", "0");
 
-                return dalamudSession.LaunchGame(new FileInfo(request.ExePath), request.Arguments, request.Environment);
+                return dalamudSession.LaunchGame(new FileInfo(request.EXEPath), request.Arguments, request.Environment);
             }
 
             return NativeAclFix.LaunchGame
             (
                 request.WorkingDirectory,
-                request.ExePath,
+                request.EXEPath,
                 request.Arguments,
                 request.Environment,
                 request.DpiAwareness,
@@ -489,13 +489,13 @@ public sealed class GameLaunchUseCase
         if (oauthLogin == null)
             return true;
 
-        if (!string.IsNullOrEmpty(oauthLogin.TGT) && !string.IsNullOrEmpty(oauthLogin.Guid))
+        if (!string.IsNullOrEmpty(oauthLogin.TGT) && !string.IsNullOrEmpty(oauthLogin.GUID))
         {
             try
             {
                 var deviceProfile = oauthLogin.DeviceProfile ?? FakeMachineInfo.CreateSnapshot();
                 var loginContext  = new LoginChannelContext(deviceProfile);
-                oauthLogin.SessionID = await loginContext.GetSessionIdAsync(oauthLogin.TGT, oauthLogin.Guid).ConfigureAwait(false);
+                oauthLogin.SessionID = await loginContext.GetSessionIDAsync(oauthLogin.TGT, oauthLogin.GUID).ConfigureAwait(false);
                 Log.Information("[GameLaunch] 已通过 TGT 实时获取 session ticket: {SessionID}", oauthLogin.SessionID[..Math.Min(8, oauthLogin.SessionID.Length)]);
             }
             catch (Exception ex)

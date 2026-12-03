@@ -237,7 +237,7 @@
                                               DisplayMemberPath="DisplayName"
                                               IsEnabled="{Binding CanSelectPreset}"
                                               ItemsSource="{Binding Presets}"
-                                              SelectedValue="{Binding SelectedPresetId, UpdateSourceTrigger=PropertyChanged}"
+                                              SelectedValue="{Binding SelectedPresetID, UpdateSourceTrigger=PropertyChanged}"
                                               SelectedValuePath="Id" />
 
                                     <TextBox Grid.Column="2"
@@ -299,9 +299,9 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0" materialDesign:HintAssist.Hint="设备 ID (Device ID)"
                                              Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                                             Text="{Binding DeviceId, UpdateSourceTrigger=LostFocus}" />
+                                             Text="{Binding DeviceID, UpdateSourceTrigger=LostFocus}" />
                                     <Button Grid.Column="2" Style="{StaticResource RefreshButtonStyle}"
-                                            Click="RefreshDeviceIdButton_OnClick" ToolTip="刷新设备 ID">
+                                            Click="RefreshDeviceIDButton_OnClick" ToolTip="刷新设备 ID">
                                         <StackPanel Orientation="Horizontal">
                                             <materialDesign:PackIcon Kind="Refresh" Width="16" Height="16"
                                                                      VerticalAlignment="Center" Margin="0,0,6,0" />

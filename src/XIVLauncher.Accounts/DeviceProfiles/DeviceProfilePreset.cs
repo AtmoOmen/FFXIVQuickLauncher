@@ -1,22 +1,27 @@
+using System.Text.Json.Serialization;
+
 namespace XIVLauncher.Accounts.DeviceProfiles;
 
 public sealed class DeviceProfilePreset
 {
-    public string Id { get; init; } = string.Empty;
+    [JsonPropertyName("Id")]
+    public string ID { get; init; } = string.Empty;
 
     public string Remark { get; init; } = string.Empty;
 
-    public string DeviceId { get; init; } = string.Empty;
+    [JsonPropertyName("DeviceId")]
+    public string DeviceID { get; init; } = string.Empty;
 
     public string MacAddress { get; init; } = string.Empty;
 
     public string HostName { get; init; } = string.Empty;
 
-    public long GeneratedUtcTicks { get; init; }
+    [JsonPropertyName("GeneratedUtcTicks")]
+    public long GeneratedUTCTicks { get; init; }
 
     public string DisplayName =>
         string.IsNullOrWhiteSpace(Remark) ?
-            $"{HostName} / {MacAddress} / {GetShortDeviceId()}" :
+            $"{HostName} / {MacAddress} / {GetShortDeviceID()}" :
             Remark;
 
     public bool Matches(DeviceProfileSnapshot snapshot) =>
@@ -25,29 +30,29 @@ public sealed class DeviceProfilePreset
     public DeviceProfileSnapshot ToSnapshot() =>
         new()
         {
-            DeviceId   = DeviceId,
+            DeviceID   = DeviceID,
             MacAddress = MacAddress,
             HostName   = HostName
         };
 
-    public DeviceProfilePreset WithGeneratedUtcTicks(long generatedUtcTicks, string? remark = null) =>
+    public DeviceProfilePreset WithGeneratedUTCTicks(long generatedUTCTicks, string? remark = null) =>
         new()
         {
-            Id                = Id,
+            ID                = ID,
             Remark            = remark?.Trim() ?? Remark,
-            DeviceId          = DeviceId,
+            DeviceID          = DeviceID,
             MacAddress        = MacAddress,
             HostName          = HostName,
-            GeneratedUtcTicks = generatedUtcTicks
+            GeneratedUTCTicks = generatedUTCTicks
         };
 
-    private string GetShortDeviceId()
+    private string GetShortDeviceID()
     {
-        if (string.IsNullOrWhiteSpace(DeviceId))
+        if (string.IsNullOrWhiteSpace(DeviceID))
             return "未命名";
 
-        return DeviceId.Length <= 8 ?
-                   DeviceId :
-                   DeviceId[..8];
+        return DeviceID.Length <= 8 ?
+                   DeviceID :
+                   DeviceID[..8];
     }
 }

@@ -11,37 +11,18 @@ namespace XIVLauncher.Accounts;
 /// <summary>
 ///     账号集合管理与跨服务协调.
 /// </summary>
-public sealed class AccountService : IAccountService
+public sealed class AccountService
+(
+    IAccountSettingsStore setting,
+    AppPaths              appPaths,
+    AccountRepository     repository,
+    ICredentialService    credentialService,
+    IDeviceProfileService deviceProfileService
+) : IAccountService
 {
     public const int DEFAULT_DEVICE_PROFILE_ROTATION_DAYS = 7;
 
     private readonly List<XIVAccount> accounts = [];
-
-    private readonly AppPaths appPaths;
-
-    private readonly ICredentialService credentialService;
-
-    private readonly IDeviceProfileService deviceProfileService;
-
-    private readonly AccountRepository repository;
-
-    private readonly IAccountSettingsStore setting;
-
-    public AccountService
-    (
-        IAccountSettingsStore setting,
-        AppPaths              appPaths,
-        AccountRepository     repository,
-        ICredentialService    credentialService,
-        IDeviceProfileService deviceProfileService
-    )
-    {
-        this.setting              = setting;
-        this.appPaths             = appPaths;
-        this.repository           = repository;
-        this.credentialService    = credentialService;
-        this.deviceProfileService = deviceProfileService;
-    }
 
     public event EventHandler? AccountsChanged;
 
@@ -182,14 +163,14 @@ public sealed class AccountService : IAccountService
             existingAccount.WeGameQuickLoginSecret             = account.WeGameQuickLoginSecret;
             existingAccount.LoginSessionSecret                 = account.LoginSessionSecret;
             existingAccount.AreaName                           = account.AreaName;
-            existingAccount.DeviceProfileDeviceId              = account.DeviceProfileDeviceId;
+            existingAccount.DeviceProfileDeviceID              = account.DeviceProfileDeviceID;
             existingAccount.DeviceProfileMacAddress            = account.DeviceProfileMacAddress;
             existingAccount.DeviceProfileHostName              = account.DeviceProfileHostName;
-            existingAccount.DeviceProfilePresetId              = account.DeviceProfilePresetId;
+            existingAccount.DeviceProfilePresetID              = account.DeviceProfilePresetID;
             existingAccount.DeviceProfileDynamicEnabled        = account.DeviceProfileDynamicEnabled;
             existingAccount.IsDeviceProfileRotation            = account.IsDeviceProfileRotation;
             existingAccount.DeviceProfileRotationDays          = NormalizeDeviceProfileRotationDays(account.DeviceProfileRotationDays);
-            existingAccount.DeviceProfileLastGeneratedUtcTicks = account.DeviceProfileLastGeneratedUtcTicks;
+            existingAccount.DeviceProfileLastGeneratedUTCTicks = account.DeviceProfileLastGeneratedUTCTicks;
 
             repository.Upsert(existingAccount);
         }
@@ -232,8 +213,8 @@ public sealed class AccountService : IAccountService
         if (File.Exists(profileIconPath))
             File.Delete(profileIconPath);
 
-        if (!string.IsNullOrWhiteSpace(account.DeviceProfilePresetId))
-            deviceProfileService.CleanupUnusedPreset(account.DeviceProfilePresetId, accounts);
+        if (!string.IsNullOrWhiteSpace(account.DeviceProfilePresetID))
+            deviceProfileService.CleanupUnusedPreset(account.DeviceProfilePresetID, accounts);
 
         ApplySequentialSortOrder();
         repository.UpsertRange(accounts);
@@ -296,9 +277,9 @@ public sealed class AccountService : IAccountService
     /// </summary>
     public DeviceProfilePreset DeleteDeviceProfilePreset
     (
-        string presetId
+        string presetID
     ) =>
-        deviceProfileService.DeletePreset(presetId, accounts);
+        deviceProfileService.DeletePreset(presetID, accounts);
 
     /// <summary>
     ///     按账号解析设备配置.

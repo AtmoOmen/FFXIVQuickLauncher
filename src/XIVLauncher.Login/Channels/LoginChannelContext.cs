@@ -12,7 +12,7 @@ namespace XIVLauncher.Login.Channels;
 
 public sealed class LoginChannelContext
 {
-    private readonly HttpClient            loginHttpClient;
+    private readonly HttpClient            loginHTTPClient;
     private readonly CookieContainer       loginCookies;
     private readonly DeviceProfileSnapshot deviceProfile;
     private readonly string                casCID;
@@ -34,7 +34,7 @@ public sealed class LoginChannelContext
             CookieContainer = loginCookies
         };
 
-        loginHttpClient = new HttpClient(loginHandler);
+        loginHTTPClient = new HttpClient(loginHandler);
         casCID          = deviceProfile.CasCid;
         casDomainMode   = 0;
     }
@@ -60,7 +60,7 @@ public sealed class LoginChannelContext
             MaxExpansion     = FFXIV.MAX_EXPANSION,
             LoginType        = loginType,
             TGT              = tgt,
-            Guid             = guid,
+            GUID             = guid,
             DeviceProfile    = deviceProfile
         };
 
@@ -71,38 +71,38 @@ public sealed class LoginChannelContext
         };
     }
 
-    public Task<LoginResponse> GetJsonAsync
+    public Task<LoginResponse> GetJSONAsync
     (
         string            endPoint,
         List<string>      paras,
         string?           tgt               = null,
-        string            appId             = SdoInfos.LAUNCHER_APP_ID,
+        string            appID             = SdoInfos.LAUNCHER_APP_ID,
         CancellationToken cancellationToken = default
     ) =>
-        GetJsonAsSdoClient(endPoint, paras, tgt, appId, cancellationToken);
+        GetJSONAsSdoClient(endPoint, paras, tgt, appID, cancellationToken);
 
-    public async Task<string> GetGuidAsync
+    public async Task<string> GetGUIDAsync
     (
         CancellationToken cancellationToken = default
     )
     {
-        var result = await GetJsonAsSdoClient("getGuid.json", ["generateDynamicKey=1"], cancellationToken: cancellationToken).ConfigureAwait(false);
+        var result = await GetJSONAsSdoClient("getGuid.json", ["generateDynamicKey=1"], cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return result.ErrorType != 0 ?
                    throw new OAuthLoginException(result.ToString()) :
-                   result.Data.Guid;
+                   result.Data.GUID;
     }
 
     public Task<LoginResponse> GetSafePhoneSystemConfigAsync
     (
         CancellationToken cancellationToken = default
     ) =>
-        GetJsonAsSdoClient("/authen/v2/getSystemConfig", ["logintype=godown"], cancellationToken: cancellationToken);
+        GetJSONAsSdoClient("/authen/v2/getSystemConfig", ["logintype=godown"], cancellationToken: cancellationToken);
 
     public Task<LoginResponse> InitSafePhoneSmsLoginAsync
     (
         string            account,
-        string?           flowId            = null,
+        string?           flowID            = null,
         bool              isVoice           = false,
         CancellationToken cancellationToken = default
     )
@@ -113,39 +113,39 @@ public sealed class LoginChannelContext
             $"isVoice={(isVoice ? 1 : 0)}"
         };
 
-        if (!string.IsNullOrWhiteSpace(flowId))
-            paras.Add($"flowId={flowId}");
+        if (!string.IsNullOrWhiteSpace(flowID))
+            paras.Add($"flowID={flowID}");
 
-        return GetJsonAsSdoClient("/authen/v2/safePhoneSmsLogin/init", paras, cancellationToken: cancellationToken);
+        return GetJSONAsSdoClient("/authen/v2/safePhoneSmsLogin/init", paras, cancellationToken: cancellationToken);
     }
 
     public Task<LoginResponse> VerifySafePhoneCaptchaAsync
     (
-        string flowId,
+        string flowID,
         string captchaInfo
     ) =>
-        GetJsonAsSdoClient("/authen/v2/safePhoneSmsLogin/verifyCaptcha", [$"captchaInfo={captchaInfo}", $"flowId={flowId}"]);
+        GetJSONAsSdoClient("/authen/v2/safePhoneSmsLogin/verifyCaptcha", [$"captchaInfo={captchaInfo}", $"flowID={flowID}"]);
 
     public Task<LoginResponse> ConfirmSafePhoneSendAsync
     (
-        string            flowId,
+        string            flowID,
         bool              isVoice           = false,
         CancellationToken cancellationToken = default
     ) =>
-        GetJsonAsSdoClient("/authen/v2/safePhoneSmsLogin/confirmSend", [$"flowId={flowId}", $"isVoice={(isVoice ? 1 : 0)}"], cancellationToken: cancellationToken);
+        GetJSONAsSdoClient("/authen/v2/safePhoneSmsLogin/confirmSend", [$"flowID={flowID}", $"isVoice={(isVoice ? 1 : 0)}"], cancellationToken: cancellationToken);
 
     public Task<LoginResponse> ConfirmSafePhoneLoginAsync
     (
         string            account,
-        string            flowId,
+        string            flowID,
         string            verifyCode,
         bool              keepLogin,
         CancellationToken cancellationToken = default
     ) =>
-        GetJsonAsSdoClient
+        GetJSONAsSdoClient
         (
             "/authen/v2/safePhoneSmsLogin/confirmLogin",
-            [$"flowId={flowId}", $"inputUserId={account}", $"verifyCode={verifyCode}", $"keepLoginFlag={(keepLogin ? 1 : 0)}"],
+            [$"flowID={flowID}", $"inputUserId={account}", $"verifyCode={verifyCode}", $"keepLoginFlag={(keepLogin ? 1 : 0)}"],
             cancellationToken: cancellationToken
         );
 
@@ -165,7 +165,7 @@ public sealed class LoginChannelContext
             }
         );
 
-        return GetJsonAsSdoClient
+        return GetJSONAsSdoClient
         (
             "checkCodeLogin.json",
             [
@@ -184,21 +184,21 @@ public sealed class LoginChannelContext
 
     public async Task<byte[]> DownloadCaptchaImageAsync
     (
-        string            captchaUrl,
+        string            captchaURL,
         CancellationToken cancellationToken = default
     )
     {
-        var       requestUri = BuildCaptchaUri(captchaUrl);
-        using var request    = new HttpRequestMessage(HttpMethod.Get, requestUri);
+        var       requestURI = BuildCaptchaURI(captchaURL);
+        using var request    = new HttpRequestMessage(HttpMethod.Get, requestURI);
         request.Headers.AddWithoutValidation("Cache-Control", "no-cache");
         request.Headers.AddWithoutValidation
         (
             "User-Agent",
             "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 5.1; Trident/4.0; Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1; SV1) ; InfoPath.2; .NET CLR 2.0.50727; MS-RTC LM 8; .NET CLR 3.0.04506.648; .NET CLR 3.5.21022; .NET CLR 1.1.4322; .NET CLR 3.0.4506.2152; .NET CLR 3.5.30729)"
         );
-        request.Headers.AddWithoutValidation("Host", requestUri.Host);
+        request.Headers.AddWithoutValidation("Host", requestURI.Host);
 
-        using var response = await loginHttpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var response = await loginHTTPClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -210,7 +210,7 @@ public sealed class LoginChannelContext
         CancellationToken cancellationToken = default
     )
     {
-        var result = await GetJsonAsSdoClient
+        var result = await GetJSONAsSdoClient
                      (
                          "autoLogin.json",
                          [$"autoLoginSessionKey={Uri.EscapeDataString(autoLoginSessionKey)}", $"guid={guid}"],
@@ -230,8 +230,8 @@ public sealed class LoginChannelContext
         CancellationToken cancellationToken = default
     )
     {
-        // WeGame 渠道的 token 来自 sdologin.exe, 绑定的是游戏 appId, thirdPartyLogin 必须用 APP_ID 才能通过校验
-        var result = await GetJsonAsSdoClient
+        // WeGame 渠道的 token 来自 sdologin.exe, 绑定的是游戏 appID, thirdPartyLogin 必须用 APP_ID 才能通过校验
+        var result = await GetJSONAsSdoClient
                      (
                          "thirdPartyLogin",
                          [
@@ -240,7 +240,7 @@ public sealed class LoginChannelContext
                                  $"autoLoginFlag=1&autoLoginKeepTime={autoLoginKeepDays}" :
                                  "autoLoginFlag=0&autoLoginKeepTime=0"
                          ],
-                         appId: SdoInfos.APP_ID,
+                         appID: SdoInfos.APP_ID,
                          cancellationToken: cancellationToken
                      ).ConfigureAwait(false);
 
@@ -256,8 +256,8 @@ public sealed class LoginChannelContext
         CancellationToken cancellationToken = default
     )
     {
-        var result = await GetJsonAsSdoClient
-                             ("getAccountGroup", [$"serviceUrl={Uri.EscapeDataString(Links.SDO_SERVICE_URL)}", $"tgt={tgt}"], cancellationToken: cancellationToken)
+        var result = await GetJSONAsSdoClient
+                             ("getAccountGroup", [$"serviceURL={Uri.EscapeDataString(Links.SDO_SERVICE_URL)}", $"tgt={tgt}"], cancellationToken: cancellationToken)
                          .ConfigureAwait(false);
 
         if (result.ReturnCode != 0 || result.ErrorType != 0)
@@ -277,11 +277,11 @@ public sealed class LoginChannelContext
         CancellationToken cancellationToken = default
     )
     {
-        var result = await GetJsonAsSdoClient
+        var result = await GetJSONAsSdoClient
                      (
                          "accountGroupLogin",
                          [
-                             $"serviceUrl={Uri.EscapeDataString(Links.SDO_SERVICE_URL)}", $"tgt={tgt}", $"sndaId={sid}", "autoLoginFlag=1",
+                             $"serviceURL={Uri.EscapeDataString(Links.SDO_SERVICE_URL)}", $"tgt={tgt}", $"sndaID={sid}", "autoLoginFlag=1",
                              $"autoLoginKeepTime={autoLoginKeepDays}"
                          ],
                          cancellationToken: cancellationToken
@@ -298,7 +298,7 @@ public sealed class LoginChannelContext
         string            guid,
         CancellationToken cancellationToken = default
     ) =>
-        _ = await GetJsonAsSdoClient
+        _ = await GetJSONAsSdoClient
                 ("cancelPushMessageLogin.json", [$"pushMsgSessionKey={pushMSGSessionKey}", $"guid={guid}"], cancellationToken: cancellationToken).ConfigureAwait
                 (false);
 
@@ -309,7 +309,7 @@ public sealed class LoginChannelContext
         CancellationToken cancellationToken = default
     )
     {
-        var result = await GetJsonAsSdoClient
+        var result = await GetJSONAsSdoClient
                          ("sendPushMessage.json", [$"inputUserId={Uri.EscapeDataString(account)}"], cancellationToken: cancellationToken).ConfigureAwait(false);
         if (result.ReturnCode != 0)
             throw new LoginException(result.ReturnCode, result.Data.FailReason);
@@ -324,7 +324,7 @@ public sealed class LoginChannelContext
         CancellationToken cancellationToken = default
     )
     {
-        using var response = await SendSdoHttpRequestAsync(HttpMethod.Get, "getCodeKey.json", ["maxsize=89"], cancellationToken: cancellationToken).ConfigureAwait
+        using var response = await SendSdoHTTPRequestAsync(HttpMethod.Get, "getCodeKey.json", ["maxsize=89"], cancellationToken: cancellationToken).ConfigureAwait
                                  (false);
         var cookies = response.Headers.TryGetValues("Set-Cookie", out var setCookieValues) ?
                           setCookieValues :
@@ -352,32 +352,32 @@ public sealed class LoginChannelContext
     /// <summary>
     ///     使用 GAME_APP_ID 从已有 TGT 实时换取 session ticket
     /// </summary>
-    public async Task<string> GetSessionIdAsync
+    public async Task<string> GetSessionIDAsync
     (
         string tgt,
         string guid
     )
     {
-        _ = await GetPromotionInfoAsync(tgt, appId: SdoInfos.APP_ID).ConfigureAwait(false);
+        _ = await GetPromotionInfoAsync(tgt, appID: SdoInfos.APP_ID).ConfigureAwait(false);
         return await SsoLoginAsync(tgt, guid).ConfigureAwait(false);
     }
 
-    public async Task<Uri> GetWebLoginUriAsync
+    public async Task<Uri> GetWebLoginURIAsync
     (
         string tgt,
         string guid,
-        string serviceUrl,
-        string appId
+        string serviceURL,
+        string appID
     )
     {
-        if (!Uri.TryCreate(serviceUrl, UriKind.Absolute, out var serviceUri) || serviceUri.Scheme != Uri.UriSchemeHttps)
-            throw new ArgumentException("Service URL 必须是有效的 HTTPS 地址", nameof(serviceUrl));
-        if (string.IsNullOrWhiteSpace(appId))
-            throw new ArgumentException("App ID 不能为空", nameof(appId));
+        if (!Uri.TryCreate(serviceURL, UriKind.Absolute, out var serviceURI) || serviceURI.Scheme != Uri.UriSchemeHttps)
+            throw new ArgumentException("Service URL 必须是有效的 HTTPS 地址", nameof(serviceURL));
+        if (string.IsNullOrWhiteSpace(appID))
+            throw new ArgumentException("App ID 不能为空", nameof(appID));
 
-        _ = await GetPromotionInfoAsync(tgt, serviceUrl, appId).ConfigureAwait(false);
-        var ticket = await SsoLoginAsync(tgt, guid, appId).ConfigureAwait(false);
-        return BuildWebLoginUri(serviceUri, ticket);
+        _ = await GetPromotionInfoAsync(tgt, serviceURL, appID).ConfigureAwait(false);
+        var ticket = await SsoLoginAsync(tgt, guid, appID).ConfigureAwait(false);
+        return BuildWebLoginURI(serviceURI, ticket);
     }
 
     private static LoginResponse DeserializeLoginResponse
@@ -406,30 +406,30 @@ public sealed class LoginChannelContext
         }
     }
 
-    private async Task<HttpResponseMessage> SendSdoHttpRequestAsync
+    private async Task<HttpResponseMessage> SendSdoHTTPRequestAsync
     (
         HttpMethod            method,
         string                endPoint,
         IReadOnlyList<string> paras,
         string?               tgt               = null,
-        string                appId             = SdoInfos.LAUNCHER_APP_ID,
+        string                appID             = SdoInfos.LAUNCHER_APP_ID,
         CancellationToken     cancellationToken = default
     )
     {
-        using var request = GetSdoHttpRequestMessage(method, endPoint, paras, tgt, appId);
-        return await loginHttpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var request = GetSdoHTTPRequestMessage(method, endPoint, paras, tgt, appID);
+        return await loginHTTPClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
-    private HttpRequestMessage GetSdoHttpRequestMessage
+    private HttpRequestMessage GetSdoHTTPRequestMessage
     (
         HttpMethod            method,
         string                endPoint,
         IReadOnlyList<string> paras,
         string?               tgt   = null,
-        string                appId = SdoInfos.LAUNCHER_APP_ID
+        string                appID = SdoInfos.LAUNCHER_APP_ID
     )
     {
-        var request = new HttpRequestMessage(method, BuildSdoRequestUri(endPoint, paras, appId));
+        var request = new HttpRequestMessage(method, BuildSdoRequestURI(endPoint, paras, appID));
         request.Headers.AddWithoutValidation("Cache-Control", "no-cache");
         request.Headers.AddWithoutValidation
         (
@@ -448,7 +448,7 @@ public sealed class LoginChannelContext
         return request;
     }
 
-    private Uri BuildSdoRequestUri
+    private Uri BuildSdoRequestURI
     (
         string                endPoint,
         IReadOnlyList<string> paras,
@@ -461,7 +461,7 @@ public sealed class LoginChannelContext
         (
             [
                 "authenSource=1",
-                $"appId={appID}",
+                $"appID={appID}",
                 "areaId=1",
                 $"appIdSite={appID}",
                 "locale=zh_CN",
@@ -470,7 +470,7 @@ public sealed class LoginChannelContext
                 "endpointOS=1",
                 "version=21",
                 "customSecurityLevel=2",
-                $"deviceId={deviceProfile.DeviceId}",
+                $"deviceId={deviceProfile.DeviceID}",
                 "thirdLoginExtern=0",
                 $"macId={deviceProfile.MacAddress}",
                 "epIp=",
@@ -498,20 +498,20 @@ public sealed class LoginChannelContext
         }.Uri;
     }
 
-    private Uri BuildCaptchaUri
+    private Uri BuildCaptchaURI
     (
-        string captchaUrl
+        string captchaURL
     )
     {
-        if (Uri.TryCreate(captchaUrl, UriKind.Absolute, out var absoluteUri))
+        if (Uri.TryCreate(captchaURL, UriKind.Absolute, out var absoluteUri))
             return absoluteUri;
 
         var casDomain = Volatile.Read(ref casDomainMode) == 0 ?
                             SdoInfos.GLOBAL_CAS_DOMAIN :
                             SdoInfos.FALLBACK_CAS_DOMAIN;
-        var requestPath = captchaUrl.StartsWith('/')                                   ? captchaUrl
-                          : captchaUrl.StartsWith("authen/", StringComparison.Ordinal) ? $"/{captchaUrl}"
-                                                                                         : $"/authen/{captchaUrl}";
+        var requestPath = captchaURL.StartsWith('/')                                   ? captchaURL
+                          : captchaURL.StartsWith("authen/", StringComparison.Ordinal) ? $"/{captchaURL}"
+                                                                                         : $"/authen/{captchaURL}";
 
         return new UriBuilder(Uri.UriSchemeHttps, casDomain)
         {
@@ -519,13 +519,13 @@ public sealed class LoginChannelContext
         }.Uri;
     }
 
-    private static Uri BuildWebLoginUri
+    private static Uri BuildWebLoginURI
     (
-        Uri    serviceUri,
+        Uri    serviceURI,
         string ticket
     )
     {
-        var uriBuilder      = new UriBuilder(serviceUri);
+        var uriBuilder      = new UriBuilder(serviceURI);
         var ticketParameter = $"ticket={Uri.EscapeDataString(ticket)}";
         uriBuilder.Query = string.IsNullOrEmpty(uriBuilder.Query) ?
                                ticketParameter :
@@ -533,12 +533,12 @@ public sealed class LoginChannelContext
         return uriBuilder.Uri;
     }
 
-    private async Task<LoginResponse> GetJsonAsSdoClient
+    private async Task<LoginResponse> GetJSONAsSdoClient
     (
         string                endPoint,
         IReadOnlyList<string> paras,
         string?               tgt               = null,
-        string                appId             = SdoInfos.LAUNCHER_APP_ID,
+        string                appID             = SdoInfos.LAUNCHER_APP_ID,
         CancellationToken     cancellationToken = default
     )
     {
@@ -548,7 +548,7 @@ public sealed class LoginChannelContext
         {
             try
             {
-                using var response = await SendSdoHttpRequestAsync(HttpMethod.Get, endPoint, paras, tgt, appId, cancellationToken).ConfigureAwait(false);
+                using var response = await SendSdoHTTPRequestAsync(HttpMethod.Get, endPoint, paras, tgt, appID, cancellationToken).ConfigureAwait(false);
                 var       reply    = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
                 return DeserializeLoginResponse(endPoint, reply);
             }
@@ -573,7 +573,7 @@ public sealed class LoginChannelContext
         if (Interlocked.CompareExchange(ref casDomainMode, 1, 0) != 0)
             return false;
 
-        Log.Error(ex, "[LoginChannelContext] GetJsonAsSdoClient 发生异常，切换备用域名");
+        Log.Error(ex, "[LoginChannelContext] GetJSONAsSdoClient 发生异常，切换备用域名");
         return true;
     }
 
@@ -581,10 +581,10 @@ public sealed class LoginChannelContext
     (
         string tgt,
         string guid,
-        string appId = SdoInfos.APP_ID
+        string appID = SdoInfos.APP_ID
     )
     {
-        var result = await GetJsonAsSdoClient("ssoLogin.json", [$"tgt={tgt}", $"guid={guid}"], tgt, appId).ConfigureAwait(false);
+        var result = await GetJSONAsSdoClient("ssoLogin.json", [$"tgt={tgt}", $"guid={guid}"], tgt, appID).ConfigureAwait(false);
         return result.ReturnCode != 0 ?
                    throw new LoginException(result.ReturnCode, result.Data.FailReason) :
                    result.Data.Ticket;
@@ -593,15 +593,15 @@ public sealed class LoginChannelContext
     private async Task<LoginResponse> GetPromotionInfoAsync
     (
         string  tgt,
-        string? serviceUrl = null,
-        string  appId      = SdoInfos.APP_ID
+        string? serviceURL = null,
+        string  appID      = SdoInfos.APP_ID
     )
     {
         var paras = new List<string> { $"tgt={tgt}" };
-        if (serviceUrl != null)
-            paras.Add($"serviceUrl={Uri.EscapeDataString(serviceUrl)}");
+        if (serviceURL != null)
+            paras.Add($"serviceUrl={Uri.EscapeDataString(serviceURL)}");
 
-        var result = await GetJsonAsSdoClient("getPromotionInfo.json", paras, tgt, appId).ConfigureAwait(false);
+        var result = await GetJSONAsSdoClient("getPromotionInfo.json", paras, tgt, appID).ConfigureAwait(false);
         return result.ReturnCode != 0 ?
                    throw new LoginException(result.ReturnCode, result.Data.FailReason) :
                    result;

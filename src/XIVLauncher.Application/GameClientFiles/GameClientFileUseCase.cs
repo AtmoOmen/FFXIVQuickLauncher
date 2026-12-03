@@ -4,32 +4,15 @@ using XIVLauncher.Settings;
 namespace XIVLauncher.Application.GameClientFiles;
 
 public sealed class GameClientFileUseCase
+(
+    ISettingsStore            settingsStore,
+    IGameFileTaskPresenter    presenter,
+    GameUpdateHandler         updateHandler,
+    GameRepairHandler         repairHandler,
+    GameIntegrityCheckHandler integrityCheckHandler,
+    GameFreshInstallHandler   freshInstallHandler
+)
 {
-    private readonly GameFreshInstallHandler   freshInstallHandler;
-    private readonly GameIntegrityCheckHandler integrityCheckHandler;
-    private readonly IGameFileTaskPresenter    presenter;
-    private readonly GameRepairHandler         repairHandler;
-    private readonly ISettingsStore            settingsStore;
-    private readonly GameUpdateHandler         updateHandler;
-
-    public GameClientFileUseCase
-    (
-        ISettingsStore            settingsStore,
-        IGameFileTaskPresenter    presenter,
-        GameUpdateHandler         updateHandler,
-        GameRepairHandler         repairHandler,
-        GameIntegrityCheckHandler integrityCheckHandler,
-        GameFreshInstallHandler   freshInstallHandler
-    )
-    {
-        this.settingsStore         = settingsStore;
-        this.presenter             = presenter;
-        this.updateHandler         = updateHandler;
-        this.repairHandler         = repairHandler;
-        this.integrityCheckHandler = integrityCheckHandler;
-        this.freshInstallHandler   = freshInstallHandler;
-    }
-
     public async Task<GameClientFileTaskResult> RunAsync
     (
         GameClientFileTaskKind kind,

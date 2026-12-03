@@ -81,7 +81,7 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
             if (activeEntry == null)
                 return;
 
-            var selectedAccountId = SelectedEntry?.Account.ID;
+            var selectedAccountID = SelectedEntry?.Account.ID;
             var account           = FindTrackedAccount(activeEntry.Account);
             account.QuickLoginEnabled = !value;
 
@@ -92,7 +92,7 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
             }
 
             accountService.Save();
-            RefreshEntries(selectedAccountId);
+            RefreshEntries(selectedAccountID);
         }
     }
 
@@ -165,14 +165,14 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
             return;
 
         var removedUserName   = activeEntry.Account.UserName;
-        var selectedAccountId = SelectedEntry?.Account.ID;
+        var selectedAccountID = SelectedEntry?.Account.ID;
         AccountSwitcherEntry.RemoveCustomProfileImage(activeEntry.Account);
         accountService.RemoveAccount(activeEntry.Account);
         RefreshEntries
         (
-            selectedAccountId == activeEntry.Account.ID ?
+            selectedAccountID == activeEntry.Account.ID ?
                 null :
-                selectedAccountId
+                selectedAccountID
         );
         AccountRemoved?.Invoke(removedUserName);
     }
@@ -219,15 +219,15 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
 
     public void RefreshEntries
     (
-        string? selectedAccountId          = null,
+        string? selectedAccountID          = null,
         bool    useCurrentAccountSelection = true
     )
     {
         ContextEntry = null;
         if (useCurrentAccountSelection)
-            selectedAccountId ??= SelectedEntry?.Account.ID;
-        if (string.IsNullOrWhiteSpace(selectedAccountId) && useCurrentAccountSelection && accountService.HasCurrentAccountSelection)
-            selectedAccountId = accountService.CurrentAccountID;
+            selectedAccountID ??= SelectedEntry?.Account.ID;
+        if (string.IsNullOrWhiteSpace(selectedAccountID) && useCurrentAccountSelection && accountService.HasCurrentAccountSelection)
+            selectedAccountID = accountService.CurrentAccountID;
 
         Entries.Clear();
 
@@ -247,9 +247,9 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
             Entries.Add(entry);
         }
 
-        SelectedEntry = string.IsNullOrWhiteSpace(selectedAccountId) ?
+        SelectedEntry = string.IsNullOrWhiteSpace(selectedAccountID) ?
                             null :
-                            Entries.FirstOrDefault(entry => entry.Account.ID == selectedAccountId);
+                            Entries.FirstOrDefault(entry => entry.Account.ID == selectedAccountID);
 
         ApplySearchFilter(SearchText);
     }

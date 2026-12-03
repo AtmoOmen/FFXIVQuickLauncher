@@ -7,20 +7,11 @@ using XIVLauncher.GamePatch.Integrity.Models;
 namespace XIVLauncher.Application.GameClientFiles;
 
 public sealed class GameIntegrityCheckHandler
+(
+    AppPaths          appPaths,
+    GameRepairHandler repairHandler
+)
 {
-    private readonly AppPaths          appPaths;
-    private readonly GameRepairHandler repairHandler;
-
-    public GameIntegrityCheckHandler
-    (
-        AppPaths          appPaths,
-        GameRepairHandler repairHandler
-    )
-    {
-        this.appPaths      = appPaths;
-        this.repairHandler = repairHandler;
-    }
-
     public async Task<GameClientFileTaskResult> RunAsync
     (
         IGameFileTaskSession session,

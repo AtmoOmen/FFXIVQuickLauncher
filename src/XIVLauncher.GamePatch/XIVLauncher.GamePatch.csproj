@@ -15,6 +15,10 @@
         <Deterministic>true</Deterministic>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="DailyRoutines.CodeAnalysis">
+          <PrivateAssets>all</PrivateAssets>
+          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
         <PackageReference Include="Serilog"/>
         <PackageReference Include="SharedMemory"/>
         <PackageReference Update="Microsoft.CodeAnalysis.NetAnalyzers"/>

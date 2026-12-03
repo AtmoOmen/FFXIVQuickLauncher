@@ -39,7 +39,7 @@ public interface IAccountService
 
     Task<CredTypeApplyResult> ChangeCredTypeAsync(CredType requestedType);
 
-    DeviceProfilePreset DeleteDeviceProfilePreset(string presetId);
+    DeviceProfilePreset DeleteDeviceProfilePreset(string presetID);
 
     ResolvedDeviceProfile ResolveDeviceProfile(XIVAccount account);
 

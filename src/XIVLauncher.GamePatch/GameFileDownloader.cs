@@ -23,7 +23,7 @@ public class GameFileDownloader : IDisposable
     private readonly List<ulong>                       sizes           = [];
 
     private long   lastProgressTimestamp;
-    private string downloadBaseUrl = null!;
+    private string downloadBaseURL = null!;
     private string dataVersion     = null!;
 
     public GameFileDownloader()
@@ -50,7 +50,7 @@ public class GameFileDownloader : IDisposable
     public void Construct
     (
         IEnumerable<IntegrityPathEntry> targets,
-        string                          baseUrl,
+        string                          baseURL,
         string                          version
     )
     {
@@ -61,7 +61,7 @@ public class GameFileDownloader : IDisposable
         queuedDownloads.Clear();
         Interlocked.Exchange(ref lastProgressTimestamp, 0);
 
-        downloadBaseUrl = baseUrl ?? throw new ArgumentNullException(nameof(baseUrl));
+        downloadBaseURL = baseURL ?? throw new ArgumentNullException(nameof(baseURL));
         dataVersion     = version ?? throw new ArgumentNullException(nameof(version));
 
         if (client.DefaultRequestHeaders.UserAgent.Count == 0)
@@ -214,17 +214,17 @@ public class GameFileDownloader : IDisposable
             {
                 ReportInstallProgress
                     (targetIndex, 0, expectedSize, Interlocked.Read(ref progressState.Downloaded), progressState.Total, InstallTaskState.Connecting);
-                var downloadUrl = GetDownloadUrl(downloadPath);
+                var downloadURL = GetDownloadURL(downloadPath);
                 Log.Information
                 (
                     "Downloading {RelativePath} from {DownloadUrl}, attempt {Attempt}/{AttemptCount}",
                     relativePath,
-                    downloadUrl,
+                    downloadURL,
                     attempt + 1,
                     DOWNLOAD_ATTEMPT_COUNT
                 );
 
-                using var response = await client.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                using var response = await client.GetAsync(downloadURL, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();
 
                 var contentLength = response.Content.Headers.ContentLength;
@@ -412,17 +412,17 @@ public class GameFileDownloader : IDisposable
 
     internal static string GetFileKey
     (
-        string appId,
+        string appID,
         string version,
         string filePath
     )
     {
-        var inputBytes = Encoding.Unicode.GetBytes($"{appId}_{version}_{filePath}");
+        var inputBytes = Encoding.Unicode.GetBytes($"{appID}_{version}_{filePath}");
         var hashBytes  = MD5.HashData(inputBytes);
         return Convert.ToHexString(hashBytes);
     }
 
-    private Uri GetDownloadUrl
+    private Uri GetDownloadURL
     (
         string filePath
     )
@@ -432,7 +432,7 @@ public class GameFileDownloader : IDisposable
         var directoryPath = pathEnd < 0 ?
                                 string.Empty :
                                 filePath[..pathEnd].Replace('\\', '/');
-        var uri = new Uri($"{downloadBaseUrl}/{directoryPath}/{GetFileKey(filePath)}");
+        var uri = new Uri($"{downloadBaseURL}/{directoryPath}/{GetFileKey(filePath)}");
         return CDNLinkSigner.Sign(uri);
     }
 

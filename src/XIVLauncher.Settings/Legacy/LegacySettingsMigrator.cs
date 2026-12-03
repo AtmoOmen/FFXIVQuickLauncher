@@ -57,7 +57,7 @@ internal static class LegacySettingsMigrator
                 CurrentAccountID = legacy.CurrentAccountID,
                 CredType         = legacy.CredType
             },
-            Ui = new()
+            UI = new()
             {
                 MainWindowPlacement = legacy.MainWindowPlacement
             },

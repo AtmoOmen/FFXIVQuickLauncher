@@ -14,7 +14,7 @@ public static class HttpResponseDiagnostics
         throw await CreateFailureExceptionAsync(response, null, cancellationToken).ConfigureAwait(false);
     }
 
-    public static HttpRequestException? FindHttpRequestException(this Exception exception)
+    public static HttpRequestException? FindHTTPRequestException(this Exception exception)
     {
         for (var current = exception; current != null; current = current.InnerException)
         {
@@ -27,7 +27,7 @@ public static class HttpResponseDiagnostics
                 {
                     foreach (var innerException in aggregateException.InnerExceptions)
                     {
-                        var found = innerException.FindHttpRequestException();
+                        var found = innerException.FindHTTPRequestException();
                         if (found != null)
                             return found;
                     }

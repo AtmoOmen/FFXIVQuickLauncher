@@ -26,7 +26,7 @@ public static class NativeAclFix
             0
         );
 
-        if (PInvoke.SetEntriesInAcl(1, ref pExplicitAccess, IntPtr.Zero, out var newAcl) != 0)
+        if (PInvoke.SetEntriesInAcl(1, ref pExplicitAccess, nint.Zero, out var newAcl) != 0)
             throw new Win32Exception(Marshal.GetLastWin32Error());
 
         if (!PInvoke.InitializeSecurityDescriptor(out var secDesc, PInvoke.SECURITY_DESCRIPTOR_REVISION))
@@ -40,7 +40,7 @@ public static class NativeAclFix
         Marshal.StructureToPtr(secDesc, psecDesc, true);
 
         var lpProcessInformation = new PInvoke.PROCESS_INFORMATION();
-        var lpEnvironment        = IntPtr.Zero;
+        var lpEnvironment        = nint.Zero;
 
         try
         {
@@ -79,10 +79,10 @@ public static class NativeAclFix
                     null!,
                     $"\"{exePath}\" {arguments}",
                     ref lpProcessAttributes,
-                    IntPtr.Zero,
+                    nint.Zero,
                     false,
                     PInvoke.CREATE_SUSPENDED,
-                    IntPtr.Zero,
+                    nint.Zero,
                     workingDir,
                     ref lpStartupInfo,
                     out lpProcessInformation
@@ -113,7 +113,7 @@ public static class NativeAclFix
 
                     Thread.Sleep(100);
                 }
-                while (IntPtr.Zero == TryFindGameWindow(process));
+                while (nint.Zero == TryFindGameWindow(process));
             }
             catch (Exception ex)
             {
@@ -126,11 +126,11 @@ public static class NativeAclFix
                     PInvoke.GetCurrentProcess(),
                     PInvoke.SE_OBJECT_TYPE.SE_KERNEL_OBJECT,
                     PInvoke.SECURITY_INFORMATION.DACL_SECURITY_INFORMATION,
-                    IntPtr.Zero,
-                    IntPtr.Zero,
+                    nint.Zero,
+                    nint.Zero,
                     out var pACL,
-                    IntPtr.Zero,
-                    IntPtr.Zero
+                    nint.Zero,
+                    nint.Zero
                 ) !=
                 0)
                 throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -140,10 +140,10 @@ public static class NativeAclFix
                     lpProcessInformation.hProcess,
                     PInvoke.SE_OBJECT_TYPE.SE_KERNEL_OBJECT,
                     PInvoke.SECURITY_INFORMATION.DACL_SECURITY_INFORMATION | PInvoke.SECURITY_INFORMATION.UNPROTECTED_DACL_SECURITY_INFORMATION,
-                    IntPtr.Zero,
-                    IntPtr.Zero,
+                    nint.Zero,
+                    nint.Zero,
                     pACL,
-                    IntPtr.Zero
+                    nint.Zero
                 ) !=
                 0)
                 throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -167,7 +167,7 @@ public static class NativeAclFix
         {
             Marshal.FreeHGlobal(psecDesc);
 
-            if (!Equals(lpEnvironment, IntPtr.Zero))
+            if (!Equals(lpEnvironment, nint.Zero))
                 Marshal.FreeHGlobal(lpEnvironment);
 
             PInvoke.CloseHandle(lpProcessInformation.hThread);
@@ -176,7 +176,7 @@ public static class NativeAclFix
         return process;
     }
 
-    private static void DisableSeDebug(IntPtr ProcessHandle)
+    private static void DisableSeDebug(nint ProcessHandle)
     {
         if (!PInvoke.OpenProcessToken(ProcessHandle, PInvoke.TOKEN_QUERY | PInvoke.TOKEN_ADJUST_PRIVILEGES, out var TokenHandle))
             throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -209,7 +209,7 @@ public static class NativeAclFix
             TokenPrivileges.Privileges[0].Luid       = luidDebugPrivilege;
             TokenPrivileges.Privileges[0].Attributes = PInvoke.SE_PRIVILEGE_REMOVED;
 
-            if (!PInvoke.AdjustTokenPrivileges(TokenHandle, false, ref TokenPrivileges, 0, IntPtr.Zero, 0))
+            if (!PInvoke.AdjustTokenPrivileges(TokenHandle, false, ref TokenPrivileges, 0, nint.Zero, 0))
                 throw new Win32Exception(Marshal.GetLastWin32Error());
         }
 
@@ -217,22 +217,22 @@ public static class NativeAclFix
     }
 
     [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr FindWindowEx(IntPtr parentHandle, IntPtr hWndChildAfter, string className, IntPtr windowTitle);
+    private static extern nint FindWindowEx(nint parentHandle, nint hWndChildAfter, string className, nint windowTitle);
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+    [DllImport("user32.dll", SetLastError = true, EntryPoint = "GetWindowThreadProcessId")]
+    private static extern uint GetWindowThreadProcessID(nint hWnd, out uint lpdwProcessID);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool IsWindowVisible(IntPtr hWnd);
+    private static extern bool IsWindowVisible(nint hWnd);
 
-    private static IntPtr TryFindGameWindow(Process process)
+    private static nint TryFindGameWindow(Process process)
     {
-        var hwnd = IntPtr.Zero;
+        var hwnd = nint.Zero;
 
-        while (IntPtr.Zero != (hwnd = FindWindowEx(IntPtr.Zero, hwnd, "FFXIVGAME", IntPtr.Zero)))
+        while (nint.Zero != (hwnd = FindWindowEx(nint.Zero, hwnd, "FFXIVGAME", nint.Zero)))
         {
-            _ = GetWindowThreadProcessId(hwnd, out var pid);
+            _ = GetWindowThreadProcessID(hwnd, out var pid);
 
             if (pid == process.Id && IsWindowVisible(hwnd))
                 break;
@@ -315,15 +315,15 @@ public static class NativeAclFix
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto, Pack = 0)]
         public struct TRUSTEE : IDisposable
         {
-            public  IntPtr                     pMultipleTrustee;
+            public  nint                       pMultipleTrustee;
             public  MULTIPLE_TRUSTEE_OPERATION MultipleTrusteeOperation;
             public  TRUSTEE_FORM               TrusteeForm;
             public  TRUSTEE_TYPE               TrusteeType;
-            private IntPtr                     ptstrName;
+            private nint                       ptstrName;
 
             void IDisposable.Dispose()
             {
-                if (ptstrName != IntPtr.Zero) Marshal.Release(ptstrName);
+                if (ptstrName != nint.Zero) Marshal.Release(ptstrName);
             }
 
             public string Name => Marshal.PtrToStringAuto(ptstrName) ?? string.Empty;
@@ -344,10 +344,10 @@ public static class NativeAclFix
             public byte   Revision;
             public byte   Sbz1;
             public ushort Control;
-            public IntPtr Owner;
-            public IntPtr Group;
-            public IntPtr Sacl;
-            public IntPtr Dacl;
+            public nint   Owner;
+            public nint   Group;
+            public nint   Sacl;
+            public nint   Dacl;
         }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -367,27 +367,27 @@ public static class NativeAclFix
             public int    dwFlags;
             public short  wShowWindow;
             public short  cbReserved2;
-            public IntPtr lpReserved2;
-            public IntPtr hStdInput;
-            public IntPtr hStdOutput;
-            public IntPtr hStdError;
+            public nint   lpReserved2;
+            public nint   hStdInput;
+            public nint   hStdOutput;
+            public nint   hStdError;
         }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct PROCESS_INFORMATION
         {
-            public IntPtr hProcess;
-            public IntPtr hThread;
-            public int    dwProcessId;
-            public uint   dwThreadId;
+            public nint hProcess;
+            public nint hThread;
+            public int  dwProcessID;
+            public uint dwThreadID;
         }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct SECURITY_ATTRIBUTES
         {
-            public int    nLength;
-            public IntPtr lpSecurityDescriptor;
-            public bool   bInheritHandle;
+            public int  nLength;
+            public nint lpSecurityDescriptor;
+            public bool bInheritHandle;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -424,16 +424,22 @@ public static class NativeAclFix
 
         [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Auto)]
         public static extern void BuildExplicitAccessWithName
-            (ref EXPLICIT_ACCESS pExplicitAccess, string pTrusteeName, uint AccessPermissions, uint AccessMode, uint Inheritance);
+        (
+            ref EXPLICIT_ACCESS pExplicitAccess,
+            string              pTrusteeName,
+            uint                AccessPermissions,
+            uint                AccessMode,
+            uint                Inheritance
+        );
 
         [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Auto)]
-        public static extern int SetEntriesInAcl(int cCountOfExplicitEntries, ref EXPLICIT_ACCESS pListOfExplicitEntries, IntPtr OldAcl, out IntPtr NewAcl);
+        public static extern int SetEntriesInAcl(int cCountOfExplicitEntries, ref EXPLICIT_ACCESS pListOfExplicitEntries, nint OldAcl, out nint NewAcl);
 
         [DllImport("advapi32.dll", SetLastError = true)]
         public static extern bool InitializeSecurityDescriptor(out SECURITY_DESCRIPTOR pSecurityDescriptor, uint dwRevision);
 
         [DllImport("advapi32.dll", SetLastError = true)]
-        public static extern bool SetSecurityDescriptorDacl(ref SECURITY_DESCRIPTOR pSecurityDescriptor, bool bDaclPresent, IntPtr pDacl, bool bDaclDefaulted);
+        public static extern bool SetSecurityDescriptorDacl(ref SECURITY_DESCRIPTOR pSecurityDescriptor, bool bDaclPresent, nint pDacl, bool bDaclDefaulted);
 
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Auto)]
         public static extern bool CreateProcess
@@ -441,52 +447,67 @@ public static class NativeAclFix
             string                       lpApplicationName,
             string                       lpCommandLine,
             ref SECURITY_ATTRIBUTES      lpProcessAttributes,
-            IntPtr                       lpThreadAttributes,
+            nint                         lpThreadAttributes,
             bool                         bInheritHandles,
             uint                         dwCreationFlags,
-            IntPtr                       lpEnvironment,
+            nint                         lpEnvironment,
             string                       lpCurrentDirectory,
             [In] ref STARTUPINFO         lpStartupInfo,
             out      PROCESS_INFORMATION lpProcessInformation
         );
 
         [DllImport("kernel32.dll", SetLastError = true)]
-        public static extern bool CloseHandle(IntPtr hObject);
+        public static extern bool CloseHandle(nint hObject);
 
         [DllImport("kernel32.dll", SetLastError = true)]
-        public static extern uint ResumeThread(IntPtr hThread);
+        public static extern uint ResumeThread(nint hThread);
 
         [DllImport("advapi32.dll", SetLastError = true)]
-        public static extern bool OpenProcessToken(IntPtr ProcessHandle, uint DesiredAccess, out IntPtr TokenHandle);
+        public static extern bool OpenProcessToken(nint ProcessHandle, uint DesiredAccess, out nint TokenHandle);
 
         [DllImport("advapi32.dll", SetLastError = true)]
         public static extern bool LookupPrivilegeValue(string lpSystemName, string lpName, ref LUID lpLuid);
 
         [DllImport("advapi32.dll", SetLastError = true)]
-        public static extern bool PrivilegeCheck(IntPtr ClientToken, ref PRIVILEGE_SET RequiredPrivileges, out bool pfResult);
+        public static extern bool PrivilegeCheck(nint ClientToken, ref PRIVILEGE_SET RequiredPrivileges, out bool pfResult);
 
         [DllImport("advapi32.dll", SetLastError = true)]
         public static extern bool AdjustTokenPrivileges
-            (IntPtr TokenHandle, bool DisableAllPrivileges, ref TOKEN_PRIVILEGES NewState, uint BufferLengthInBytes, IntPtr PreviousState, uint ReturnLengthInBytes);
+        (
+            nint                 TokenHandle,
+            bool                 DisableAllPrivileges,
+            ref TOKEN_PRIVILEGES NewState,
+            uint                 BufferLengthInBytes,
+            nint                 PreviousState,
+            uint                 ReturnLengthInBytes
+        );
 
         [DllImport("advapi32.dll", SetLastError = true)]
         public static extern uint GetSecurityInfo
         (
-            IntPtr               handle,
+            nint                 handle,
             SE_OBJECT_TYPE       ObjectType,
             SECURITY_INFORMATION SecurityInfo,
-            IntPtr               pSidOwner,
-            IntPtr               pSidGroup,
-            out IntPtr           pDacl,
-            IntPtr               pSacl,
-            IntPtr               pSecurityDescriptor
+            nint                 pSidOwner,
+            nint                 pSidGroup,
+            out nint             pDacl,
+            nint                 pSacl,
+            nint                 pSecurityDescriptor
         );
 
         [DllImport("advapi32.dll", SetLastError = true)]
         public static extern uint SetSecurityInfo
-            (IntPtr handle, SE_OBJECT_TYPE ObjectType, SECURITY_INFORMATION SecurityInfo, IntPtr psidOwner, IntPtr psidGroup, IntPtr pDacl, IntPtr pSacl);
+        (
+            nint                 handle,
+            SE_OBJECT_TYPE       ObjectType,
+            SECURITY_INFORMATION SecurityInfo,
+            nint                 psidOwner,
+            nint                 psidGroup,
+            nint                 pDacl,
+            nint                 pSacl
+        );
 
         [DllImport("kernel32.dll", SetLastError = true)]
-        public static extern IntPtr GetCurrentProcess();
+        public static extern nint GetCurrentProcess();
     }
 }

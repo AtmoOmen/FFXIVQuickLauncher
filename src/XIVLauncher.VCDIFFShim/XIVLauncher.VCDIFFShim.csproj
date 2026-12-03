@@ -25,6 +25,10 @@
         <SkipXdeltaShim Condition="'$(SkipXdeltaShim)' == ''">false</SkipXdeltaShim>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="DailyRoutines.CodeAnalysis">
+          <PrivateAssets>all</PrivateAssets>
+          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
         <PackageReference Include="Serilog"/>
         <PackageReference Include="Serilog.Sinks.Console"/>
         <PackageReference Include="Serilog.Sinks.File"/>

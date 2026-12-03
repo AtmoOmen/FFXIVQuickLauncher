@@ -143,14 +143,14 @@ public sealed class MainWindowLoginUIService
             }
         );
 
-    public async Task<bool> TryElevatedCopyVersionDllAsync
+    public async Task<bool> TryElevatedCopyVersionDLLAsync
     (
         string            sourcePath,
         string            destinationPath,
         CancellationToken cancellationToken
     )
     {
-        var result = window.Dispatcher.Invoke(PromptElevatedVersionDllCopy);
+        var result = window.Dispatcher.Invoke(PromptElevatedVersionDLLCopy);
         if (result != MessageBoxResult.OK)
             return false;
 
@@ -237,7 +237,7 @@ public sealed class MainWindowLoginUIService
         return dialog.ShowDialog() == true;
     }
 
-    private MessageBoxResult PromptElevatedVersionDllCopy() =>
+    private MessageBoxResult PromptElevatedVersionDLLCopy() =>
         CustomMessageBox.Builder
                         .NewFrom("写入 WeGame 安装目录失败, 需要管理员权限\n点击\"确定\"后系统会弹出权限确认窗口, 请同意继续")
                         .WithImage(MessageBoxImage.Warning)

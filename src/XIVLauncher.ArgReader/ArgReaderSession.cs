@@ -18,7 +18,7 @@ public sealed class ArgReaderSession : IAsyncDisposable
     private TaskCompletionSource<ArgReaderMessage>? pendingResponseSignal;
     private TaskCompletionSource<GoodbyeMessage>?   goodbyeSignal;
     private Process?                                process;
-    private int?                                    lastReadProcessId;
+    private int?                                    lastReadProcessID;
     private int                                     isStopping;
     private int                                     isDisposed;
 
@@ -47,7 +47,7 @@ public sealed class ArgReaderSession : IAsyncDisposable
         }
     }
 
-    public async Task<GameArgumentInterop.LoginData> ReadLoginDataAsync(int processId, CancellationToken cancellationToken = default)
+    public async Task<GameArgumentInterop.LoginData> ReadLoginDataAsync(int processID, CancellationToken cancellationToken = default)
     {
         ThrowIfDisposed();
         await commandLock.WaitAsync(cancellationToken);
@@ -60,14 +60,14 @@ public sealed class ArgReaderSession : IAsyncDisposable
             if (Interlocked.CompareExchange(ref pendingResponseSignal, responseSignal, null) is not null)
                 throw new InvalidOperationException("[ArgReaderIPC] 当前已有正在执行的命令");
 
-            channel.Send(new ReadLoginDataRequest(processId));
+            channel.Send(new ReadLoginDataRequest(processID));
 
-            var response = await WaitWithTimeoutAsync(responseSignal.Task, CommandTimeout, $"[ArgReaderIPC] 读取进程 {processId} 参数超时", cancellationToken);
+            var response = await WaitWithTimeoutAsync(responseSignal.Task, CommandTimeout, $"[ArgReaderIPC] 读取进程 {processID} 参数超时", cancellationToken);
             if (response is not ReadLoginDataSucceeded succeeded)
                 throw new InvalidOperationException($"[ArgReaderIPC] 收到意外响应: {response.GetType().Name}");
 
-            lastReadProcessId = processId;
-            Log.Information("[ArgReaderIPC] 已读取进程 {ProcessId} 参数", processId);
+            lastReadProcessID = processID;
+            Log.Information("[ArgReaderIPC] 已读取进程 {ProcessID} 参数", processID);
             return succeeded.Data;
         }
         finally
@@ -99,7 +99,7 @@ public sealed class ArgReaderSession : IAsyncDisposable
                 (
                     killTargetProcess,
                     killTargetProcess ?
-                        lastReadProcessId :
+                        lastReadProcessID :
                         null
                 )
             );

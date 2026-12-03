@@ -110,7 +110,7 @@ public partial class ChangelogWindow
         public string Version { get; set; } = string.Empty;
 
         [JsonPropertyName("url")]
-        public string Url { get; set; } = string.Empty;
+        public string URL { get; set; } = string.Empty;
 
         [JsonPropertyName("changelog")]
         public string Changelog { get; set; } = string.Empty;

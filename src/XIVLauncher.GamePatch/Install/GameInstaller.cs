@@ -5,6 +5,10 @@ using XIVLauncher.GamePatch.Integrity.Models;
 namespace XIVLauncher.GamePatch.Install;
 
 public sealed class GameInstaller
+(
+    string   gamePath,
+    TimeSpan progressUpdateInterval
+)
 {
     public long                                Speed                   => speedEstimator.Speed;
     public int                                 TaskIndex               { get; private set; }
@@ -15,20 +19,9 @@ public sealed class GameInstaller
     public GameFileDownloader.InstallTaskState CurrentMetaInstallState { get; private set; } = GameFileDownloader.InstallTaskState.NotStarted;
     public InstallState                        State                   { get; private set; } = InstallState.NotStarted;
 
-    private readonly string                  gamePath;
-    private readonly TimeSpan                progressUpdateInterval;
-    private readonly TransferSpeedEstimator  speedEstimator = new();
-    private          CancellationTokenSource cts            = new();
+    private readonly TransferSpeedEstimator speedEstimator = new();
 
-    public GameInstaller
-    (
-        string   gamePath,
-        TimeSpan progressUpdateInterval
-    )
-    {
-        this.gamePath               = gamePath;
-        this.progressUpdateInterval = progressUpdateInterval;
-    }
+    private CancellationTokenSource cts = new();
 
     public async Task RunAsync
     (
@@ -85,7 +78,7 @@ public sealed class GameInstaller
 
             try
             {
-                downloader.Construct(installTargets, remoteIntegrity.BaseUrl, remoteIntegrity.DataVersion);
+                downloader.Construct(installTargets, remoteIntegrity.BaseURL, remoteIntegrity.DataVersion);
 
                 TaskCount               = targetRelativePaths.Count;
                 State                   = InstallState.Installing;

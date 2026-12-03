@@ -132,12 +132,12 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
 
     private const int BYTES_TO_MB = 1048576;
 
-    private readonly IAccountService        _accountService;
-    private readonly AppPaths               _appPaths;
-    private readonly ICredentialService     _credentialService;
-    private readonly IDialogService         _dialogService;
-    private readonly IExternalLaunchService _externalLaunchService;
-    private readonly ISettingsStore         _settingsStore;
+    private readonly IAccountService        accountService;
+    private readonly AppPaths               appPaths;
+    private readonly ICredentialService     credentialService;
+    private readonly IDialogService         dialogService;
+    private readonly IExternalLaunchService externalLaunchService;
+    private readonly ISettingsStore         settingsStore;
 
     internal SettingsWindowViewModel
     (
@@ -149,12 +149,12 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         AppPaths               appPaths
     )
     {
-        _settingsStore         = settingsStore;
-        _accountService        = accountService;
-        _credentialService     = credentialService;
-        _dialogService         = dialogService;
-        _externalLaunchService = externalLaunchService;
-        _appPaths              = appPaths;
+        this.settingsStore         = settingsStore;
+        this.accountService        = accountService;
+        this.credentialService     = credentialService;
+        this.dialogService         = dialogService;
+        this.externalLaunchService = externalLaunchService;
+        this.appPaths              = appPaths;
 
         InitializeCredTypeOptions();
         ReloadFromSettings();
@@ -163,7 +163,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     [RelayCommand]
     private void AddCompanionApp()
     {
-        var result = _dialogService.ShowCompanionAppSetup();
+        var result = dialogService.ShowCompanionAppSetup();
         if (result == null || string.IsNullOrWhiteSpace(result.FilePath))
             return;
 
@@ -184,7 +184,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
             return;
 
         var index  = CompanionAppEntries.IndexOf(SelectedCompanionAppEntry);
-        var result = _dialogService.ShowCompanionAppSetup(companionApp);
+        var result = dialogService.ShowCompanionAppSetup(companionApp);
         if (result == null || index < 0)
             return;
 
@@ -211,7 +211,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenGitHub() =>
-        _externalLaunchService.OpenUrl(Links.REPO_URL);
+        externalLaunchService.OpenURL(Links.REPO_URL);
 
     [RelayCommand(CanExecute = nameof(CanOpenGamePathCommand))]
     private void OpenBackupTool()
@@ -219,7 +219,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(GamePath))
             return;
 
-        _externalLaunchService.OpenExecutable(Path.Combine(GamePath, "boot", "ffxivconfig64.exe"));
+        externalLaunchService.OpenExecutable(Path.Combine(GamePath, "boot", "ffxivconfig64.exe"));
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenGamePathCommand))]
@@ -227,7 +227,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     {
         var gamePath = !string.IsNullOrWhiteSpace(GamePath) ?
                            new DirectoryInfo(GamePath) :
-                           _settingsStore.Settings.Game.GamePath;
+                           settingsStore.Settings.Game.GamePath;
 
         if (gamePath == null)
             return;
@@ -240,24 +240,24 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenAdvancedSettings() =>
-        _dialogService.ShowAdvancedSettings();
+        dialogService.ShowAdvancedSettings();
 
     public void OpenLicense() =>
-        _externalLaunchService.OpenPath(Path.Combine(_appPaths.ResourcesPath, "LICENSE.txt"));
+        externalLaunchService.OpenPath(Path.Combine(appPaths.ResourcesPath, "LICENSE.txt"));
 
     public void OpenChangelog()
     {
         var version = AppUtil.GetAssemblyVersion();
         if (!string.IsNullOrWhiteSpace(version))
-            _dialogService.ShowChangelog(version);
+            dialogService.ShowChangelog(version);
     }
 
     public void OpenSharedDeviceProfile() =>
-        _dialogService.ShowSharedDeviceProfileSettings();
+        dialogService.ShowSharedDeviceProfileSettings();
 
     public void OpenFirstTimeSetup()
     {
-        if (!_dialogService.ShowFirstTimeSetup(out _))
+        if (!dialogService.ShowFirstTimeSetup(out _))
             return;
 
         ReloadFromSettings();
@@ -265,8 +265,8 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
 
     public void ReloadFromSettings()
     {
-        var settings  = _settingsStore.Settings;
-        var patchPath = AppPaths.ResolvePatchPath(settings.Game.PatchPath, _appPaths.RoamingPath);
+        var settings  = settingsStore.Settings;
+        var patchPath = AppPaths.ResolvePatchPath(settings.Game.PatchPath, appPaths.RoamingPath);
 
         GamePath   = settings.Game.GamePath?.FullName ?? string.Empty;
         PatchPath  = patchPath.FullName;
@@ -286,7 +286,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         VersionLabelText                            = $"XIVLauncher - v{AppUtil.GetAssemblyVersion()}";
         CommitLabelText                             = $"{AppUtil.GetGitHash()}";
         SpeedLimitMb                                = (decimal)settings.Patch.SpeedLimitBytes / BYTES_TO_MB;
-        SelectedCredType                            = _credentialService.CurrentCredType;
+        SelectedCredType                            = credentialService.CurrentCredType;
 
         ReplaceCompanionAppEntries(settings.CompanionApp.CompanionAppList ?? []);
         RefreshGamePathWarning(GamePath);
@@ -298,7 +298,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         if (string.Equals(GamePath,   PatchPath, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(WeGamePath, PatchPath, StringComparison.OrdinalIgnoreCase))
         {
-            _dialogService.ShowMessage
+            dialogService.ShowMessage
             (
                 "游戏目录和补丁目录不能相同，请重新选择。",
                 "XIVLauncher 错误",
@@ -312,7 +312,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
             (!WeGamePathValidator.IsValidGameRoot(WeGamePath) ||
              !WeGamePathValidator.IsValidSdologinDir(WeGamePathValidator.DeriveSdologinDir(WeGamePath))))
         {
-            _dialogService.ShowMessage
+            dialogService.ShowMessage
             (
                 "未找到 WeGame 游戏标记或 sdologin.exe, 请重新选择游戏根目录。",
                 "XIVLauncher 错误",
@@ -333,13 +333,13 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         var speedLimitBytes     = (long)((SpeedLimitMb ?? 0) * BYTES_TO_MB);
 
         var requestedCredType   = SelectedCredType;
-        var credTypeApplyResult = await _accountService.ChangeCredTypeAsync(requestedCredType);
+        var credTypeApplyResult = await accountService.ChangeCredTypeAsync(requestedCredType);
 
         if (!credTypeApplyResult.Succeeded)
         {
-            SelectedCredType = _credentialService.CurrentCredType;
+            SelectedCredType = credentialService.CurrentCredType;
             await RefreshCredTypeOptionsAsync();
-            _dialogService.ShowMessage
+            dialogService.ShowMessage
             (
                 credTypeApplyResult.UserMessage ?? $"切换到 {requestedCredType.GetDisplayName()} 失败，请稍后重试。",
                 "XIVLauncherCN (Soil)",
@@ -351,7 +351,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
             return false;
         }
 
-        _settingsStore.Update
+        settingsStore.Update
         (settings =>
             {
                 settings.Game.GamePath                                 = gamePath;
@@ -392,7 +392,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
 
         try
         {
-            isWindowsHelloSupported = await _credentialService.IsCredTypeSupportedAsync(CredType.WindowsHello);
+            isWindowsHelloSupported = await credentialService.IsCredTypeSupportedAsync(CredType.WindowsHello);
         }
         catch
         {
@@ -403,7 +403,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         ReplaceCredTypeOptions(BuildCredTypeOptions(isWindowsHelloSupported));
 
         if (!CredTypeOptions.Any(option => option.Value == SelectedCredType && option.IsEnabled))
-            SelectedCredType = _credentialService.CurrentCredType;
+            SelectedCredType = credentialService.CurrentCredType;
     }
 
     private void ReplaceCredTypeOptions

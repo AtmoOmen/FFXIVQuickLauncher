@@ -16,7 +16,7 @@ public sealed class JsonSettingsStore
 {
     private static readonly UTF8Encoding Utf8WithoutBom = new(false);
 
-    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
+    private static readonly JsonSerializerOptions JSONOptions = CreateJSONOptions();
 
     private readonly string configPath = paths.ConfigPath;
 
@@ -96,7 +96,7 @@ public sealed class JsonSettingsStore
 
         var tempPath   = configPath + ".tmp";
         var backupPath = configPath + ".bak";
-        var json       = JsonSerializer.Serialize(Settings, JsonOptions);
+        var json       = JsonSerializer.Serialize(Settings, JSONOptions);
 
         try
         {
@@ -130,7 +130,7 @@ public sealed class JsonSettingsStore
         try
         {
             var json   = File.ReadAllText(sourcePath, Encoding.UTF8);
-            var loaded = JsonSerializer.Deserialize<LauncherSettings>(json, JsonOptions);
+            var loaded = JsonSerializer.Deserialize<LauncherSettings>(json, JSONOptions);
             if (loaded == null)
                 return false;
 
@@ -159,7 +159,7 @@ public sealed class JsonSettingsStore
         try
         {
             var json   = File.ReadAllText(sourcePath, Encoding.UTF8);
-            var legacy = JsonSerializer.Deserialize<LegacyLauncherSettingsV3>(json, JsonOptions);
+            var legacy = JsonSerializer.Deserialize<LegacyLauncherSettingsV3>(json, JSONOptions);
             if (legacy == null)
                 return false;
 
@@ -231,7 +231,7 @@ public sealed class JsonSettingsStore
         }
     }
 
-    private static JsonSerializerOptions CreateJsonOptions()
+    private static JsonSerializerOptions CreateJSONOptions()
     {
         var options = new JsonSerializerOptions
         {

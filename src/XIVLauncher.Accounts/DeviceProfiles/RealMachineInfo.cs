@@ -11,7 +11,7 @@ public static class RealMachineInfo
 
         return new DeviceProfileSnapshot
         {
-            DeviceId   = FakeMachineInfo.CreateDeviceId(macAddress, hostName),
+            DeviceID   = FakeMachineInfo.CreateDeviceID(macAddress, hostName),
             MacAddress = macAddress,
             HostName   = hostName
         };

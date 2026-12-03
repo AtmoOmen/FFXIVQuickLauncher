@@ -24,7 +24,7 @@ public class LoginResponse
         public int NextAction { get; set; }
 
         [JsonPropertyName("guid")]
-        public string Guid { get; set; } = null!;
+        public string GUID { get; set; } = null!;
 
         [JsonPropertyName("pushMsgSerialNum")]
         public string PushMsgSerialNum { get; set; } = null!;
@@ -67,7 +67,7 @@ public class LoginResponse
         public List<string> SndaIDArray { get; set; } = null!;
 
         [JsonPropertyName("flowId")]
-        public string? FlowId { get; set; }
+        public string? FlowID { get; set; }
 
         [JsonPropertyName("mobileMask")]
         public string? MobileMask { get; set; }
@@ -76,13 +76,13 @@ public class LoginResponse
         public string? SafePhoneTip { get; set; }
 
         [JsonPropertyName("picUrl")]
-        public string? PicUrl { get; set; }
+        public string? PicURL { get; set; }
 
         [JsonPropertyName("checkCodeUrl")]
-        public string? CheckCodeUrl { get; set; }
+        public string? CheckCodeURL { get; set; }
 
         [JsonPropertyName("gt_url")]
-        public string? GtUrl { get; set; }
+        public string? GtURL { get; set; }
 
         [JsonPropertyName("sdg_height")]
         public int? SdgHeight { get; set; }
@@ -118,6 +118,6 @@ public class LoginResponse
         public string? BindPhoneStatus { get; set; }
 
         [JsonPropertyName("ueFlowId")]
-        public string? UeFlowId { get; set; }
+        public string? UeFlowID { get; set; }
     }
 }

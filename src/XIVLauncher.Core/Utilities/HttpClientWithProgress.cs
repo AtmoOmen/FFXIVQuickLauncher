@@ -16,12 +16,12 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
     private const int  MAX_ATTEMPTS           = 4;
     private const long SEGMENT_SIZE           = 2L << 20;
 
-    private static readonly HttpClient    SharedHttpClient = CreateHttpClient();
+    private static readonly HttpClient    SharedHTTPClient = CreateHTTPClient();
     private static readonly SemaphoreSlim DownloadSlots    = new(MAX_PARALLEL_DOWNLOADS);
     private static readonly TimeSpan      RequestTimeout   = TimeSpan.FromSeconds(15);
 
     private readonly HttpClient                   httpClient;
-    private readonly (string Url, string Path)[]  downloads;
+    private readonly (string URL, string Path)[]  downloads;
     private readonly IDictionary<string, string>? headers;
     private readonly long[]                       downloadedSizes;
     private readonly long[]                       totalSizes;
@@ -31,7 +31,7 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
 
     public HttpClientDownloadWithProgress
     (
-        IReadOnlyList<(string Url, string Path)> downloads,
+        IReadOnlyList<(string URL, string Path)> downloads,
         HttpClient?                              httpClient = null,
         IDictionary<string, string>?             headers    = null
     )
@@ -40,7 +40,7 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
             throw new ArgumentException("下载列表不能为空", nameof(downloads));
 
         this.downloads  = [.. downloads];
-        this.httpClient = httpClient ?? SharedHttpClient;
+        this.httpClient = httpClient ?? SharedHTTPClient;
         this.headers    = headers;
         downloadedSizes = new long[downloads.Count];
         totalSizes      = [.. Enumerable.Repeat(-1L, downloads.Count)];
@@ -97,7 +97,7 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 timeout.CancelAfter(RequestTimeout);
-                using var request = CreateRequest(downloads[index].Url);
+                using var request = CreateRequest(downloads[index].URL);
                 request.Headers.Range = new RangeHeaderValue(0, initialSegmentSize - 1);
                 using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
                 await response.EnsureSuccessWithDiagnosticsAsync(timeout.Token).ConfigureAwait(false);
@@ -170,7 +170,7 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
             }
             catch (Exception ex) when (!rangesStarted && attempt + 1 < MAX_ATTEMPTS && IsTransient(ex, cancellationToken))
             {
-                Log.Warning(ex, "[Download] 下载中断，将重试首段: {Url}", downloads[index].Url);
+                Log.Warning(ex, "[Download] 下载中断，将重试首段: {Url}", downloads[index].URL);
             }
             catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
             {
@@ -211,7 +211,7 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 timeout.CancelAfter(RequestTimeout);
-                using var request = CreateRequest(downloads[index].Url);
+                using var request = CreateRequest(downloads[index].URL);
                 request.Headers.Range   = new RangeHeaderValue(position.Value, end);
                 request.Headers.IfRange = validator;
                 using var response = initialResponse ??
@@ -248,7 +248,7 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
                     position.Value = start;
                 }
 
-                Log.Warning(ex, "[Download] 分段传输中断，将从 {Position} 继续: {Url}", position.Value, downloads[index].Url);
+                Log.Warning(ex, "[Download] 分段传输中断，将从 {Position} 继续: {Url}", position.Value, downloads[index].URL);
             }
             catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
             {
@@ -392,15 +392,15 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
     ) =>
         TimeSpan.FromMilliseconds((500 << attempt) + Random.Shared.Next(250));
 
-    private static HttpClient CreateHttpClient()
+    private static HttpClient CreateHTTPClient()
     {
         var client        = XLHttpClientFactory.Create(TimeSpan.FromSeconds(5), MAX_PARALLEL_DOWNLOADS, DecompressionMethods.None);
-        var supportsHttp3 = QuicConnection.IsSupported;
+        var supportsHTTP3 = QuicConnection.IsSupported;
         client.Timeout = Timeout.InfiniteTimeSpan;
-        client.DefaultRequestVersion = supportsHttp3 ?
+        client.DefaultRequestVersion = supportsHTTP3 ?
                                            HttpVersion.Version30 :
                                            HttpVersion.Version11;
-        client.DefaultVersionPolicy = supportsHttp3 ?
+        client.DefaultVersionPolicy = supportsHTTP3 ?
                                           HttpVersionPolicy.RequestVersionOrLower :
                                           HttpVersionPolicy.RequestVersionExact;
         client.DefaultRequestHeaders.UserAgent.ParseAdd("XIVLauncherCN");

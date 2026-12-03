@@ -23,7 +23,7 @@ public sealed class SlideLoginChannel
         if (request.LoginCancellationTokenSource == null)
             throw new LoginException((int)LoginExceptionCode.SlideTimeoutOrCanceled, "登录取消令牌不能为空");
 
-        var guid = await context.GetGuidAsync(cancellationToken).ConfigureAwait(false);
+        var guid = await context.GetGUIDAsync(cancellationToken).ConfigureAwait(false);
         await context.CancelPushMessageLoginAsync(string.Empty, guid, cancellationToken).ConfigureAwait(false);
         var       pushMessageResult = await context.SendPushMessageAsync(request.Account, SLIDE_EXPIRATION_TIME, cancellationToken).ConfigureAwait(false);
         using var expiration        = pushMessageResult.SlideExpiration;
@@ -63,7 +63,7 @@ public sealed class SlideLoginChannel
     {
         while (!slideExpiration.IsCancellationRequested && !userCancel.IsCancellationRequested)
         {
-            var result = await context.GetJsonAsync
+            var result = await context.GetJSONAsync
                          (
                              "pushMessageLogin.json",
                              autoLogin ?

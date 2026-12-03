@@ -2,7 +2,7 @@ namespace XIVLauncher.Windows.Services;
 
 internal interface IExternalLaunchService
 {
-    void OpenUrl(string url);
+    void OpenURL(string url);
 
     void OpenPath(string path);
 

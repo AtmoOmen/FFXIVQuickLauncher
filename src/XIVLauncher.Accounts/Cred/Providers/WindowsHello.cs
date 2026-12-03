@@ -62,9 +62,9 @@ public partial class WindowsHello
                 {
                     for (var currentTry = 0; currentTry < MAX_FOCUS_TRIES; currentTry++)
                     {
-                        var windowHandle = FindWindow(SECURITY_PROMPT_CLASS_NAME, IntPtr.Zero);
+                        var windowHandle = FindWindow(SECURITY_PROMPT_CLASS_NAME, nint.Zero);
 
-                        if (windowHandle != IntPtr.Zero)
+                        if (windowHandle != nint.Zero)
                         {
                             _ = SetForegroundWindow(windowHandle);
                             return;
@@ -102,10 +102,10 @@ public partial class WindowsHello
     }
 
     [LibraryImport("user32.dll", EntryPoint = "FindWindowW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial IntPtr FindWindow(string className, IntPtr windowName);
+    private static partial nint FindWindow(string className, nint windowName);
 
     [LibraryImport("user32.dll")]
-    private static partial int SetForegroundWindow(IntPtr windowHandle);
+    private static partial int SetForegroundWindow(nint windowHandle);
 
     #region Constants
 

@@ -17,20 +17,20 @@ public sealed class SessionKeyLoginChannel
         CancellationToken cancellationToken = default
     )
     {
-        var guid = await context.GetGuidAsync(cancellationToken).ConfigureAwait(false);
+        var guid = await context.GetGUIDAsync(cancellationToken).ConfigureAwait(false);
         var (_, tgt, newAutoLoginSessionKey) = await context.UpdateAutoLoginSessionKeyAsync(guid, request.Secret, cancellationToken).ConfigureAwait(false);
 
-        var result = await context.GetJsonAsync("fastLogin.json", [$"tgt={tgt}", $"guid={guid}"], cancellationToken: cancellationToken).ConfigureAwait(false);
+        var result = await context.GetJSONAsync("fastLogin.json", [$"tgt={tgt}", $"guid={guid}"], cancellationToken: cancellationToken).ConfigureAwait(false);
         if (result.ReturnCode != 0)
             throw new LoginException(result.ReturnCode, result.Data.FailReason, true);
 
-        var sndaId = result.Data.SndaID;
+        var sndaID = result.Data.SndaID;
         tgt = result.Data.Tgt;
 
         try
         {
             return LoginChannelContext.BuildOkLoginResult
-                (request.Account, sndaId, null, newAutoLoginSessionKey, LoginType.QuickLogin, tgt, guid, request.DeviceProfile);
+                (request.Account, sndaID, null, newAutoLoginSessionKey, LoginType.QuickLogin, tgt, guid, request.DeviceProfile);
         }
         catch (Exception ex)
         {

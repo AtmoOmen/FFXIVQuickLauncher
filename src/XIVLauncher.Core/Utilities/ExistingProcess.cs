@@ -9,10 +9,10 @@ namespace XIVLauncher.Core;
 /// </summary>
 public class ExistingProcess : Process
 {
-    public ExistingProcess(IntPtr handle) =>
+    public ExistingProcess(nint handle) =>
         SetHandle(handle);
 
-    private void SetHandle(IntPtr handle)
+    private void SetHandle(nint handle)
     {
         var baseType = GetType().BaseType;
         if (baseType == null)

@@ -58,7 +58,7 @@ public class DalamudSession
         DalamudInjector.Inject(updater.Runner!, gamePid, environment, startInfo, safeMode, noThirdPlugin, true);
     }
 
-    public Process LaunchGame(FileInfo gameExe, string gameArgs, IDictionary<string, string> environment)
+    public Process LaunchGame(FileInfo gameEXE, string gameArgs, IDictionary<string, string> environment)
     {
         Log.Information("[Dalamud Session] 开始运行, 游戏路径: {GamePath}", gamePath.FullName);
 
@@ -78,7 +78,7 @@ public class DalamudSession
                 break;
         }
 
-        var process = injector.Run(updater.Runner!, fakeLogin, noPlugin, noThirdPlugin, gameExe, gameArgs, environment, loadMethod, startInfo);
+        var process = injector.Run(updater.Runner!, fakeLogin, noPlugin, noThirdPlugin, gameEXE, gameArgs, environment, loadMethod, startInfo);
 
         updater.HideLoading();
 

@@ -43,7 +43,7 @@ internal static class CompanionAppLauncher
     {
         try
         {
-            if (process.Handle == IntPtr.Zero || process.HasExited)
+            if (process.Handle == nint.Zero || process.HasExited)
                 return;
 
             if (!process.CloseMainWindow() || !process.WaitForExit(1000))

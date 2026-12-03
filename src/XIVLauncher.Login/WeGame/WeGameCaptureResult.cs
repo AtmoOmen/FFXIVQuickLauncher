@@ -2,6 +2,6 @@ namespace XIVLauncher.Login.WeGame;
 
 public sealed record WeGameCaptureResult
 (
-    string UserId,
+    string UserID,
     string Token
 );

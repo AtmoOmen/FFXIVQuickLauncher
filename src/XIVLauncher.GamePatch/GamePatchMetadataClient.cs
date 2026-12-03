@@ -65,8 +65,8 @@ public sealed class GamePatchMetadataClient : IDisposable
 
         var updatePlan = new GameUpdatePlan
         {
-            BaseUrl            = remoteVersion.BaseUrl,
-            BackupBaseUrl      = remoteVersion.BackupBaseUrl,
+            BaseURL            = remoteVersion.BaseURL,
+            BackupBaseURL      = remoteVersion.BackupBaseURL,
             CurrentGameVersion = normalizedGameVersion,
             CurrentDataVersion = currentVersion,
             CurrentViewVersion = currentViewVersion,
@@ -168,8 +168,8 @@ public sealed class GamePatchMetadataClient : IDisposable
 
         var result = new IntegrityCheckResult
         {
-            AppId       = headerParts[1],
-            BaseUrl     = headerParts[0],
+            AppID       = headerParts[1],
+            BaseURL     = headerParts[0],
             DataVersion = headerParts[2],
             GameVersion = gameVersion
         };
@@ -212,7 +212,7 @@ public sealed class GamePatchMetadataClient : IDisposable
         RemoteVersion remoteVersion
     )
     {
-        var targetArea = remoteVersion.Areas.FirstOrDefault(area => area.Id == "0") ?? remoteVersion.Areas.FirstOrDefault();
+        var targetArea = remoteVersion.Areas.FirstOrDefault(area => area.ID == "0") ?? remoteVersion.Areas.FirstOrDefault();
         return targetArea ?? throw new InvalidDataException("V3 远端版本信息缺少 area 配置");
     }
 

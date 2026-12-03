@@ -22,7 +22,7 @@ public sealed class QRCodeLoginChannel
         if (request.LoginCancellationTokenSource == null)
             throw new LoginException((int)LoginExceptionCode.ScanTimeoutOrCanceled, "登录取消令牌不能为空");
 
-        var     guid    = await context.GetGuidAsync(cancellationToken).ConfigureAwait(false);
+        var     guid    = await context.GetGUIDAsync(cancellationToken).ConfigureAwait(false);
         string? sndaID  = null;
         string? tgt     = null;
         string? account = null;
@@ -71,7 +71,7 @@ public sealed class QRCodeLoginChannel
     {
         while (!qrCodeExpiration.IsCancellationRequested && !userCancel.IsCancellationRequested)
         {
-            var result = await context.GetJsonAsync
+            var result = await context.GetJSONAsync
                          (
                              "codeKeyLogin.json",
                              [$"codeKey={codeKey}", $"guid={guid}", "autoLoginFlag=1", $"autoLoginKeepTime={AUTO_LOGIN_KEEP_DAYS}", "maxsize=97"],

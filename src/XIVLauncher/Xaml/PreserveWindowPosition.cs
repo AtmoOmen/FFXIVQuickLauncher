@@ -19,7 +19,7 @@ public static class PreserveWindowPosition
         Window window
     )
     {
-        var storedPlacement = SettingsStore?.Settings.Ui.MainWindowPlacement;
+        var storedPlacement = SettingsStore?.Settings.UI.MainWindowPlacement;
 
         if (storedPlacement is null)
             return;
@@ -47,7 +47,7 @@ public static class PreserveWindowPosition
         GetWindowPlacement(hwnd, out var placement);
 
         placement.showCmd                             = SW_SHOWNORMAL;
-        settingsStore.Settings.Ui.MainWindowPlacement = placement;
+        settingsStore.Settings.UI.MainWindowPlacement = placement;
 
         settingsStore.Save();
     }
@@ -55,14 +55,14 @@ public static class PreserveWindowPosition
     [DllImport("user32.dll")]
     private static extern bool SetWindowPlacement
     (
-        IntPtr                   hWnd,
+        nint                     hWnd,
         [In] ref WindowPlacement lpwndpl
     );
 
     [DllImport("user32.dll")]
     private static extern bool GetWindowPlacement
     (
-        IntPtr              hWnd,
+        nint                hWnd,
         out WindowPlacement lpwndpl
     );
 }

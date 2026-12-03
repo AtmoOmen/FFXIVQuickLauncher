@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Windows;
 using Microsoft.Win32;
 using XIVLauncher.Accounts;
@@ -16,7 +17,7 @@ public partial class AccountDeviceProfileWindow
 
     private const int CURRENT_EXCHANGE_FORMAT_VERSION = 1;
 
-    private static readonly JsonSerializerOptions ExchangeJsonOptions = new()
+    private static readonly JsonSerializerOptions ExchangeJSONOptions = new()
     {
         WriteIndented               = true,
         PropertyNameCaseInsensitive = true,
@@ -96,8 +97,8 @@ public partial class AccountDeviceProfileWindow
     private void UseLocalMachineInfoButton_OnClick(object sender, RoutedEventArgs e) =>
         ExecuteWithErrorHandling(ViewModel.UseLocalMachineInfo, "应用本机设备信息失败。");
 
-    private void RefreshDeviceIdButton_OnClick(object sender, RoutedEventArgs e) =>
-        ExecuteWithErrorHandling(ViewModel.RefreshDeviceId, "刷新设备 ID 失败。");
+    private void RefreshDeviceIDButton_OnClick(object sender, RoutedEventArgs e) =>
+        ExecuteWithErrorHandling(ViewModel.RefreshDeviceID, "刷新设备 ID 失败。");
 
     private void RefreshMacAddressButton_OnClick(object sender, RoutedEventArgs e) =>
         ExecuteWithErrorHandling(ViewModel.RefreshMacAddress, "刷新 MAC 地址失败。");
@@ -160,7 +161,7 @@ public partial class AccountDeviceProfileWindow
 
     private void DeletePresetButton_OnClick(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(ViewModel.SelectedPresetId))
+        if (string.IsNullOrWhiteSpace(ViewModel.SelectedPresetID))
         {
             CustomMessageBox.Show
             (
@@ -234,7 +235,7 @@ public partial class AccountDeviceProfileWindow
             return;
 
         var json = File.ReadAllText(dialog.FileName, Encoding.UTF8);
-        var data = JsonSerializer.Deserialize<AccountDeviceProfileExchangeData>(json, ExchangeJsonOptions) ?? throw new InvalidOperationException("导入文件内容为空或格式无效。");
+        var data = JsonSerializer.Deserialize<AccountDeviceProfileExchangeData>(json, ExchangeJSONOptions) ?? throw new InvalidOperationException("导入文件内容为空或格式无效。");
 
         if (data.Version != CURRENT_EXCHANGE_FORMAT_VERSION)
             throw new InvalidOperationException($"不支持的设备信息文件版本：{data.Version}。");
@@ -244,10 +245,10 @@ public partial class AccountDeviceProfileWindow
             data.DynamicEnabled,
             data.PeriodicRefreshEnabled,
             data.RotationDays,
-            data.DeviceId,
+            data.DeviceID,
             data.MacAddress,
             data.HostName,
-            data.GeneratedUtcTicks,
+            data.GeneratedUTCTicks,
             data.PresetRemark
         );
     }
@@ -267,7 +268,7 @@ public partial class AccountDeviceProfileWindow
         if (dialog.ShowDialog(this) != true)
             return;
 
-        var json = JsonSerializer.Serialize(CreateExchangeData(), ExchangeJsonOptions);
+        var json = JsonSerializer.Serialize(CreateExchangeData(), ExchangeJSONOptions);
         File.WriteAllText(dialog.FileName, json, new UTF8Encoding(false));
 
         CustomMessageBox.Show
@@ -287,13 +288,13 @@ public partial class AccountDeviceProfileWindow
         {
             Version                = CURRENT_EXCHANGE_FORMAT_VERSION,
             AccountDisplayName     = ViewModel.AccountDisplayName,
-            ExportedAtUtc          = DateTimeOffset.UtcNow,
+            ExportedAtUTC          = DateTimeOffset.UtcNow,
             DynamicEnabled         = ViewModel.DynamicEnabled,
             PeriodicRefreshEnabled = ViewModel.PeriodicRefreshEnabled,
             RotationDays           = ViewModel.RotationDays,
-            GeneratedUtcTicks      = ViewModel.GeneratedUtcTicks,
+            GeneratedUTCTicks      = ViewModel.GeneratedUTCTicks,
             PresetRemark           = ViewModel.PresetRemark,
-            DeviceId               = ViewModel.DeviceId,
+            DeviceID               = ViewModel.DeviceID,
             MacAddress             = ViewModel.MacAddress,
             HostName               = ViewModel.HostName
         };
@@ -339,16 +340,25 @@ public partial class AccountDeviceProfileWindow
 
     private sealed class AccountDeviceProfileExchangeData
     {
-        public int            Version                { get; init; }
-        public string         AccountDisplayName     { get; init; } = string.Empty;
-        public DateTimeOffset ExportedAtUtc          { get; init; }
-        public bool           DynamicEnabled         { get; init; }
-        public bool           PeriodicRefreshEnabled { get; init; }
-        public int            RotationDays           { get; init; }
-        public long           GeneratedUtcTicks      { get; init; }
-        public string         PresetRemark           { get; init; } = string.Empty;
-        public string         DeviceId               { get; init; } = string.Empty;
-        public string         MacAddress             { get; init; } = string.Empty;
-        public string         HostName               { get; init; } = string.Empty;
+        public int    Version            { get; init; }
+        public string AccountDisplayName { get; init; } = string.Empty;
+
+        [JsonPropertyName("ExportedAtUtc")]
+        public DateTimeOffset ExportedAtUTC { get; init; }
+
+        public bool DynamicEnabled         { get; init; }
+        public bool PeriodicRefreshEnabled { get; init; }
+        public int  RotationDays           { get; init; }
+
+        [JsonPropertyName("GeneratedUtcTicks")]
+        public long GeneratedUTCTicks { get; init; }
+
+        public string PresetRemark { get; init; } = string.Empty;
+
+        [JsonPropertyName("DeviceId")]
+        public string DeviceID { get; init; } = string.Empty;
+
+        public string MacAddress { get; init; } = string.Empty;
+        public string HostName   { get; init; } = string.Empty;
     }
 }

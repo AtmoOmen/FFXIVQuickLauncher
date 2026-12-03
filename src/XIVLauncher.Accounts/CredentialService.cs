@@ -222,13 +222,13 @@ public sealed class CredentialService : ICredentialService
 
     public void ClearUnavailableSecrets
     (
-        string? accountId
+        string? accountID
     )
     {
-        if (string.IsNullOrWhiteSpace(accountId))
+        if (string.IsNullOrWhiteSpace(accountID))
             return;
 
-        unavailableSavedSecretAccountIds.Remove(accountId);
+        unavailableSavedSecretAccountIds.Remove(accountID);
     }
 
     private async Task<CredTypeApplyResult> ApplyStartupFallbackAsync
@@ -303,7 +303,7 @@ public sealed class CredentialService : ICredentialService
         ICredProvider oldCred,
         ICredProvider newCred,
         string?       secret,
-        string        accountId,
+        string        accountID,
         string        secretName
     )
     {
@@ -314,13 +314,13 @@ public sealed class CredentialService : ICredentialService
         {
             var plainText = await oldCred.Decrypt(secret);
             if (plainText is null)
-                throw new InvalidOperationException($"账号 {accountId} 的 {secretName} 解密结果为空");
+                throw new InvalidOperationException($"账号 {accountID} 的 {secretName} 解密结果为空");
 
-            return await newCred.Encrypt(plainText) ?? throw new InvalidOperationException($"账号 {accountId} 的 {secretName} 加密结果为空");
+            return await newCred.Encrypt(plainText) ?? throw new InvalidOperationException($"账号 {accountID} 的 {secretName} 加密结果为空");
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "迁移账号 {AccountID} 的 {SecretName} 失败", accountId, secretName);
+            Log.Error(ex, "迁移账号 {AccountID} 的 {SecretName} 失败", accountID, secretName);
             return secret;
         }
     }

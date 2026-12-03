@@ -76,13 +76,15 @@ public class XIVAccount : IEquatable<XIVAccount>
 
     #region 设备信息
 
-    public string DeviceProfileDeviceId { get; set; } = string.Empty;
+    [Column("DeviceProfileDeviceId")]
+    public string DeviceProfileDeviceID { get; set; } = string.Empty;
 
     public string DeviceProfileMacAddress { get; set; } = string.Empty;
 
     public string DeviceProfileHostName { get; set; } = string.Empty;
 
-    public string DeviceProfilePresetId { get; set; } = string.Empty;
+    [Column("DeviceProfilePresetId")]
+    public string DeviceProfilePresetID { get; set; } = string.Empty;
 
     public bool DeviceProfileDynamicEnabled { get; set; }
 
@@ -90,7 +92,8 @@ public class XIVAccount : IEquatable<XIVAccount>
 
     public int DeviceProfileRotationDays { get; set; } = AccountService.DEFAULT_DEVICE_PROFILE_ROTATION_DAYS;
 
-    public long DeviceProfileLastGeneratedUtcTicks { get; set; }
+    [Column("DeviceProfileLastGeneratedUtcTicks")]
+    public long DeviceProfileLastGeneratedUTCTicks { get; set; }
 
     /// <summary>账号在切换器中的手动排序值, 数字越小越靠前</summary>
     public int SortOrder { get; set; }

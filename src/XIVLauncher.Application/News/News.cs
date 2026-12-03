@@ -36,7 +36,7 @@ public class News
     [JsonPropertyName("OutLink")]
     public string? OutLink { get; set; }
 
-    public string Url
+    public string URL
     {
         get
         {

@@ -110,7 +110,7 @@ public static class FileLockDetector
     [StructLayout(LayoutKind.Sequential)]
     private struct RmUniqueProcess
     {
-        public int      dwProcessId;
+        public int      DWProcessID;
         public FILETIME ProcessStartTime;
     }
 
@@ -138,13 +138,13 @@ public static class FileLockDetector
 
         public RmAppType applicationType;
         public int       appStatus;
-        public int       tsSessionId;
+        public int       tsSessionID;
 
         [MarshalAs(UnmanagedType.Bool)]
         public bool restartable;
 
         public FileLockingProcess ToFileLockingProcess() =>
-            new(UniqueProcess.dwProcessId, AppName, UniqueProcess.ProcessStartTime);
+            new(UniqueProcess.DWProcessID, AppName, UniqueProcess.ProcessStartTime);
     }
 }
 

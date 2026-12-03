@@ -29,7 +29,7 @@ public class ClipboardService
 
     private static bool TrySetTextOnce(string text)
     {
-        if (!OpenClipboard(IntPtr.Zero))
+        if (!OpenClipboard(nint.Zero))
             return false;
 
         try
@@ -40,12 +40,12 @@ public class ClipboardService
             // CF_UNICODETEXT 要求 GMEM_MOVABLE 全局内存, 含结尾 null 字符
             var byteCount = (text.Length + 1) * 2;
             var hGlobal   = GlobalAlloc(GMEM_MOVABLE, (UIntPtr)byteCount);
-            if (hGlobal == IntPtr.Zero)
+            if (hGlobal == nint.Zero)
                 return false;
 
             var target = GlobalLock(hGlobal);
 
-            if (target == IntPtr.Zero)
+            if (target == nint.Zero)
             {
                 GlobalFree(hGlobal);
                 return false;
@@ -61,7 +61,7 @@ public class ClipboardService
                 GlobalUnlock(hGlobal);
             }
 
-            if (SetClipboardData(CF_UNICODETEXT, hGlobal) == IntPtr.Zero)
+            if (SetClipboardData(CF_UNICODETEXT, hGlobal) == nint.Zero)
             {
                 // 设置失败时系统未接管内存, 需自行释放
                 GlobalFree(hGlobal);
@@ -79,7 +79,7 @@ public class ClipboardService
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool OpenClipboard(IntPtr hWndNewOwner);
+    private static extern bool OpenClipboard(nint hWndNewOwner);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -90,18 +90,18 @@ public class ClipboardService
     private static extern bool EmptyClipboard();
 
     [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr SetClipboardData(uint uFormat, IntPtr hMem);
+    private static extern nint SetClipboardData(uint uFormat, nint hMem);
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr GlobalAlloc(uint uFlags, UIntPtr dwBytes);
+    private static extern nint GlobalAlloc(uint uFlags, UIntPtr dwBytes);
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr GlobalLock(IntPtr hMem);
+    private static extern nint GlobalLock(nint hMem);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GlobalUnlock(IntPtr hMem);
+    private static extern bool GlobalUnlock(nint hMem);
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr GlobalFree(IntPtr hMem);
+    private static extern nint GlobalFree(nint hMem);
 }

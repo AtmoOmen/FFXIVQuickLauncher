@@ -10,7 +10,7 @@ public interface IDalamudRunner
         bool                        fakeLogin,
         bool                        noPlugins,
         bool                        noThirdPlugins,
-        FileInfo                    gameExe,
+        FileInfo                    gameEXE,
         string                      gameArgs,
         IDictionary<string, string> environment,
         DalamudLoadMethod           loadMethod,

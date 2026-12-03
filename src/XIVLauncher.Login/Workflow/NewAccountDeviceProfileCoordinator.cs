@@ -164,7 +164,7 @@ internal sealed class NewAccountDeviceProfileCoordinator
             WeGameLoginAccount          = loginAccount,
             AccountType                 = accountType,
             AreaName                    = area.AreaName,
-            DeviceProfilePresetId       = string.Empty,
+            DeviceProfilePresetID       = string.Empty,
             DeviceProfileDynamicEnabled = false,
             IsDeviceProfileRotation     = true,
             DeviceProfileRotationDays   = AccountService.DEFAULT_DEVICE_PROFILE_ROTATION_DAYS
@@ -178,11 +178,11 @@ internal sealed class NewAccountDeviceProfileCoordinator
             AccountType                        = account.AccountType,
             AreaName                           = account.AreaName,
             UserDefinedName                    = account.UserDefinedName,
-            DeviceProfilePresetId              = account.DeviceProfilePresetId,
+            DeviceProfilePresetID              = account.DeviceProfilePresetID,
             DeviceProfileDynamicEnabled        = true,
             IsDeviceProfileRotation            = account.IsDeviceProfileRotation,
             DeviceProfileRotationDays          = account.DeviceProfileRotationDays,
-            DeviceProfileLastGeneratedUtcTicks = account.DeviceProfileLastGeneratedUtcTicks
+            DeviceProfileLastGeneratedUTCTicks = account.DeviceProfileLastGeneratedUTCTicks
         };
 
     private void SavePendingNewAccountWithoutSecrets(XIVAccount account)

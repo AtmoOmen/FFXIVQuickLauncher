@@ -38,7 +38,7 @@ public static class FakeMachineInfo
         var context = CreateContext(machineSeed);
         return new DeviceProfileSnapshot
         {
-            DeviceId   = CreateDeviceIdCore(context.MacAddress, context.HostName, context.ProfileKey),
+            DeviceID   = CreateDeviceIDCore(context.MacAddress, context.HostName, context.ProfileKey),
             MacAddress = context.MacAddress,
             HostName   = context.HostName
         };
@@ -53,15 +53,15 @@ public static class FakeMachineInfo
     public static string GetCasCid(string macAddress) =>
         $"CID{GetMacHash(macAddress)}";
 
-    public static string CreateDeviceId() =>
-        CreateSnapshot().DeviceId;
+    public static string CreateDeviceID() =>
+        CreateSnapshot().DeviceID;
 
-    public static string CreateDeviceId(string macAddress, string hostName)
+    public static string CreateDeviceID(string macAddress, string hostName)
     {
         var normalizedMacAddress = NormalizeMacAddress(macAddress);
         var normalizedHostName   = NormalizeHostName(hostName);
         var profileKey           = GetProfileKey(normalizedHostName);
-        return CreateDeviceIdCore(normalizedMacAddress, normalizedHostName, profileKey);
+        return CreateDeviceIDCore(normalizedMacAddress, normalizedHostName, profileKey);
     }
 
     public static string CreateMacAddress()
@@ -129,7 +129,7 @@ public static class FakeMachineInfo
         return $"{hex[..2]}-{hex[2..4]}-{hex[4..6]}-{hex[6..8]}-{hex[8..10]}-{hex[10..12]}";
     }
 
-    private static string CreateDeviceIdCore(string macAddress, string hostName, string profileKey)
+    private static string CreateDeviceIDCore(string macAddress, string hostName, string profileKey)
     {
         var macHash  = GetMacHash(macAddress);
         var payload  = $"v2|{profileKey}|{macAddress}|{hostName}";

@@ -4,13 +4,10 @@ public interface IDalamudCompatibilityCheck
 {
     void EnsureCompatibility();
 
-    class ArchitectureNotSupportedException : Exception
-    {
-        public ArchitectureNotSupportedException(string message)
-            : base(message)
-        {
-        }
-    }
+    class ArchitectureNotSupportedException
+    (
+        string message
+    ) : Exception(message);
 
     class NoRedistsException : Exception
     {

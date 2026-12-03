@@ -73,7 +73,7 @@ public sealed class DalamudLaunchCoordinator
             var ensurementErrorMessage = "下载 Dalamud 相关文件异常\n请检查本地网络连接, 或关闭杀毒软件\n";
 
             if (appendWAFStatusCodeHint                                                        &&
-                ex.FindHttpRequestException() is { StatusCode: not null } httpRequestException &&
+                ex.FindHTTPRequestException() is { StatusCode: not null } httpRequestException &&
                 (int)httpRequestException.StatusCode is 403 or 444 or 522)
                 ensurementErrorMessage = $"服务器错误: {httpRequestException.StatusCode}\n{httpRequestException.Message}\n{ensurementErrorMessage}";
             else

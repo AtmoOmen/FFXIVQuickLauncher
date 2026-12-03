@@ -20,7 +20,7 @@ public class Banner
     [JsonPropertyName("fix_order")]
     public int? FixOrder { get; set; }
 
-    public int? NewsId
+    public int? NewsID
     {
         get
         {

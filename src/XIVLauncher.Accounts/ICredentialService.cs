@@ -25,5 +25,5 @@ public interface ICredentialService
 
     bool HasUnavailableSecrets(XIVAccount? account);
 
-    void ClearUnavailableSecrets(string? accountId);
+    void ClearUnavailableSecrets(string? accountID);
 }

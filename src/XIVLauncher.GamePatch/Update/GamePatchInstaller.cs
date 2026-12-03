@@ -65,14 +65,14 @@ public sealed class GamePatchInstaller : IDisposable
         var sourceFilesText = await client.GetStringAsync(SdoInfos.CLIENT_ALL_FILES_LIST_URL, cancellationToken).ConfigureAwait(false);
         var sourceFileLines = sourceFilesText.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
         var sourceFiles     = new Dictionary<string, (long Size, string Md5, string DownloadPath)>(StringComparer.OrdinalIgnoreCase);
-        var sourceBaseUrl   = string.Empty;
+        var sourceBaseURL   = string.Empty;
         var sourceVersion   = string.Empty;
 
         if (sourceFileLines.Length > 0)
         {
             var headerParts = sourceFileLines[0].Split('|');
             if (headerParts.Length >= 1)
-                sourceBaseUrl = headerParts[0];
+                sourceBaseURL = headerParts[0];
 
             if (headerParts.Length >= 3)
                 sourceVersion = headerParts[2];
@@ -120,13 +120,13 @@ public sealed class GamePatchInstaller : IDisposable
 
             Log.Information
             (
-                "[V3Patch] 开始处理更新包 {PackageIndex}/{PackageCount}, 名称 {PackageName}, 版本 {FromVersion} -> {ToVersion}, 清单 {FileListUrl}",
+                "[V3Patch] 开始处理更新包 {PackageIndex}/{PackageCount}, 名称 {PackageName}, 版本 {FromVersion} -> {ToVersion}, 清单 {FileListURL}",
                 packageIndex + 1,
                 plan.Packages.Count,
                 packageName,
                 package.From,
                 package.To,
-                package.FileListUrl
+                package.FileListURL
             );
 
             progress?.Report
@@ -134,13 +134,13 @@ public sealed class GamePatchInstaller : IDisposable
                 new()
                 {
                     PhaseText   = $"正在获取更新清单{packagePhaseSuffix}",
-                    CurrentFile = package.FileListUrl
+                    CurrentFile = package.FileListURL
                 }
             );
 
-            var fileListUrls = BuildDownloadUrls(package.FileListUrl, plan.BaseUrl, plan.BackupBaseUrl);
-            var fileListJson = await DownloadStringAsync(fileListUrls, cancellationToken).ConfigureAwait(false);
-            var fileList     = JsonSerializer.Deserialize<GamePackageFileList>(fileListJson, SerializerOptions) ?? throw new InvalidDataException("未能解析 V3 更新清单");
+            var fileListURLs = BuildDownloadUrls(package.FileListURL, plan.BaseURL, plan.BackupBaseURL);
+            var fileListJSON = await DownloadStringAsync(fileListURLs, cancellationToken).ConfigureAwait(false);
+            var fileList     = JsonSerializer.Deserialize<GamePackageFileList>(fileListJSON, SerializerOptions) ?? throw new InvalidDataException("未能解析 V3 更新清单");
 
             if (fileList.FileList.Count == 0)
                 throw new InvalidDataException("V3 更新清单为空");
@@ -189,19 +189,19 @@ public sealed class GamePatchInstaller : IDisposable
                         }
                     }
 
-                    var primaryDownloadBaseUrl = string.IsNullOrWhiteSpace(fileList.BaseUrl) ?
-                                                     plan.BaseUrl :
-                                                     fileList.BaseUrl;
-                    var backupDownloadBaseUrl = string.IsNullOrWhiteSpace(fileList.BackupBaseUrl) ?
-                                                    plan.BackupBaseUrl :
-                                                    fileList.BackupBaseUrl;
+                    var primaryDownloadBaseURL = string.IsNullOrWhiteSpace(fileList.BaseURL) ?
+                                                     plan.BaseURL :
+                                                     fileList.BaseURL;
+                    var backupDownloadBaseURL = string.IsNullOrWhiteSpace(fileList.BackupBaseURL) ?
+                                                    plan.BackupBaseURL :
+                                                    fileList.BackupBaseURL;
                     var downloadUrls = BuildDownloadUrls
                     (
-                        entry.Url,
-                        primaryDownloadBaseUrl,
-                        backupDownloadBaseUrl,
-                        plan.BaseUrl,
-                        plan.BackupBaseUrl
+                        entry.URL,
+                        primaryDownloadBaseURL,
+                        backupDownloadBaseURL,
+                        plan.BaseURL,
+                        plan.BackupBaseURL
                     );
 
                     await DownloadFileAsync
@@ -473,7 +473,7 @@ public sealed class GamePatchInstaller : IDisposable
 
                         Log.Warning(ex, "[V3Patch] 差分合并失败, 回退下载目标版本完整文件 {Path}", targetRelativePath);
 
-                        if (string.IsNullOrWhiteSpace(sourceBaseUrl) || !hasTargetFile)
+                        if (string.IsNullOrWhiteSpace(sourceBaseURL) || !hasTargetFile)
                         {
                             Log.Error("[V3Patch] 目标清单缺少文件或缺少下载地址, 无法回退 {Path}", targetRelativePath);
                             throw;
@@ -497,7 +497,7 @@ public sealed class GamePatchInstaller : IDisposable
                                     (ulong)expectedTargetSize
                                 )
                             ],
-                            sourceBaseUrl,
+                            sourceBaseURL,
                             sourceVersion
                         );
 
@@ -637,13 +637,13 @@ public sealed class GamePatchInstaller : IDisposable
             var fileName = Path.GetFileName(entry.Path.Replace('\\', '/'));
 
             if (string.IsNullOrWhiteSpace(fileName))
-                fileName = Path.GetFileName(entry.Url.Replace('\\', '/'));
+                fileName = Path.GetFileName(entry.URL.Replace('\\', '/'));
 
             foreach (var invalidChar in Path.GetInvalidFileNameChars())
                 fileName = fileName.Replace(invalidChar, '_');
 
             if (string.IsNullOrWhiteSpace(fileName))
-                throw new InvalidDataException($"V3 更新包文件名无效: {entry.Url}");
+                throw new InvalidDataException($"V3 更新包文件名无效: {entry.URL}");
 
             var uniqueName = fileName;
 
@@ -663,55 +663,55 @@ public sealed class GamePatchInstaller : IDisposable
 
     private static List<Uri> BuildDownloadUrls
     (
-        string          relativeUrl,
-        params string[] baseUrls
+        string          relativeURL,
+        params string[] baseURLs
     )
     {
         var urls           = new List<Uri>();
         var seen           = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var hasAbsoluteUrl = Uri.TryCreate(relativeUrl, UriKind.Absolute, out var absoluteUrl);
+        var hasAbsoluteURL = Uri.TryCreate(relativeURL, UriKind.Absolute, out var absoluteURL);
 
-        foreach (var baseUrl in baseUrls)
+        foreach (var baseURL in baseURLs)
         {
-            if (string.IsNullOrWhiteSpace(baseUrl) && !hasAbsoluteUrl)
+            if (string.IsNullOrWhiteSpace(baseURL) && !hasAbsoluteURL)
                 continue;
 
-            var sourceUrl = hasAbsoluteUrl ?
-                                absoluteUrl! :
-                                new Uri(new Uri(baseUrl.TrimEnd('/') + "/"), relativeUrl.TrimStart('/'));
-            var signedUrl = CDNLinkSigner.Sign(sourceUrl);
+            var sourceURL = hasAbsoluteURL ?
+                                absoluteURL! :
+                                new Uri(new Uri(baseURL.TrimEnd('/') + "/"), relativeURL.TrimStart('/'));
+            var signedURL = CDNLinkSigner.Sign(sourceURL);
 
-            if (seen.Add(signedUrl.AbsoluteUri))
-                urls.Add(signedUrl);
+            if (seen.Add(signedURL.AbsoluteUri))
+                urls.Add(signedURL);
         }
 
-        if (urls.Count == 0 && hasAbsoluteUrl)
-            urls.Add(CDNLinkSigner.Sign(absoluteUrl!));
+        if (urls.Count == 0 && hasAbsoluteURL)
+            urls.Add(CDNLinkSigner.Sign(absoluteURL!));
 
         return urls.Count > 0 ?
                    urls :
-                   throw new InvalidDataException($"V3 下载地址无效: {relativeUrl}");
+                   throw new InvalidDataException($"V3 下载地址无效: {relativeURL}");
     }
 
     private async Task<string> DownloadStringAsync
     (
-        IReadOnlyList<Uri> sourceUrls,
+        IReadOnlyList<Uri> sourceURLs,
         CancellationToken  cancellationToken
     )
     {
         Exception? lastException = null;
 
-        foreach (var sourceUrl in sourceUrls)
+        foreach (var sourceURL in sourceURLs)
         {
             try
             {
-                return await client.GetStringAsync(sourceUrl, cancellationToken).ConfigureAwait(false);
+                return await client.GetStringAsync(sourceURL, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when
                 (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or IOException or TaskCanceledException)
             {
                 lastException = ex;
-                Log.Warning(ex, "[V3Patch] 元数据下载失败, 尝试备用地址 {Url}", sourceUrl.GetLeftPart(UriPartial.Path));
+                Log.Warning(ex, "[V3Patch] 元数据下载失败, 尝试备用地址 {Url}", sourceURL.GetLeftPart(UriPartial.Path));
             }
         }
 
@@ -720,7 +720,7 @@ public sealed class GamePatchInstaller : IDisposable
 
     private async Task DownloadFileAsync
     (
-        IReadOnlyList<Uri> sourceUrls,
+        IReadOnlyList<Uri> sourceURLs,
         string             targetPath,
         string             expectedMd5,
         long               expectedSize,
@@ -733,7 +733,7 @@ public sealed class GamePatchInstaller : IDisposable
         var        tempPath      = string.Concat(targetPath, TEMP_EXTENSION);
         Exception? lastException = null;
 
-        foreach (var sourceUrl in sourceUrls)
+        foreach (var sourceURL in sourceURLs)
         {
             var complete       = false;
             var fileDownloaded = 0L;
@@ -745,12 +745,12 @@ public sealed class GamePatchInstaller : IDisposable
                 (
                     "[V3Patch] 开始下载更新包文件 {FileName}, 地址 {Url}, 目标 {TargetPath}, 期望 MD5 {Md5}",
                     Path.GetFileName(targetPath),
-                    sourceUrl.GetLeftPart(UriPartial.Path),
+                    sourceURL.GetLeftPart(UriPartial.Path),
                     targetPath,
                     expectedMd5
                 );
 
-                using var response = await client.GetAsync(sourceUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                using var response = await client.GetAsync(sourceURL, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();
 
                 var contentLength = response.Content.Headers.ContentLength;
@@ -816,7 +816,7 @@ public sealed class GamePatchInstaller : IDisposable
                 if (fileDownloaded != 0)
                     reportProgress(-fileDownloaded);
 
-                Log.Warning(ex, "[V3Patch] 更新包文件下载失败, 尝试备用地址 {Url}", sourceUrl.GetLeftPart(UriPartial.Path));
+                Log.Warning(ex, "[V3Patch] 更新包文件下载失败, 尝试备用地址 {Url}", sourceURL.GetLeftPart(UriPartial.Path));
             }
             finally
             {

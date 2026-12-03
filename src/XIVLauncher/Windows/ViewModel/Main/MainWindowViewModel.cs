@@ -209,7 +209,7 @@ internal partial class MainWindowViewModel : ObservableObject
                     break;
 
                 case 1:
-                    settingsStore.Update(settings => settings.Ui.MainWindowPlacement = null);
+                    settingsStore.Update(settings => settings.UI.MainWindowPlacement = null);
 
                     break;
 
@@ -225,7 +225,7 @@ internal partial class MainWindowViewModel : ObservableObject
 
     public async Task RunStartupTasksAsync()
     {
-        var lastAccountId = accountService.CurrentAccountID;
+        var lastAccountID = accountService.CurrentAccountID;
 
         try
         {
@@ -249,9 +249,9 @@ internal partial class MainWindowViewModel : ObservableObject
                 var account = accountService.CurrentAccount;
 
                 if (CanRestoreSavedSession                                                        &&
-                    !string.IsNullOrWhiteSpace(lastAccountId)                                     &&
+                    !string.IsNullOrWhiteSpace(lastAccountID)                                     &&
                     account is { QuickLoginEnabled: true, LoginSessionSecret.Length: > 0 }        &&
-                    string.Equals(account.ID,         lastAccountId,    StringComparison.Ordinal) &&
+                    string.Equals(account.ID,         lastAccountID,    StringComparison.Ordinal) &&
                     string.Equals(LoginPage.Username, account.UserName, StringComparison.Ordinal) &&
                     LoginPage.Area is { AreaID: not "-1" }                                        &&
                     CurrentGameLaunchContext   == null                                            &&
@@ -582,21 +582,21 @@ internal partial class MainWindowViewModel : ObservableObject
 
     private async Task HandleOpenAuthenticatedSiteAsync
     (
-        string serviceUrl,
-        string appId
+        string serviceURL,
+        string appID
     )
     {
         try
         {
             var oauth = CurrentGameLaunchContext?.LoginResult.OAuthLogin ?? throw new InvalidOperationException("当前登录上下文不存在");
 
-            if (string.IsNullOrWhiteSpace(oauth.TGT) || string.IsNullOrWhiteSpace(oauth.Guid) || oauth.DeviceProfile == null)
+            if (string.IsNullOrWhiteSpace(oauth.TGT) || string.IsNullOrWhiteSpace(oauth.GUID) || oauth.DeviceProfile == null)
                 throw new InvalidOperationException("当前登录会话不支持网页单点登录");
 
             var loginContext = new LoginChannelContext(oauth.DeviceProfile);
-            var loginUri     = await loginContext.GetWebLoginUriAsync(oauth.TGT, oauth.Guid, serviceUrl, appId).ConfigureAwait(false);
+            var loginURI     = await loginContext.GetWebLoginURIAsync(oauth.TGT, oauth.GUID, serviceURL, appID).ConfigureAwait(false);
 
-            externalLaunchService.OpenUrl(loginUri.AbsoluteUri);
+            externalLaunchService.OpenURL(loginURI.AbsoluteUri);
         }
         catch (Exception ex)
         {
@@ -703,24 +703,24 @@ internal partial class MainWindowViewModel : ObservableObject
         News item
     )
     {
-        if (!string.IsNullOrEmpty(item.Url))
-            externalLaunchService.OpenUrl(item.Url);
+        if (!string.IsNullOrEmpty(item.URL))
+            externalLaunchService.OpenURL(item.URL);
     }
 
     public void OpenNewsCenter() =>
-        externalLaunchService.OpenUrl(Links.SDO_NEWS_CENTER_URL);
+        externalLaunchService.OpenURL(Links.SDO_NEWS_CENTER_URL);
 
     public void OpenBanner
     (
         int index
     )
     {
-        var url = News.GetBannerUrl(index);
+        var url = News.GetBannerURL(index);
 
         if (string.IsNullOrEmpty(url))
             return;
 
-        externalLaunchService.OpenUrl(url);
+        externalLaunchService.OpenURL(url);
     }
 
     public ILoginWorkflowUI CreateLoginWorkflowInteraction() =>

@@ -64,9 +64,9 @@ internal sealed class ArgReaderApp : IAsyncDisposable
 
     private void HandleReadLoginData(ReadLoginDataRequest request)
     {
-        Log.Information("[ArgReader] 读取进程参数: {ProcessId}", request.ProcessId);
+        Log.Information("[ArgReader] 读取进程参数: {ProcessID}", request.ProcessID);
 
-        using var process = Process.GetProcessById(request.ProcessId);
+        using var process = Process.GetProcessById(request.ProcessID);
         var       reader  = new GameArgumentInterop.Reader(process);
         var       data    = reader.ReadLoginData();
 
@@ -78,7 +78,7 @@ internal sealed class ArgReaderApp : IAsyncDisposable
     {
         if (request.KillTargetProcess)
         {
-            TryKillProcess(request.TargetProcessId);
+            TryKillProcess(request.TargetProcessID);
             KillResidualProcesses();
         }
 
@@ -93,20 +93,20 @@ internal sealed class ArgReaderApp : IAsyncDisposable
     private void Send(ArgReaderMessage message) =>
         channel.Send(message);
 
-    private static void TryKillProcess(int? processId)
+    private static void TryKillProcess(int? processID)
     {
-        if (!processId.HasValue)
+        if (!processID.HasValue)
             return;
 
         try
         {
-            using var process = Process.GetProcessById(processId.Value);
+            using var process = Process.GetProcessById(processID.Value);
             if (!process.HasExited)
                 process.Kill();
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "[ArgReader] 关闭目标游戏进程失败: {ProcessId}", processId);
+            Log.Warning(ex, "[ArgReader] 关闭目标游戏进程失败: {ProcessID}", processID);
         }
     }
 

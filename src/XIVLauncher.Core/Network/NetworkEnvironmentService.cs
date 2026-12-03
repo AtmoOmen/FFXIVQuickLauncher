@@ -19,7 +19,7 @@ public sealed class NetworkEnvironmentService : INetworkEnvironmentService
     public NetworkEnvironmentService()
         : this
         (
-            CreateHttpClient(),
+            CreateHTTPClient(),
             [Links.IPIP_LOCATION_URL, Links.CLOUDFLARE_TRACE_URL],
             TimeProvider.System
         )
@@ -101,7 +101,7 @@ public sealed class NetworkEnvironmentService : INetworkEnvironmentService
         return timeProvider.GetUtcNow() - result.DetectedAtUTC < cacheDuration;
     }
 
-    private static HttpClient CreateHttpClient()
+    private static HttpClient CreateHTTPClient()
     {
         var client = XLHttpClientFactory.Create(TimeSpan.FromSeconds(3), 2, DecompressionMethods.All);
         client.Timeout = TimeSpan.FromSeconds(5);

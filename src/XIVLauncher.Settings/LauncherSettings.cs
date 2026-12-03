@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using XIVLauncher.Accounts;
 
 namespace XIVLauncher.Settings;
@@ -23,7 +24,8 @@ public sealed class LauncherSettings : IAccountSettingsStore
 
     public AccountSettings Account { get; set; } = new();
 
-    public UISettings Ui { get; set; } = new();
+    [JsonPropertyName("Ui")]
+    public UISettings UI { get; set; } = new();
 
     public AdvancedSettings Advanced { get; set; } = new();
 

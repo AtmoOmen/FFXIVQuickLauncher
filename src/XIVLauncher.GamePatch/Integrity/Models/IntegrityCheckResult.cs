@@ -6,7 +6,7 @@ public sealed class IntegrityCheckResult
     public Dictionary<string, ulong>  Sizes           { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string                     GameVersion     { get; set; } = string.Empty;
     public string                     LastGameVersion { get; set; } = string.Empty;
-    public string                     BaseUrl         { get; set; } = string.Empty;
+    public string                     BaseURL         { get; set; } = string.Empty;
     public string                     DataVersion     { get; set; } = string.Empty;
-    public string                     AppId           { get; set; } = string.Empty;
+    public string                     AppID           { get; set; } = string.Empty;
 }

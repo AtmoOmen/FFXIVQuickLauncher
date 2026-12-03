@@ -16,11 +16,11 @@ public class VCDIFFWorker : IDisposable
 
     public VCDIFFWorker
     (
-        int    monitorProcessId,
+        int    monitorProcessID,
         string channelName
     )
     {
-        parentProcess = Process.GetProcessById(monitorProcessId);
+        parentProcess = Process.GetProcessById(monitorProcessID);
         rpcBuffer     = new(channelName, HandleRequestAsync);
         bridge        = new NativeXdeltaBridge(NativeXdeltaBridge.ResolveLibraryPath(AppContext.BaseDirectory));
     }

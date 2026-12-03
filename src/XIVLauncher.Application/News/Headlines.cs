@@ -18,7 +18,7 @@ public class Headlines
 
     private static readonly TimeSpan NEWS_HTTP_RETRY_DELAY = TimeSpan.FromSeconds(2);
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonSerializerOptions JSONOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
@@ -59,12 +59,12 @@ public class Headlines
             StringComparer.Ordinal
         );
 
-        var bannerNewsIds = new HashSet<int>
+        var bannerNewsIDs = new HashSet<int>
         (
             banners
-                .Select(banner => banner.NewsId)
-                .Where(newsId => newsId.HasValue)
-                .Select(newsId => newsId!.Value)
+                .Select(banner => banner.NewsID)
+                .Where(newsID => newsID.HasValue)
+                .Select(newsID => newsID!.Value)
         );
 
         return new()
@@ -74,7 +74,7 @@ public class Headlines
             Topics =
             [
                 .. (await topicsTask.ConfigureAwait(false))
-                .Where(news => !IsBannerNews(news, bannerTitles, bannerNewsIds))
+                .Where(news => !IsBannerNews(news, bannerTitles, bannerNewsIDs))
             ]
         };
     }
@@ -83,9 +83,9 @@ public class Headlines
     (
         News            news,
         HashSet<string> bannerTitles,
-        HashSet<int>    bannerNewsIds
+        HashSet<int>    bannerNewsIDs
     ) =>
-        bannerTitles.Contains(news.Title) || bannerNewsIds.Contains(news.ID);
+        bannerTitles.Contains(news.Title) || bannerNewsIDs.Contains(news.ID);
 
     private static async Task<Banner[]> GetBannersSafeAsync
     (
@@ -95,7 +95,7 @@ public class Headlines
         try
         {
             var json       = await DownloadTextWithRetryAsync(game, Links.SDO_NEWS_BANNER_API_URL).ConfigureAwait(false);
-            var bannerRoot = JsonSerializer.Deserialize<BannerRoot>(json, JsonOptions);
+            var bannerRoot = JsonSerializer.Deserialize<BannerRoot>(json, JSONOptions);
 
             return bannerRoot?.Banners ?? [];
         }
@@ -114,7 +114,7 @@ public class Headlines
     )
     {
         var json     = await DownloadTextWithRetryAsync(game, url).ConfigureAwait(false);
-        var newsRoot = JsonSerializer.Deserialize<NewsRoot>(json, JsonOptions);
+        var newsRoot = JsonSerializer.Deserialize<NewsRoot>(json, JSONOptions);
 
         return
         [

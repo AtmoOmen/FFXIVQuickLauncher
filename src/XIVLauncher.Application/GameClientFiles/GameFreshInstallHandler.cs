@@ -6,23 +6,12 @@ using XIVLauncher.Settings;
 namespace XIVLauncher.Application.GameClientFiles;
 
 public sealed class GameFreshInstallHandler
+(
+    AppPaths               appPaths,
+    ISettingsStore         settingsStore,
+    IGameFileTaskPresenter presenter
+)
 {
-    private readonly AppPaths               appPaths;
-    private readonly IGameFileTaskPresenter presenter;
-    private readonly ISettingsStore         settingsStore;
-
-    public GameFreshInstallHandler
-    (
-        AppPaths               appPaths,
-        ISettingsStore         settingsStore,
-        IGameFileTaskPresenter presenter
-    )
-    {
-        this.appPaths      = appPaths;
-        this.settingsStore = settingsStore;
-        this.presenter     = presenter;
-    }
-
     public async Task<GameClientFileTaskResult> RunAsync
     (
         IGameFileTaskSession session,

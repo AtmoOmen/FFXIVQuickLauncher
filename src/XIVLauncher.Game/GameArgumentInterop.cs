@@ -21,7 +21,7 @@ public static partial class GameArgumentInterop
     {
         public string[] Args { get; set; } = [];
 
-        public string SessionId { get; init; } = string.Empty;
+        public string SessionID { get; init; } = string.Empty;
 
         public string SndaID { get; init; } = string.Empty;
 
@@ -32,14 +32,14 @@ public static partial class GameArgumentInterop
             if (other is null)
                 return false;
 
-            return string.Equals(SessionId, other.SessionId, StringComparison.Ordinal) && string.Equals(SndaID, other.SndaID, StringComparison.Ordinal);
+            return string.Equals(SessionID, other.SessionID, StringComparison.Ordinal) && string.Equals(SndaID, other.SndaID, StringComparison.Ordinal);
         }
 
         public override bool Equals(object? obj) =>
             obj is LoginData other && Equals(other);
 
         public override int GetHashCode() =>
-            HashCode.Combine(SessionId, SndaID);
+            HashCode.Combine(SessionID, SndaID);
 
         public bool IsWeGame() =>
             Args.Contains("rail_zone_state=1", StringComparer.Ordinal);
@@ -102,31 +102,31 @@ public static partial class GameArgumentInterop
 
             for (var index = 0; index < 20; index++)
             {
-                externalMemory.Read(gameWindowPointer + 0xA0, out nuint sessionIdPointer);
-                externalMemory.Read(gameWindowPointer + 0xA8, out nuint sndaIdPointer);
+                externalMemory.Read(gameWindowPointer + 0xA0, out nuint sessionIDPointer);
+                externalMemory.Read(gameWindowPointer + 0xA8, out nuint sndaIDPointer);
                 externalMemory.Read(gameWindowPointer + 0xB8, out nuint commandLinePointer);
 
-                if (sessionIdPointer == 0 || sndaIdPointer == 0)
+                if (sessionIDPointer == 0 || sndaIDPointer == 0)
                 {
                     Thread.Sleep(500);
-                    Log.Information("try {Index}: sidPtr:{SessionIdPointer:X}, sndaIdPtr:{SndaIdPointer:X}", index, sessionIdPointer, sndaIdPointer);
+                    Log.Information("try {Index}: sidPtr:{SessionIDPointer:X}, sndaIdPtr:{SndaIdPointer:X}", index, sessionIDPointer, sndaIDPointer);
                     continue;
                 }
 
-                var sessionId   = ReadString(sessionIdPointer,   Encoding.UTF8);
-                var sndaId      = ReadString(sndaIdPointer,      Encoding.UTF8);
+                var sessionID   = ReadString(sessionIDPointer,   Encoding.UTF8);
+                var sndaIDValue = ReadString(sndaIDPointer,      Encoding.UTF8);
                 var commandLine = ReadString(commandLinePointer, Encoding.UTF8);
 
                 data = new LoginData
                 {
                     Args        = data.Args,
-                    SessionId   = sessionId,
-                    SndaID      = sndaId,
+                    SessionID   = sessionID,
+                    SndaID      = sndaIDValue,
                     CommandLine = commandLine
                 };
 
-                Log.Information("SessionId:{SessionIdPointer:X},{SessionId}",       sessionIdPointer,   MaskString(data.SessionId));
-                Log.Information("SndaId:{SndaIdPointer:X},{SndaId}",                sndaIdPointer,      MaskString(data.SndaID));
+                Log.Information("SessionID:{SessionIDPointer:X},{SessionID}",       sessionIDPointer,   MaskString(data.SessionID));
+                Log.Information("SndaId:{SndaIdPointer:X},{SndaId}",                sndaIDPointer,      MaskString(data.SndaID));
                 Log.Information("CommandLine:{CommandLinePointer:X},{CommandLine}", commandLinePointer, data.CommandLine);
                 break;
             }
@@ -160,7 +160,7 @@ public static partial class GameArgumentInterop
                        data[..endOfString];
         }
 
-        private nuint GetGameWindowPointer(IntPtr baseAddress)
+        private nuint GetGameWindowPointer(nint baseAddress)
         {
             const string SIGNATURE = "48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 44 38 64 24";
 
@@ -255,24 +255,24 @@ public static partial class GameArgumentInterop
             privateAllocations.Add(testSidPrefixAllocation);
             externalMemory.WriteRaw(testSidPrefixAllocation.BaseAddress, testSidPrefixBytes);
 
-            var sndaIdPrefixBytes = Encoding.ASCII.GetBytes(SNDA_ID_PREFIX + '\0');
-            var sndaIdPrefixAllocation = Buffers.AllocatePrivateMemory
+            var sndaIDPrefixBytes = Encoding.ASCII.GetBytes(SNDA_ID_PREFIX + '\0');
+            var sndaIDPrefixAllocation = Buffers.AllocatePrivateMemory
             (
                 new BufferAllocatorSettings
                 {
                     MinAddress    = 0,
                     MaxAddress    = nuint.MaxValue,
-                    Size          = (uint)sndaIdPrefixBytes.Length,
+                    Size          = (uint)sndaIDPrefixBytes.Length,
                     TargetProcess = targetProcess
                 }
             );
-            privateAllocations.Add(sndaIdPrefixAllocation);
-            externalMemory.WriteRaw(sndaIdPrefixAllocation.BaseAddress, sndaIdPrefixBytes);
+            privateAllocations.Add(sndaIDPrefixAllocation);
+            externalMemory.WriteRaw(sndaIDPrefixAllocation.BaseAddress, sndaIDPrefixBytes);
 
             var assembler = new Assembler(64);
             var exit      = assembler.CreateLabel();
             var testSid   = assembler.CreateLabel();
-            var sndaId    = assembler.CreateLabel();
+            var sndaID    = assembler.CreateLabel();
             var loop      = assembler.CreateLabel();
             var strncmp   = assembler.CreateLabel();
 
@@ -299,16 +299,16 @@ public static partial class GameArgumentInterop
             assembler.mov(r8d, TEST_SID_PREFIX.Length);
             assembler.call(strncmp);
             assembler.test(eax, eax);
-            assembler.jnz(sndaId);
+            assembler.jnz(sndaID);
             assembler.mov(rax,  __[rbx]);
             assembler.mov(r14d, 1);
             assembler.add(rax, TEST_SID_PREFIX.Length);
             assembler.mov(__[rdi + 0xA0], rax);
             assembler.jmp(loop);
 
-            assembler.Label(ref sndaId);
+            assembler.Label(ref sndaID);
             assembler.mov(rcx, __[rbx]);
-            assembler.lea(rdx, __qword_ptr[sndaIdPrefixAllocation.BaseAddress]);
+            assembler.lea(rdx, __qword_ptr[sndaIDPrefixAllocation.BaseAddress]);
             assembler.mov(r8d, SNDA_ID_PREFIX.Length);
             assembler.call(strncmp);
             assembler.test(eax, eax);
@@ -464,20 +464,20 @@ public static partial class GameArgumentInterop
         [StructLayout(LayoutKind.Sequential)]
         private struct MemoryBasicInformation
         {
-            public IntPtr BaseAddress;
-            public IntPtr AllocationBase;
-            public uint   AllocationProtect;
-            public IntPtr RegionSize;
-            public uint   State;
-            public uint   Protect;
-            public uint   Type;
+            public nint BaseAddress;
+            public nint AllocationBase;
+            public uint AllocationProtect;
+            public nint RegionSize;
+            public uint State;
+            public uint Protect;
+            public uint Type;
         }
 
         [DllImport("psapi.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-        private static extern int GetMappedFileNameW(IntPtr processHandle, IntPtr baseAddress, StringBuilder fileName, int size);
+        private static extern int GetMappedFileNameW(nint processHandle, nint baseAddress, StringBuilder fileName, int size);
 
         [LibraryImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static partial bool VirtualQueryEx(IntPtr processHandle, IntPtr address, out MemoryBasicInformation buffer, int length);
+        private static partial bool VirtualQueryEx(nint processHandle, nint address, out MemoryBasicInformation buffer, int length);
     }
 }

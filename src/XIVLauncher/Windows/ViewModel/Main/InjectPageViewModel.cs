@@ -28,7 +28,7 @@ internal sealed partial class InjectPageViewModel : ObservableObject
     private CancellationTokenSource? processRefreshCancelSource;
     private CancellationTokenSource? autoInjectDelayCancelSource;
     private Task?                    processRefreshTask;
-    private int?                     pendingAutoInjectProcessId;
+    private int?                     pendingAutoInjectProcessID;
 
     public InjectPageViewModel
     (
@@ -302,11 +302,11 @@ internal sealed partial class InjectPageViewModel : ObservableObject
         autoInjectDelayCancelSource.Cancel();
         autoInjectDelayCancelSource.Dispose();
         autoInjectDelayCancelSource = null;
-        pendingAutoInjectProcessId  = null;
+        pendingAutoInjectProcessID  = null;
     }
 
     private void CleanupAutoInjectAttemptedProcesses()
-        => AutoInjectProcessSelector.CleanupAttemptedProcessIds(FFXIVProcesses, autoInjectAttemptedProcessIds);
+        => AutoInjectProcessSelector.CleanupAttemptedProcessIDs(FFXIVProcesses, autoInjectAttemptedProcessIds);
 
     private bool CanAutoInject() =>
         AutoInjectEnabled && !isLoggingInFunc() && !IsInjecting;
@@ -329,11 +329,11 @@ internal sealed partial class InjectPageViewModel : ObservableObject
             return;
         }
 
-        if (pendingAutoInjectProcessId == candidate.ProcessID)
+        if (pendingAutoInjectProcessID == candidate.ProcessID)
             return;
 
         CancelPendingAutoInject();
-        pendingAutoInjectProcessId  = candidate.ProcessID;
+        pendingAutoInjectProcessID  = candidate.ProcessID;
         autoInjectDelayCancelSource = new CancellationTokenSource();
 
         var autoInjectToken = autoInjectDelayCancelSource.Token;
@@ -354,7 +354,7 @@ internal sealed partial class InjectPageViewModel : ObservableObject
                     dispatcher.Invoke
                     (() =>
                         {
-                            if (pendingAutoInjectProcessId != candidate.ProcessID || !CanAutoInject())
+                            if (pendingAutoInjectProcessID != candidate.ProcessID || !CanAutoInject())
                                 return;
 
                             var process = FFXIVProcesses.FirstOrDefault(p => p.ProcessID == candidate.ProcessID);
@@ -374,8 +374,8 @@ internal sealed partial class InjectPageViewModel : ObservableObject
                 }
                 finally
                 {
-                    if (pendingAutoInjectProcessId == candidate.ProcessID)
-                        pendingAutoInjectProcessId = null;
+                    if (pendingAutoInjectProcessID == candidate.ProcessID)
+                        pendingAutoInjectProcessID = null;
                 }
             },
             autoInjectToken
@@ -403,7 +403,7 @@ internal sealed partial class InjectPageViewModel : ObservableObject
                         dispatcher.Invoke
                         (() =>
                             {
-                                var selectedProcessId  = SelectedProcess?.ProcessID;
+                                var selectedProcessID  = SelectedProcess?.ProcessID;
                                 var incomingProcessMap = newProcesses.ToDictionary(p => p.ProcessID);
 
                                 for (var index = FFXIVProcesses.Count - 1; index >= 0; index--)
@@ -426,8 +426,8 @@ internal sealed partial class InjectPageViewModel : ObservableObject
                                 foreach (var process in incomingProcessMap.Values)
                                     FFXIVProcesses.Add(process);
 
-                                var nextSelectedProcess = selectedProcessId.HasValue ?
-                                                              FFXIVProcesses.FirstOrDefault(p => p.ProcessID == selectedProcessId.Value) :
+                                var nextSelectedProcess = selectedProcessID.HasValue ?
+                                                              FFXIVProcesses.FirstOrDefault(p => p.ProcessID == selectedProcessID.Value) :
                                                               SelectedProcess;
 
                                 SelectedProcess = nextSelectedProcess ?? FFXIVProcesses.FirstOrDefault();

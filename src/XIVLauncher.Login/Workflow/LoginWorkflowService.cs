@@ -182,11 +182,11 @@ public sealed class LoginWorkflowService
             AccountType                        = resolvedLoginState.AccountType,
             AreaName                           = resolvedLoginState.Area.AreaName,
             UserDefinedName                    = deviceProfileAccount?.UserDefinedName                    ?? null!,
-            DeviceProfilePresetId              = deviceProfileAccount?.DeviceProfilePresetId              ?? string.Empty,
+            DeviceProfilePresetID              = deviceProfileAccount?.DeviceProfilePresetID              ?? string.Empty,
             DeviceProfileDynamicEnabled        = deviceProfileAccount?.DeviceProfileDynamicEnabled        ?? false,
             IsDeviceProfileRotation            = deviceProfileAccount?.IsDeviceProfileRotation            ?? true,
             DeviceProfileRotationDays          = deviceProfileAccount?.DeviceProfileRotationDays          ?? AccountService.DEFAULT_DEVICE_PROFILE_ROTATION_DAYS,
-            DeviceProfileLastGeneratedUtcTicks = deviceProfileAccount?.DeviceProfileLastGeneratedUtcTicks ?? 0
+            DeviceProfileLastGeneratedUTCTicks = deviceProfileAccount?.DeviceProfileLastGeneratedUTCTicks ?? 0
         };
 
         AccountService.ApplyResolvedDeviceProfile(accountToSave, resolvedDeviceProfile);
@@ -209,7 +209,7 @@ public sealed class LoginWorkflowService
         accountToSave.GenerateID();
 
         if (accountToSave.QuickLoginEnabled &&
-            oAuthLogin is { TGT: { Length: > 0 } tgt, Guid: { Length: > 0 } guid })
+            oAuthLogin is { TGT: { Length: > 0 } tgt, GUID: { Length: > 0 } guid })
         {
             var session = new SavedLoginSession
             {
@@ -263,7 +263,7 @@ public sealed class LoginWorkflowService
             var cancellationToken = request.LoginCancellationTokenSource.Token;
             cancellationToken.ThrowIfCancellationRequested();
             var context = new LoginChannelContext(deviceProfile);
-            var response = await context.GetJsonAsync
+            var response = await context.GetJSONAsync
                            (
                                "fastLogin.json",
                                [$"tgt={Uri.EscapeDataString(session.TGT)}", $"guid={Uri.EscapeDataString(session.GUID)}"],

@@ -18,7 +18,7 @@ public sealed class WeGameLoginChannel
         CancellationToken cancellationToken = default
     )
     {
-        var guid = await context.GetGuidAsync(cancellationToken).ConfigureAwait(false);
+        var guid = await context.GetGUIDAsync(cancellationToken).ConfigureAwait(false);
         var (sndaId, tgt, autoLoginSessionKey) = await context.ThirdPartyLoginAsync
                                                               (
                                                                   request.Account,

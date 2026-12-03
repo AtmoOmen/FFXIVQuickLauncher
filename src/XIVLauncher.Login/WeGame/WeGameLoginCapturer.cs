@@ -8,16 +8,13 @@ using XIVLauncher.Core;
 namespace XIVLauncher.Login.WeGame;
 
 public sealed class WeGameLoginCapturer
+(
+    AppPaths paths
+)
 {
     private const string PIPE_NAME = "ApkalluCaller";
 
-    private readonly string resourcesPath;
-
-    public WeGameLoginCapturer
-    (
-        AppPaths paths
-    ) =>
-        resourcesPath = paths.ResourcesPath;
+    private readonly string resourcesPath = paths.ResourcesPath;
 
     public async Task<WeGameCaptureResult> CaptureAsync
     (
@@ -27,7 +24,7 @@ public sealed class WeGameLoginCapturer
     )
     {
         progress.Report("正在部署 version.dll");
-        DeployVersionDll(sdologinDir);
+        DeployVersionDLL(sdologinDir);
 
         progress.Report("正在等待 WeGame 登录");
 
@@ -93,7 +90,7 @@ public sealed class WeGameLoginCapturer
         }
     }
 
-    private void DeployVersionDll(string sdologinDir)
+    private void DeployVersionDLL(string sdologinDir)
     {
         var sourcePath = Path.Combine(resourcesPath, "version.dll");
         if (!File.Exists(sourcePath))

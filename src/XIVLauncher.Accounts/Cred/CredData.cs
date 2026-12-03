@@ -12,7 +12,7 @@ public class CredData
     public string PasswordProtectedKey { get; set; }
     public string LoginSalt            { get; set; }
 
-    private static readonly JsonSerializerOptions CredDataJsonOptions = new() { IncludeFields = true, PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions CredDataJSONOptions = new() { IncludeFields = true, PropertyNameCaseInsensitive = true };
 
     [JsonConstructor]
     public CredData(string packageName, string account, string passwordProtectedKey, string loginSalt)
@@ -29,7 +29,7 @@ public class CredData
         {
             if (File.Exists(filename))
             {
-                var data = JsonSerializer.Deserialize<CredData>(File.ReadAllText(filename), CredDataJsonOptions);
+                var data = JsonSerializer.Deserialize<CredData>(File.ReadAllText(filename), CredDataJSONOptions);
 
                 PackageName          = data!.PackageName;
                 Account              = data.Account;
@@ -55,7 +55,7 @@ public class CredData
         if (!string.IsNullOrWhiteSpace(directory))
             Directory.CreateDirectory(directory);
 
-        var text = JsonSerializer.Serialize(this, CredDataJsonOptions);
+        var text = JsonSerializer.Serialize(this, CredDataJSONOptions);
         File.WriteAllText(filename, text, new UTF8Encoding(false));
 
         Log.Information("[Cred] Save keys from {Filename}", filename);

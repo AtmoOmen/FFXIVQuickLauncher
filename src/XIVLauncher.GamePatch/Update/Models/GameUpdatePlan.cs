@@ -4,8 +4,8 @@ namespace XIVLauncher.GamePatch.Update.Models;
 
 public sealed class GameUpdatePlan
 {
-    public string                   BaseUrl            { get; set; } = string.Empty;
-    public string                   BackupBaseUrl      { get; set; } = string.Empty;
+    public string                   BaseURL            { get; set; } = string.Empty;
+    public string                   BackupBaseURL      { get; set; } = string.Empty;
     public string                   CurrentGameVersion { get; set; } = string.Empty;
     public string                   CurrentDataVersion { get; set; } = string.Empty;
     public string                   CurrentViewVersion { get; set; } = string.Empty;

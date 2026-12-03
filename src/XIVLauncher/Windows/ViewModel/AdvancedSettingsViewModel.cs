@@ -5,16 +5,11 @@ using XIVLauncher.Support;
 
 namespace XIVLauncher.Windows.ViewModel;
 
-public partial class AdvancedSettingsViewModel : ObservableObject
+public partial class AdvancedSettingsViewModel
+(
+    ISettingsStore settingsStore
+) : ObservableObject
 {
-    private readonly ISettingsStore _settingsStore;
-
-    public AdvancedSettingsViewModel
-    (
-        ISettingsStore settingsStore
-    ) =>
-        _settingsStore = settingsStore;
-
     [ObservableProperty]
     public partial bool TreatNonZeroExitCodeAsFailure { get; set; }
 
@@ -26,14 +21,14 @@ public partial class AdvancedSettingsViewModel : ObservableObject
 
     public void Load()
     {
-        TreatNonZeroExitCodeAsFailure = _settingsStore.Settings.Game.TreatNonZeroExitCodeAsFailure;
-        EnableSkipUpdate              = _settingsStore.Settings.Patch.EnableSkipUpdate;
+        TreatNonZeroExitCodeAsFailure = settingsStore.Settings.Game.TreatNonZeroExitCodeAsFailure;
+        EnableSkipUpdate              = settingsStore.Settings.Patch.EnableSkipUpdate;
         EnableVerboseLog              = LogInit.LevelSwitch?.MinimumLevel == LogEventLevel.Verbose;
     }
 
     public void Save()
     {
-        _settingsStore.Update
+        settingsStore.Update
         (settings =>
             {
                 settings.Game.TreatNonZeroExitCodeAsFailure = TreatNonZeroExitCodeAsFailure;

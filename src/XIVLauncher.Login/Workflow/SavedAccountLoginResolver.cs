@@ -82,7 +82,7 @@ internal sealed class SavedAccountLoginResolver
                         if (captureResult == null)
                             return null;
 
-                        username       = captureResult.UserId;
+                        username       = captureResult.UserID;
                         secret         = captureResult.Token;
                         finalLoginType = LoginType.WeGame;
                         Log.Information("[LoginResolver] WeGame 抓取成功, 账号={UserId}", username);

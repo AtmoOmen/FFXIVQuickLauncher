@@ -18,9 +18,9 @@ public sealed class StaticLoginChannel
         CancellationToken cancellationToken = default
     )
     {
-        var guid       = await context.GetGuidAsync(cancellationToken).ConfigureAwait(false);
+        var guid       = await context.GetGUIDAsync(cancellationToken).ConfigureAwait(false);
         var macAddress = request.DeviceProfile.MacHash;
-        var result = await context.GetJsonAsync
+        var result = await context.GetJSONAsync
                      (
                          "staticLogin.json",
                          [
@@ -43,10 +43,10 @@ public sealed class StaticLoginChannel
         if (string.IsNullOrEmpty(result.Data.Tgt))
             throw new LoginException((int)LoginExceptionCode.StaticNeedCaptcha, "静态登录需要额外验证码挑战，但服务端没有返回可显示的验证码图片，当前暂未支持该类型。");
 
-        var sndaId = result.Data.SndaID;
+        var sndaID = result.Data.SndaID;
         var tgt    = result.Data.Tgt;
 
-        return LoginChannelContext.BuildOkLoginResult(request.Account, sndaId, null, null, LoginType.Static, tgt, guid, request.DeviceProfile);
+        return LoginChannelContext.BuildOkLoginResult(request.Account, sndaID, null, null, LoginType.Static, tgt, guid, request.DeviceProfile);
     }
 
     private async Task<LoginResponse> LoginByStaticCaptchaAsync
@@ -57,8 +57,8 @@ public sealed class StaticLoginChannel
         CancellationToken cancellationToken
     )
     {
-        var captchaGuid = !string.IsNullOrWhiteSpace(result.Data.Guid) ?
-                              result.Data.Guid :
+        var captchaGUID = !string.IsNullOrWhiteSpace(result.Data.GUID) ?
+                              result.Data.GUID :
                               guid;
 
         while (NeedsStaticCaptcha(result))
@@ -70,12 +70,12 @@ public sealed class StaticLoginChannel
 
             request.ShowLoginMessage?.Invoke("正在校验登录验证码…");
 
-            result = await context.CheckCodeLoginAsync(captchaGuid, captchaText.Trim(), request.QuickLoginEnabled, cancellationToken).ConfigureAwait(false);
+            result = await context.CheckCodeLoginAsync(captchaGUID, captchaText.Trim(), request.QuickLoginEnabled, cancellationToken).ConfigureAwait(false);
             if (result.ReturnCode != 0 || result.ErrorType != 0)
                 throw new LoginException(result.ReturnCode, result.Data.FailReason);
 
-            if (!string.IsNullOrWhiteSpace(result.Data.Guid))
-                captchaGuid = result.Data.Guid;
+            if (!string.IsNullOrWhiteSpace(result.Data.GUID))
+                captchaGUID = result.Data.GUID;
         }
 
         return string.IsNullOrWhiteSpace(result.Data.Tgt) ?
@@ -95,12 +95,12 @@ public sealed class StaticLoginChannel
         _ = await context.GetSafePhoneSystemConfigAsync(cancellationToken).ConfigureAwait(false);
 
         var initResult = await context.InitSafePhoneSmsLoginAsync
-                             (request.Account, staticLoginResponse.Data.FlowId, cancellationToken: cancellationToken).ConfigureAwait(false);
+                             (request.Account, staticLoginResponse.Data.FlowID, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (initResult.ReturnCode != 0 || initResult.ErrorType != 0)
             throw new LoginException(initResult.ReturnCode, initResult.Data.FailReason);
 
-        var flowId = initResult.Data.FlowId ?? staticLoginResponse.Data.FlowId;
-        if (string.IsNullOrWhiteSpace(flowId))
+        var flowID = initResult.Data.FlowID ?? staticLoginResponse.Data.FlowID;
+        if (string.IsNullOrWhiteSpace(flowID))
             throw new LoginException((int)LoginExceptionCode.RiskEnvironment, "检测到安全手机验证，但服务端没有返回可用的验证流程标识。");
 
         if (RequiresCaptchaChallenge(initResult))
@@ -108,11 +108,11 @@ public sealed class StaticLoginChannel
 
         request.ShowLoginMessage?.Invoke(BuildSmsPendingMessage(initResult));
 
-        var confirmSendResult = await context.ConfirmSafePhoneSendAsync(flowId, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var confirmSendResult = await context.ConfirmSafePhoneSendAsync(flowID, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (confirmSendResult.ReturnCode != 0 || confirmSendResult.ErrorType != 0)
             throw new LoginException(confirmSendResult.ReturnCode, confirmSendResult.Data.FailReason);
 
-        flowId = confirmSendResult.Data.FlowId ?? flowId;
+        flowID = confirmSendResult.Data.FlowID ?? flowID;
 
         var verifyCode = request.PromptTextInput?.Invoke
         (
@@ -127,7 +127,7 @@ public sealed class StaticLoginChannel
         request.ShowLoginMessage?.Invoke("正在校验安全手机短信验证码…");
 
         var confirmLoginResult = await context.ConfirmSafePhoneLoginAsync
-                                     (request.Account, flowId, verifyCode.Trim(), request.QuickLoginEnabled, cancellationToken).ConfigureAwait(false);
+                                     (request.Account, flowID, verifyCode.Trim(), request.QuickLoginEnabled, cancellationToken).ConfigureAwait(false);
         if (confirmLoginResult.ReturnCode != 0 || confirmLoginResult.ErrorType != 0)
             throw new LoginException(confirmLoginResult.ReturnCode, confirmLoginResult.Data.FailReason);
 
@@ -143,9 +143,9 @@ public sealed class StaticLoginChannel
         LoginResponse result
     ) =>
         result.Data.CaptchaParams != null                           ||
-        !string.IsNullOrWhiteSpace(result.Data.CheckCodeUrl)        ||
+        !string.IsNullOrWhiteSpace(result.Data.CheckCodeURL)        ||
         !string.IsNullOrWhiteSpace(result.Data.CheckCodeSessionKey) ||
-        !string.IsNullOrWhiteSpace(result.Data.PicUrl);
+        !string.IsNullOrWhiteSpace(result.Data.PicURL);
 
     private static bool NeedsStaticCaptcha
     (
@@ -157,15 +157,15 @@ public sealed class StaticLoginChannel
     (
         LoginResponse result
     ) =>
-        !string.IsNullOrWhiteSpace(GetCaptchaImageUrl(result));
+        !string.IsNullOrWhiteSpace(GetCaptchaImageURL(result));
 
-    private static string? GetCaptchaImageUrl
+    private static string? GetCaptchaImageURL
     (
         LoginResponse result
     ) =>
-        !string.IsNullOrWhiteSpace(result.Data.PicUrl) ?
-            result.Data.PicUrl :
-            result.Data.CheckCodeUrl;
+        !string.IsNullOrWhiteSpace(result.Data.PicURL) ?
+            result.Data.PicURL :
+            result.Data.CheckCodeURL;
 
     private static string BuildCaptchaRequiredMessage
     (
@@ -218,9 +218,9 @@ public sealed class StaticLoginChannel
         CancellationToken cancellationToken
     )
     {
-        var imageUrl = GetCaptchaImageUrl(result);
-        var imageBytes = imageUrl != null ?
-                             await context.DownloadCaptchaImageAsync(imageUrl, cancellationToken).ConfigureAwait(false) :
+        var imageURL = GetCaptchaImageURL(result);
+        var imageBytes = imageURL != null ?
+                             await context.DownloadCaptchaImageAsync(imageURL, cancellationToken).ConfigureAwait(false) :
                              null;
         var builder = new StringBuilder("静态密码登录需要输入验证码。");
 
@@ -234,7 +234,7 @@ public sealed class StaticLoginChannel
             Title      = "登录验证码",
             Prompt     = builder.ToString(),
             ImageBytes = imageBytes,
-            RefreshAsync = imageUrl == null ?
+            RefreshAsync = imageURL == null ?
                                null :
                                refreshCancellationToken => BuildStaticCaptchaPromptAsync(result, refreshCancellationToken)
         };

@@ -4,7 +4,7 @@ namespace XIVLauncher.Windows.Services;
 
 internal sealed class ExternalLaunchService : IExternalLaunchService
 {
-    public void OpenUrl(string url) =>
+    public void OpenURL(string url) =>
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 
     public void OpenPath(string path) =>

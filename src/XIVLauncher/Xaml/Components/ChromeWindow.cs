@@ -1,4 +1,3 @@
-using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -44,13 +43,6 @@ public class ChromeWindow : Window
 
     private HwndSource? hwndSource;
 
-    public ChromeWindow()
-    {
-        // Intentionally keep the default SingleBorderWindow style. Its WS_CAPTION
-        // flag is what makes Windows animate the window on show/close/minimize.
-        // WM_NCCALCSIZE below hides the frame visually.
-    }
-
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -61,38 +53,39 @@ public class ChromeWindow : Window
         ApplyImmersiveChrome();
     }
 
-    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
     {
         switch (msg)
         {
-            case WmNcCalcSize when wParam != IntPtr.Zero:
+            case WmNcCalcSize when wParam != nint.Zero:
                 // Make the client area cover the whole window so the OS does not
                 // paint a title bar, while WS_CAPTION keeps the native animation.
                 handled = true;
-                return IntPtr.Zero;
+                return nint.Zero;
 
             case WmGetMinMaxInfo:
                 FixMaximizedBounds(lParam);
                 handled = true;
-                return IntPtr.Zero;
+                return nint.Zero;
 
             case WmNcHitTest:
                 var hitTest = HitTestNonClient(lParam);
+
                 if (hitTest != 0)
                 {
                     handled = true;
-                    return new IntPtr(hitTest);
+                    return new nint(hitTest);
                 }
 
                 break;
         }
 
-        return IntPtr.Zero;
+        return nint.Zero;
     }
 
-    private int HitTestNonClient(IntPtr lParam)
+    private int HitTestNonClient(nint lParam)
     {
-        var screenX = unchecked((short)(lParam.ToInt64() & 0xFFFF));
+        var screenX = unchecked((short)(lParam.ToInt64()         & 0xFFFF));
         var screenY = unchecked((short)((lParam.ToInt64() >> 16) & 0xFFFF));
         var point   = PointFromScreen(new Point(screenX, screenY));
 
@@ -101,17 +94,24 @@ public class ChromeWindow : Window
         if (InputHitTest(point) is { } element && WindowChrome.GetIsHitTestVisibleInChrome(element))
             return HtClient;
 
-        var canResize = ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip
-                        && WindowState != WindowState.Maximized;
+        var canResize = ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip && WindowState != WindowState.Maximized;
 
-        var topBorder     = canResize ? TopResizeThickness : 0;
+        var topBorder = canResize ?
+                            TopResizeThickness :
+                            0;
         var captionHeight = TitleBarHeight - topBorder;
-        var leftBorder    = canResize ? ResizeBorderThickness : 0;
-        var rightBorder   = canResize ? ResizeBorderThickness : 0;
-        var bottomBorder  = canResize ? ResizeBorderThickness : 0;
+        var leftBorder = canResize ?
+                             ResizeBorderThickness :
+                             0;
+        var rightBorder = canResize ?
+                              ResizeBorderThickness :
+                              0;
+        var bottomBorder = canResize ?
+                               ResizeBorderThickness :
+                               0;
 
-        var row = 1;
-        var col = 1;
+        var row            = 1;
+        var col            = 1;
         var onResizeBorder = false;
 
         if (point.Y >= 0 && point.Y < topBorder + captionHeight)
@@ -135,7 +135,9 @@ public class ChromeWindow : Window
             row = 1;
 
         if (row == 0 && col == 1)
-            return onResizeBorder ? HtTop : HtCaption;
+            return onResizeBorder ?
+                       HtTop :
+                       HtCaption;
 
         return (row, col) switch
         {
@@ -146,18 +148,18 @@ public class ChromeWindow : Window
             (2, 0) => HtBottomLeft,
             (2, 1) => HtBottom,
             (2, 2) => HtBottomRight,
-            _      => HtClient,
+            _      => HtClient
         };
     }
 
-    private void FixMaximizedBounds(IntPtr lParam)
+    private void FixMaximizedBounds(nint lParam)
     {
         if (WindowState != WindowState.Normal)
             return;
 
-        var mmi = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+        var mmi     = Marshal.PtrToStructure<MinMaxInfo>(lParam);
         var monitor = MonitorFromWindow(new WindowInteropHelper(this).Handle, MonitorDefaultToNearest);
-        if (monitor == IntPtr.Zero)
+        if (monitor == nint.Zero)
             return;
 
         var monitorInfo = new MonitorInfo { cbSize = Marshal.SizeOf<MonitorInfo>() };
@@ -167,8 +169,8 @@ public class ChromeWindow : Window
         // The frame is hidden, so make the maximized window exactly fill the work
         // area instead of spilling its borders off-screen (which would crop the
         // client area).
-        mmi.ptMaxPosition.X = monitorInfo.rcWork.Left - monitorInfo.rcMonitor.Left;
-        mmi.ptMaxPosition.Y = monitorInfo.rcWork.Top  - monitorInfo.rcMonitor.Top;
+        mmi.ptMaxPosition.X = monitorInfo.rcWork.Left   - monitorInfo.rcMonitor.Left;
+        mmi.ptMaxPosition.Y = monitorInfo.rcWork.Top    - monitorInfo.rcMonitor.Top;
         mmi.ptMaxSize.X     = monitorInfo.rcWork.Right  - monitorInfo.rcWork.Left;
         mmi.ptMaxSize.Y     = monitorInfo.rcWork.Bottom - monitorInfo.rcWork.Top;
 
@@ -178,7 +180,7 @@ public class ChromeWindow : Window
     private void ApplyImmersiveChrome()
     {
         var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd == IntPtr.Zero)
+        if (hwnd == nint.Zero)
             return;
 
         // Keep the system context menu and frame dark to match the launcher theme.
@@ -191,13 +193,13 @@ public class ChromeWindow : Window
     }
 
     [DllImport("user32.dll")]
-    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    private static extern nint MonitorFromWindow(nint hwnd, uint flags);
 
     [DllImport("user32.dll")]
-    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MonitorInfo monitorInfo);
+    private static extern bool GetMonitorInfo(nint hMonitor, ref MonitorInfo monitorInfo);
 
     [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+    private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct WinPoint

@@ -4,16 +4,11 @@ using XIVLauncher.Login.Workflow;
 
 namespace XIVLauncher.Login.WeGame;
 
-public sealed class WeGameTokenCaptureCoordinator : IWeGameTokenCaptureCoordinator
+public sealed class WeGameTokenCaptureCoordinator
+(
+    AppPaths paths
+) : IWeGameTokenCaptureCoordinator
 {
-    private readonly AppPaths paths;
-
-    public WeGameTokenCaptureCoordinator
-    (
-        AppPaths paths
-    ) =>
-        this.paths = paths;
-
     public async Task<WeGameCaptureResult?> CaptureAsync
     (
         ILoginWorkflowUI        interaction,
@@ -44,7 +39,7 @@ public sealed class WeGameTokenCaptureCoordinator : IWeGameTokenCaptureCoordinat
 
                 hasRetriedElevatedCopy = true;
 
-                var copied = await interaction.TryElevatedCopyVersionDllAsync(ex.SourcePath, ex.DestinationPath, loginCancellationTokenSource.Token).ConfigureAwait
+                var copied = await interaction.TryElevatedCopyVersionDLLAsync(ex.SourcePath, ex.DestinationPath, loginCancellationTokenSource.Token).ConfigureAwait
                                  (false);
                 if (!copied)
                     return null;

@@ -20,7 +20,7 @@ public sealed class Http11FallbackHandler
 
         if (http11Authorities.TryGetValue(authority, out var retryAfter) && Environment.TickCount64 < retryAfter)
         {
-            ForceHttp11(request);
+            ForceHTTP11(request);
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
 
@@ -39,12 +39,12 @@ public sealed class Http11FallbackHandler
             http11Authorities[authority] = Environment.TickCount64 + (long)TimeSpan.FromMinutes(5).TotalMilliseconds;
         }
 
-        using var retryRequest = await CloneHttpRequestMessageAsync(request, cancellationToken).ConfigureAwait(false);
-        ForceHttp11(retryRequest);
+        using var retryRequest = await CloneHTTPRequestMessageAsync(request, cancellationToken).ConfigureAwait(false);
+        ForceHTTP11(retryRequest);
         return await base.SendAsync(retryRequest, cancellationToken).ConfigureAwait(false);
     }
 
-    private static void ForceHttp11
+    private static void ForceHTTP11
     (
         HttpRequestMessage request
     )
@@ -53,7 +53,7 @@ public sealed class Http11FallbackHandler
         request.VersionPolicy = HttpVersionPolicy.RequestVersionExact;
     }
 
-    private static async Task<HttpRequestMessage> CloneHttpRequestMessageAsync
+    private static async Task<HttpRequestMessage> CloneHTTPRequestMessageAsync
     (
         HttpRequestMessage request,
         CancellationToken  cancellationToken
