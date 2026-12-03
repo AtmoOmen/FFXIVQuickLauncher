@@ -47,7 +47,11 @@ public partial class App
                 await startupHost.RunAsync();
 
                 if (startupHost.Context.IsRestartingForUpdate)
+                {
+                    Shutdown();
+
                     return;
+                }
 
                 await OnStartupCompletedAsync();
             }
@@ -70,6 +74,8 @@ public partial class App
         isUseFullExceptionHandler = true;
 
         mainWindow = startupHost!.CreateMainWindow();
+        MainWindow = mainWindow;
+
         await mainWindow.InitializeAsync();
     }
 
