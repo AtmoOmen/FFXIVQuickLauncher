@@ -345,7 +345,7 @@ internal sealed class StartupHost
     private async Task CheckLauncherUpdateAsync()
     {
         var updateService = Services.GetRequiredService<LauncherUpdateService>();
-        var presenter = Services.GetRequiredService<WpfUpdatePresenter>();
+        var presenter = Services.GetRequiredService<WPFUpdatePresenter>();
 
         LauncherUpdateOutcome outcome;
 
