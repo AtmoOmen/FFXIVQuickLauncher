@@ -604,7 +604,7 @@ public class DalamudUpdater
         IReadOnlyList<(string Url, string Path)> files
     )
     {
-        using var downloader = new HttpClientDownloadWithProgress(files);
+        using var downloader = new HTTPClientDownloadWithProgress(files);
         downloader.ProgressChanged += ReportLoadingProgressCore;
 
         await downloader.Download().ConfigureAwait(false);

@@ -8,7 +8,7 @@ using XIVLauncher.Core.Http;
 
 namespace XIVLauncher.Core.Utilities;
 
-public sealed class HttpClientDownloadWithProgress : IDisposable
+public sealed class HTTPClientDownloadWithProgress : IDisposable
 {
     private const int  BUFFER_SIZE            = 64 * 1024;
     private const int  MAX_PARALLEL_DOWNLOADS = 8;
@@ -28,7 +28,7 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
     private readonly CancellationTokenSource      lifetimeCancellation = new();
     private          long                         lastProgressTick;
 
-    public HttpClientDownloadWithProgress
+    public HTTPClientDownloadWithProgress
     (
         IReadOnlyList<(string URL, string Path)> downloads,
         HttpClient?                              httpClient = null,
@@ -128,7 +128,7 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
                         {
                             await CopyResponse(index, response, file.SafeFileHandle, 0, expectedLength, timeout, cancellationToken).ConfigureAwait(false);
                             ReportProgress(true);
-                            return;
+                            break;
                         }
 
                         RangeConditionHeaderValue? validator = null;
@@ -167,7 +167,7 @@ public sealed class HttpClientDownloadWithProgress : IDisposable
                                                 );
                         await Task.WhenAll(workers.Prepend(initialDownload)).ConfigureAwait(false);
                         ReportProgress(true);
-                        return;
+                        break;
                     }
                     catch (Exception ex) when (!rangesStarted && attempt + 1 < MAX_ATTEMPTS && IsTransient(ex, cancellationToken))
                     {
