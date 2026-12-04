@@ -12,7 +12,7 @@
     xmlns:main1="clr-namespace:XIVLauncher.Windows.ViewModel.Main"
     mc:Ignorable="d"
     Title="XIVLauncherCN (Soil)"
-    Width="780"
+    Width="800"
     Height="588"
     ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
     Icon="pack://application:,,,/Resources/dalamud_icon.ico"

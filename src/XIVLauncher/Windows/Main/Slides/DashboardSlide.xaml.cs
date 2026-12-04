@@ -1,16 +1,14 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using XIVLauncher.Windows.ViewModel.Main;
 
 namespace XIVLauncher.Windows.Main.Slides;
 
 /// <summary>
-///     Dashboard 页面, 展示当前账号、大区选择、启动游戏操作与官方快捷服务
+///     Dashboard 页面, 展示当前账号、官方快捷服务与启动游戏操作
 /// </summary>
 public partial class DashboardSlide
 {
-    private DateTime accountMenuClosedAt;
     private DateTime launchMenuClosedAt;
     private DateTime socialPopupClosedAt;
 
@@ -21,46 +19,6 @@ public partial class DashboardSlide
 
     public DashboardSlide() =>
         InitializeComponent();
-
-    private void AccountInfoButton_OnClick
-    (
-        object          sender,
-        RoutedEventArgs e
-    )
-    {
-        if (AccountContextMenu is not { } menu)
-            return;
-
-        if ((DateTime.Now - accountMenuClosedAt).TotalMilliseconds < 180)
-            return;
-
-        if (menu.IsOpen)
-        {
-            menu.IsOpen = false;
-            return;
-        }
-
-        menu.Closed           += OnAccountMenuClosed;
-        menu.PlacementTarget  =  AccountInfoButton;
-        menu.Placement        =  PlacementMode.Bottom;
-        menu.HorizontalOffset =  0;
-        menu.VerticalOffset   =  4;
-        menu.IsOpen           =  true;
-        e.Handled             =  true;
-    }
-
-    private void OnAccountMenuClosed
-    (
-        object    sender,
-        EventArgs e
-    )
-    {
-        if (sender is not ContextMenu menu)
-            return;
-
-        menu.Closed         -= OnAccountMenuClosed;
-        accountMenuClosedAt =  DateTime.Now;
-    }
 
     private void LaunchOptionsButton_OnClick
     (
@@ -128,17 +86,15 @@ public partial class DashboardSlide
     ) =>
         OfficialAccountsPopup.IsOpen = false;
 
-    private void CopyAccountField_OnMenuItemClick
+    private void CopyAccountField_OnClick
     (
         object          sender,
         RoutedEventArgs e
     )
     {
-        e.Handled = true;
-
-        if (DataContext is not MainWindowViewModel { DashboardPage.AccountName: var name } || string.IsNullOrEmpty(name))
+        if (sender is not FrameworkElement { Tag: string text } || string.IsNullOrEmpty(text))
             return;
 
-        AccountFieldCopyRequested?.Invoke(this, name);
+        AccountFieldCopyRequested?.Invoke(this, text);
     }
 }

@@ -18,185 +18,288 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid Margin="16,4,16,16">
+    <Grid Margin="16,12,16,16">
         <Grid.RowDefinitions>
-            <RowDefinition Height="0.55*" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 上半区：账号身份 + 大区选择 + 启动主操作 -->
-        <StackPanel Grid.Row="1">
-            <!-- 一体化账号卡片 -->
-            <Border CornerRadius="10"
+        <!-- 核心：账号身份 + 启动 -->
+        <StackPanel Grid.Row="0" VerticalAlignment="Center">
+            <Border CornerRadius="12"
                     Background="#0BFFFFFF"
                     BorderBrush="#16FFFFFF"
                     BorderThickness="1"
                     Margin="0,0,0,12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <!-- 账号信息区 (点击/右键查看账号选项) -->
-                    <Button x:Name="AccountInfoButton"
-                            Grid.Column="0"
-                            Style="{x:Null}"
-                            BorderThickness="0"
-                            Background="Transparent"
-                            Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                            HorizontalAlignment="Stretch"
-                            VerticalAlignment="Stretch"
-                            HorizontalContentAlignment="Stretch"
-                            VerticalContentAlignment="Center"
-                            Focusable="False"
-                            Cursor="Hand"
-                            ToolTip="点击查看账号选项"
-                            Click="AccountInfoButton_OnClick">
-                        <Button.ContextMenu>
-                            <ContextMenu x:Name="AccountContextMenu"
-                                         Style="{StaticResource LoginActionContextMenuStyle}">
-                                <MenuItem Header="复制账号"
-                                          Style="{StaticResource LoginActionMenuItemStyle}"
-                                          Click="CopyAccountField_OnMenuItemClick">
-                                    <MenuItem.Icon>
-                                        <materialDesign:PackIcon Kind="ContentCopy" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                                <MenuItem Header="设备信息"
-                                          Style="{StaticResource LoginActionMenuItemStyle}"
-                                          Command="{Binding DashboardPage.OpenDeviceProfileCommand}">
-                                    <MenuItem.Icon>
-                                        <materialDesign:PackIcon Kind="Devices" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                            </ContextMenu>
-                        </Button.ContextMenu>
-                        <Button.Template>
-                            <ControlTemplate TargetType="{x:Type Button}">
-                                <Border x:Name="Bd"
-                                        Background="Transparent"
-                                        CornerRadius="9,0,0,9"
-                                        Padding="10,9,8,9">
-                                    <ContentPresenter
-                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#0EFFFFFF" />
-                                    </Trigger>
-                                    <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#16FFFFFF" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
-                            <Border Grid.Column="0"
-                                    Width="28"
-                                    Height="28"
-                                    CornerRadius="14"
-                                    Background="#1EFF9800"
-                                    Margin="0,0,9,0"
-                                    VerticalAlignment="Center">
-                                <materialDesign:PackIcon Kind="AccountOutline"
-                                                         Width="16"
-                                                         Height="16"
-                                                         HorizontalAlignment="Center"
-                                                         VerticalAlignment="Center"
-                                                         Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
-                            </Border>
-
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="当前账号"
-                                               FontSize="10.5"
-                                               Opacity="0.56"
-                                               VerticalAlignment="Center"
-                                               Foreground="{DynamicResource MaterialDesign.Brush.Foreground}" />
-                                    <materialDesign:PackIcon Kind="ChevronDown"
-                                                             Width="12"
-                                                             Height="12"
-                                                             Margin="2,1,0,0"
-                                                             VerticalAlignment="Center"
-                                                             Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                                                             Opacity="0.4" />
-                                </StackPanel>
-                                <TextBlock Text="{Binding DashboardPage.AccountName}"
-                                           ToolTip="{Binding DashboardPage.AccountName}"
-                                           FontSize="12.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                                           TextTrimming="CharacterEllipsis"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
+                <StackPanel>
+                    <StackPanel Margin="12,16,12,12" HorizontalAlignment="Center">
+                        <Grid Width="52" Height="52" HorizontalAlignment="Center">
+                            <Ellipse Width="52" Height="52">
+                                <Ellipse.Fill>
+                                    <ImageBrush ImageSource="{Binding DashboardPage.ProfileImage}"
+                                                Stretch="UniformToFill" />
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <Ellipse Width="52"
+                                     Height="52"
+                                     Stroke="#33FFFFFF"
+                                     StrokeThickness="1.5" />
                         </Grid>
-                    </Button>
 
-                    <Border Grid.Column="1"
-                            Width="1"
-                            Height="24"
-                            Background="#18FFFFFF"
-                            VerticalAlignment="Center" />
+                        <Button Style="{x:Null}"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                                HorizontalAlignment="Center"
+                                Focusable="False"
+                                Cursor="Hand"
+                                Margin="0,8,0,0"
+                                Tag="{Binding DashboardPage.AccountDisplayName}"
+                                ToolTip="点击复制"
+                                Click="CopyAccountField_OnClick">
+                            <Button.Template>
+                                <ControlTemplate TargetType="{x:Type Button}">
+                                    <Border x:Name="Bd"
+                                            Background="Transparent"
+                                            CornerRadius="5"
+                                            Padding="6,2">
+                                        <ContentPresenter HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#12FFFFFF" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#1EFFFFFF" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <TextBlock Text="{Binding DashboardPage.AccountDisplayName}"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="226" />
+                        </Button>
 
-                    <!-- 切换账号快捷操作 -->
-                    <Button Grid.Column="2"
-                            Style="{x:Null}"
-                            BorderThickness="0"
-                            Background="Transparent"
-                            Width="36"
-                            VerticalAlignment="Stretch"
-                            Focusable="False"
-                            Cursor="Hand"
-                            ToolTip="切换账号"
-                            Command="{Binding DashboardPage.SwitchAccountCommand}">
-                        <Button.Template>
-                            <ControlTemplate TargetType="{x:Type Button}">
-                                <Border x:Name="Bd"
-                                        Background="Transparent"
-                                        CornerRadius="0,9,9,0">
-                                    <materialDesign:PackIcon x:Name="Icon"
-                                                             Kind="AccountSwitch"
-                                                             Width="17"
-                                                             Height="17"
-                                                             HorizontalAlignment="Center"
-                                                             VerticalAlignment="Center"
-                                                             Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                                                             Opacity="0.68" />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
-                                        <Setter TargetName="Icon" Property="Foreground"
-                                                Value="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                        <Setter TargetName="Icon" Property="Opacity" Value="1" />
-                                    </Trigger>
-                                    <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF" />
-                                    </Trigger>
-                                    <Trigger Property="IsEnabled" Value="False">
-                                        <Setter Property="Opacity" Value="0.4" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-                </Grid>
+                        <Button Style="{x:Null}"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                                HorizontalAlignment="Center"
+                                Focusable="False"
+                                Cursor="Hand"
+                                Margin="0,1,0,0"
+                                Tag="{Binding DashboardPage.AccountName}"
+                                ToolTip="点击复制账号"
+                                Click="CopyAccountField_OnClick"
+                                Visibility="{Binding DashboardPage.HasAccountRemark, Converter={StaticResource BoolToVis}}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="{x:Type Button}">
+                                    <Border x:Name="Bd"
+                                            Background="Transparent"
+                                            CornerRadius="5"
+                                            Padding="6,1">
+                                        <ContentPresenter HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#12FFFFFF" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#1EFFFFFF" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <TextBlock Text="{Binding DashboardPage.AccountName}"
+                                       FontSize="11"
+                                       Opacity="0.58"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="226" />
+                        </Button>
+                    </StackPanel>
+
+                    <Border Height="1" Background="#12FFFFFF" />
+
+                    <Grid Height="34">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Column="0"
+                                Style="{x:Null}"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                Focusable="False"
+                                Cursor="Hand"
+                                ToolTip="编辑账号信息"
+                                Command="{Binding DashboardPage.OpenAccountProfileCommand}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="{x:Type Button}">
+                                    <Border x:Name="Bd"
+                                            Background="Transparent"
+                                            CornerRadius="0,0,0,11">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon x:Name="Icon"
+                                                                     Kind="AccountEditOutline"
+                                                                     Width="13"
+                                                                     Height="13"
+                                                                     Margin="0,0,5,0"
+                                                                     VerticalAlignment="Center"
+                                                                     Opacity="0.72" />
+                                            <TextBlock x:Name="Label"
+                                                       Text="账号"
+                                                       FontSize="11.5"
+                                                       VerticalAlignment="Center"
+                                                       Opacity="0.82" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                                            <Setter TargetName="Icon" Property="Foreground"
+                                                    Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                            <Setter TargetName="Icon" Property="Opacity" Value="1" />
+                                            <Setter TargetName="Label" Property="Foreground"
+                                                    Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                            <Setter TargetName="Label" Property="Opacity" Value="1" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <Border Grid.Column="1"
+                                Width="1"
+                                Height="16"
+                                Background="#14FFFFFF"
+                                VerticalAlignment="Center" />
+
+                        <Button Grid.Column="2"
+                                Style="{x:Null}"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                Focusable="False"
+                                Cursor="Hand"
+                                ToolTip="查看设备信息"
+                                Command="{Binding DashboardPage.OpenDeviceProfileCommand}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="{x:Type Button}">
+                                    <Border x:Name="Bd"
+                                            Background="Transparent"
+                                            CornerRadius="0">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon x:Name="Icon"
+                                                                     Kind="Devices"
+                                                                     Width="13"
+                                                                     Height="13"
+                                                                     Margin="0,0,5,0"
+                                                                     VerticalAlignment="Center"
+                                                                     Opacity="0.72" />
+                                            <TextBlock x:Name="Label"
+                                                       Text="设备"
+                                                       FontSize="11.5"
+                                                       VerticalAlignment="Center"
+                                                       Opacity="0.82" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                                            <Setter TargetName="Icon" Property="Foreground"
+                                                    Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                            <Setter TargetName="Icon" Property="Opacity" Value="1" />
+                                            <Setter TargetName="Label" Property="Foreground"
+                                                    Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                            <Setter TargetName="Label" Property="Opacity" Value="1" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <Border Grid.Column="3"
+                                Width="1"
+                                Height="16"
+                                Background="#14FFFFFF"
+                                VerticalAlignment="Center" />
+
+                        <Button Grid.Column="4"
+                                Style="{x:Null}"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                Focusable="False"
+                                Cursor="Hand"
+                                ToolTip="切换账号"
+                                Command="{Binding DashboardPage.SwitchAccountCommand}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="{x:Type Button}">
+                                    <Border x:Name="Bd"
+                                            Background="Transparent"
+                                            CornerRadius="0,0,11,0">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon x:Name="Icon"
+                                                                     Kind="AccountSwitch"
+                                                                     Width="13"
+                                                                     Height="13"
+                                                                     Margin="0,0,5,0"
+                                                                     VerticalAlignment="Center"
+                                                                     Opacity="0.72" />
+                                            <TextBlock x:Name="Label"
+                                                       Text="切换"
+                                                       FontSize="11.5"
+                                                       VerticalAlignment="Center"
+                                                       Opacity="0.82" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                                            <Setter TargetName="Icon" Property="Foreground"
+                                                    Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                            <Setter TargetName="Icon" Property="Opacity" Value="1" />
+                                            <Setter TargetName="Label" Property="Foreground"
+                                                    Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                            <Setter TargetName="Label" Property="Opacity" Value="1" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF" />
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Opacity" Value="0.4" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </Grid>
+                </StackPanel>
             </Border>
 
-            <!-- 主操作：分段启动游戏按钮 (SplitButton) -->
             <materialDesign:Card x:Name="LaunchSplitCard"
-                                 Height="54"
+                                 Height="56"
                                  UniformCornerRadius="12"
                                  materialDesign:ElevationAssist.Elevation="Dp2"
                                  Background="{DynamicResource MaterialDesign.Brush.Primary}"
@@ -235,7 +338,6 @@
                         <ColumnDefinition Width="36" />
                     </Grid.ColumnDefinitions>
 
-                    <!-- 主启动区 -->
                     <Button Grid.Column="0"
                             Style="{x:Null}"
                             BorderThickness="0"
@@ -299,14 +401,12 @@
                         </StackPanel>
                     </Button>
 
-                    <!-- 分割线 -->
                     <Border Grid.Column="1"
                             Width="1"
-                            Margin="0,11"
+                            Margin="0,12"
                             Background="{DynamicResource MaterialDesign.Brush.Primary.Foreground}"
                             Opacity="0.22" />
 
-                    <!-- 启动选项下拉按钮 -->
                     <Button Grid.Column="2"
                             Style="{x:Null}"
                             BorderThickness="0"
@@ -344,7 +444,6 @@
                 </Grid>
             </materialDesign:Card>
 
-            <!-- Dalamud 状态微交互条 -->
             <Button HorizontalAlignment="Center"
                     ToolTip="点击刷新 Dalamud 状态"
                     Style="{StaticResource DalamudStatusButtonStyle}"
@@ -362,19 +461,15 @@
             </Button>
         </StackPanel>
 
-        <!-- 中间留白与细分割线 -->
-        <Border Grid.Row="2"
-                Height="1"
-                Background="#14FFFFFF"
-                VerticalAlignment="Center"
-                Margin="0,4" />
+        <!-- 底部：官方服务 -->
+        <StackPanel Grid.Row="1">
+            <Border Height="1"
+                    Background="#14FFFFFF"
+                    Margin="0,4,0,12" />
 
-        <!-- 下半区：官方服务瓷砖网格 -->
-        <StackPanel Grid.Row="3">
-            <!-- 官方服务分区 -->
             <TextBlock Text="官方服务"
                        Style="{StaticResource DashboardSectionLabelStyle}"
-                       Margin="2,0,0,6" />
+                       Margin="2,0,0,8" />
 
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -390,7 +485,6 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- 购卡充值 -->
                 <Button Grid.Row="0" Grid.Column="0"
                         Style="{StaticResource DashboardServiceTileStyle}"
                         ToolTip="打开盛趣游戏充值中心"
@@ -409,7 +503,6 @@
                     </StackPanel>
                 </Button>
 
-                <!-- 商城中心 -->
                 <Button Grid.Row="0" Grid.Column="2"
                         Style="{StaticResource DashboardServiceTileStyle}"
                         ToolTip="打开盛趣游戏商城"
@@ -428,7 +521,6 @@
                     </StackPanel>
                 </Button>
 
-                <!-- 陆行鸟礼物站 -->
                 <Button Grid.Row="0" Grid.Column="4"
                         Style="{StaticResource DashboardServiceTileStyle}"
                         ToolTip="打开陆行鸟礼物站"
@@ -447,7 +539,6 @@
                     </StackPanel>
                 </Button>
 
-                <!-- 石之家 -->
                 <Button Grid.Row="2" Grid.Column="0"
                         Style="{StaticResource DashboardServiceTileStyle}"
                         ToolTip="打开石之家社区"
@@ -466,7 +557,6 @@
                     </StackPanel>
                 </Button>
 
-                <!-- 后勤补给站 -->
                 <Button Grid.Row="2" Grid.Column="2"
                         Style="{StaticResource DashboardServiceTileStyle}"
                         ToolTip="打开大国防联军后勤补给站"
@@ -485,7 +575,6 @@
                     </StackPanel>
                 </Button>
 
-                <!-- 官方账号 (弹出社媒列表) -->
                 <Button x:Name="OfficialAccountsButton"
                         Grid.Row="2" Grid.Column="4"
                         Style="{StaticResource DashboardServiceTileStyle}"

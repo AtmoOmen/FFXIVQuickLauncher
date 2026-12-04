@@ -134,6 +134,7 @@ internal partial class MainWindowViewModel : ObservableObject
             HandleStartGameFromDashboard,
             HandleSwitchAccount,
             HandleOpenDeviceProfile,
+            HandleOpenAccountProfile,
             HandleOpenAuthenticatedSiteAsync
         );
 
@@ -463,9 +464,48 @@ internal partial class MainWindowViewModel : ObservableObject
         if (oauth == null)
             return;
 
-        DashboardPage.AccountName = oauth.InputUserID;
-
+        RefreshDashboardAccountInfo(oauth.InputUserID);
         RefreshGameVersion();
+    }
+
+    private void RefreshDashboardAccountInfo
+    (
+        string? fallbackAccountName = null
+    )
+    {
+        var account = accountService.CurrentAccount;
+        var accountName = string.IsNullOrWhiteSpace(account?.UserName) ?
+                              fallbackAccountName ?? string.Empty :
+                              account.UserName;
+        var hasRemark = !string.IsNullOrWhiteSpace(account?.UserDefinedName);
+
+        DashboardPage.AccountName = accountName;
+        DashboardPage.AccountDisplayName = hasRemark ?
+                                               account!.UserDefinedName :
+                                               accountName;
+        DashboardPage.HasAccountRemark = hasRemark;
+        DashboardPage.ProfileImage = account != null ?
+                                         AccountSwitcherEntry.GetProfileImage(account) :
+                                         AccountSwitcherEntry.GetDefaultProfileImage();
+    }
+
+    private void HandleOpenAccountProfile()
+    {
+        var account = accountService.CurrentAccount;
+        if (account == null)
+            return;
+
+        if (!dialogService.ShowProfilePictureInput(account, out var profileImagePath))
+            return;
+
+        if (string.IsNullOrWhiteSpace(profileImagePath))
+            AccountSwitcherEntry.RemoveCustomProfileImage(account);
+        else
+            AccountSwitcherEntry.SaveCustomProfileImage(account, profileImagePath);
+
+        accountService.Save();
+        RefreshDashboardAccountInfo(account.UserName);
+        AccountSwitcher.RefreshEntries(accountService.CurrentAccountID, false);
     }
 
     public void RefreshGameVersion()

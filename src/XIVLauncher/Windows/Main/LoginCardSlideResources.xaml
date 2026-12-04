@@ -119,7 +119,7 @@
                             Background="#0CFFFFFF"
                             BorderBrush="#16FFFFFF"
                             BorderThickness="1"
-                            CornerRadius="10"
+                            CornerRadius="9"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />

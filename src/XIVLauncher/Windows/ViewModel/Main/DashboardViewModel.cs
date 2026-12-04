@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using XIVLauncher.Core.Constants;
 using XIVLauncher.Login.Models;
+using XIVLauncher.Windows.ViewModel.Main.Models;
 
 namespace XIVLauncher.Windows.ViewModel.Main;
 
@@ -11,6 +13,7 @@ public sealed partial class DashboardViewModel
     Action<LoginAfterAction>   requestStartGameAction,
     Action                     requestSwitchAccountAction,
     Action                     requestOpenDeviceProfileAction,
+    Action                     requestOpenAccountProfileAction,
     Func<string, string, Task> requestOpenAuthenticatedSiteAction
 )
     : ObservableObject
@@ -21,6 +24,15 @@ public sealed partial class DashboardViewModel
 
     [ObservableProperty]
     public partial string AccountName { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string AccountDisplayName { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasAccountRemark { get; set; }
+
+    [ObservableProperty]
+    public partial ImageSource ProfileImage { get; set; } = AccountSwitcherEntry.GetDefaultProfileImage();
 
     [ObservableProperty]
     public partial string GameVersion { get; set; } = string.Empty;
@@ -64,6 +76,10 @@ public sealed partial class DashboardViewModel
     [RelayCommand]
     private void OpenDeviceProfile() =>
         requestOpenDeviceProfileAction();
+
+    [RelayCommand]
+    private void OpenAccountProfile() =>
+        requestOpenAccountProfileAction();
 
     [RelayCommand]
     private Task OpenPayment() =>
