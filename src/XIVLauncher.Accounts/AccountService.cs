@@ -162,7 +162,6 @@ public sealed class AccountService
             existingAccount.SdoQuickLoginSecret                = account.SdoQuickLoginSecret;
             existingAccount.WeGameQuickLoginSecret             = account.WeGameQuickLoginSecret;
             existingAccount.LoginSessionSecret                 = account.LoginSessionSecret;
-            existingAccount.AreaName                           = account.AreaName;
             existingAccount.DeviceProfileDeviceID              = account.DeviceProfileDeviceID;
             existingAccount.DeviceProfileMacAddress            = account.DeviceProfileMacAddress;
             existingAccount.DeviceProfileHostName              = account.DeviceProfileHostName;

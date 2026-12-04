@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,13 +11,10 @@ public sealed partial class DashboardViewModel
     Action<LoginAfterAction>   requestStartGameAction,
     Action                     requestSwitchAccountAction,
     Action                     requestOpenDeviceProfileAction,
-    Func<string, string, Task> requestOpenAuthenticatedSiteAction,
-    Action<LoginArea>          requestSetAreaAction
+    Func<string, string, Task> requestOpenAuthenticatedSiteAction
 )
     : ObservableObject
 {
-    public ObservableCollection<LoginArea> Areas { get; } = [];
-
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SwitchAccountCommand))]
     public partial bool IsSwitchingAccount { get; set; }
@@ -36,34 +32,6 @@ public sealed partial class DashboardViewModel
     public string StartGameButtonText => IsGameUpdateAvailable ?
                                              "更新游戏" :
                                              "启动游戏";
-
-    [ObservableProperty]
-    public partial string AreaName { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAreaOnline))]
-    [NotifyPropertyChangedFor(nameof(IsAreaMaintenance))]
-    public partial int AreaStatus { get; set; }
-
-    public bool IsAreaOnline      => AreaStatus != 4;
-    public bool IsAreaMaintenance => AreaStatus == 4;
-
-    public LoginArea? SelectedArea
-    {
-        get;
-        set
-        {
-            if (!SetProperty(ref field, value))
-                return;
-
-            if (value == null)
-                return;
-
-            requestSetAreaAction(value);
-            AreaName   = value.AreaName;
-            AreaStatus = value.AreaStatus;
-        }
-    }
 
     [RelayCommand]
     private void StartGame() =>

@@ -107,10 +107,6 @@
                             <TextBlock Text="{Binding OriginalUserName}" FontSize="12" Opacity="0.8" />
                         </Border>
                         <Border Background="{DynamicResource MaterialDesign.Brush.Card.Border}" CornerRadius="4"
-                                Padding="8,4" Margin="0,0,8,0">
-                            <TextBlock Text="{Binding AreaName}" FontSize="12" Opacity="0.8" />
-                        </Border>
-                        <Border Background="{DynamicResource MaterialDesign.Brush.Card.Border}" CornerRadius="4"
                                 Padding="8,4">
                             <TextBlock Text="{Binding AccountType}" FontSize="12" Opacity="0.8" />
                         </Border>

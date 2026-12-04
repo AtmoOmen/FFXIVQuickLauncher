@@ -18,8 +18,6 @@ internal sealed partial class AccountProfileWindowViewModel : ObservableObject
 
     public string OriginalUserName { get; private set; } = string.Empty;
 
-    public string AreaName { get; private set; } = string.Empty;
-
     public string AccountType { get; private set; } = string.Empty;
 
     [ObservableProperty]
@@ -41,7 +39,6 @@ internal sealed partial class AccountProfileWindowViewModel : ObservableObject
         AccountDisplayName = account.DisplayName;
         UserDefinedName    = account.UserDefinedName ?? string.Empty;
         OriginalUserName   = $"账号: {account.UserName}";
-        AreaName           = $"大区: {account.AreaName}";
         AccountType = account.AccountType switch
         {
             XIVAccountType.Sdo    => "盛趣",

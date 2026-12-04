@@ -17,9 +17,6 @@ public sealed class GameSettings
     /// <summary>附加启动参数</summary>
     public string AdditionalLaunchArgs { get; set; } = string.Empty;
 
-    /// <summary>选中的服务器索引</summary>
-    public int SelectedServer { get; set; }
-
     /// <summary>是否启用快速登录</summary>
     public bool FastLogin { get; set; } = true;
 

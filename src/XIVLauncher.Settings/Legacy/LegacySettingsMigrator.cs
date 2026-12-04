@@ -17,7 +17,6 @@ internal static class LegacySettingsMigrator
                 WeGamePath                    = NormalizeWeGamePath(legacy.WeGamePath),
                 PatchPath                     = legacy.PatchPath ?? new DirectoryInfo(Path.Combine(roamingPath, "patches")),
                 AdditionalLaunchArgs          = legacy.AdditionalLaunchArgs,
-                SelectedServer                = legacy.SelectedServer,
                 FastLogin                     = legacy.FastLogin,
                 EncryptArgumentsV2            = legacy.EncryptArgumentsV2,
                 DPIAwareness                  = legacy.DPIAwareness,

@@ -13,10 +13,6 @@ public interface ILoginPresenter
 
     LoginFlowCard CurrentCard { get; }
 
-    LoginArea? CurrentArea { get; }
-
-    LoginArea[] LoginAreas { get; }
-
     LoginType SelectedLoginType { get; }
 
     string Username { get; }

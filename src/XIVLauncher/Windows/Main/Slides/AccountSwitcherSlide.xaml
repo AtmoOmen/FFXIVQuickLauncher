@@ -559,28 +559,6 @@
 
                                 <!-- 状态微标行 -->
                                 <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                    <!-- 大区微标 -->
-                                    <Border CornerRadius="4"
-                                            Padding="5,1"
-                                            Margin="0,0,4,0"
-                                            Background="#14FFFFFF">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Account.AreaName}" Value="">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Account.AreaName}" Value="{x:Null}">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Border.Style>
-                                        <TextBlock Text="{Binding Account.AreaName}"
-                                                   FontSize="10"
-                                                   Opacity="0.72" />
-                                    </Border>
-
                                     <!-- WeGame 渠道微标 -->
                                     <Border CornerRadius="4"
                                             Padding="5,1"

@@ -21,18 +21,14 @@ public partial class GameLauncher : IGameLauncher
 
     public FFXIVProcess? LaunchGame
     (
-        GameStarter   startGame,
-        string        sessionID,
-        string        sndaID,
-        string        areaID,
-        string        lobbyHost,
-        string        gmHost,
-        string        dbHost,
-        string        areasInfo,
-        string        additionalArguments,
-        DirectoryInfo gamePath,
-        bool          encryptArguments,
-        DPIAwareness  dpiAwareness
+        GameStarter        startGame,
+        string             sessionID,
+        string             sndaID,
+        GameServerEndpoint serverEndpoint,
+        string             additionalArguments,
+        DirectoryInfo      gamePath,
+        bool               encryptArguments,
+        DPIAwareness       dpiAwareness
     )
     {
         Log.Information("[Launcher] 启动游戏 (参数: {AdditionalArguments})", additionalArguments);
@@ -42,16 +38,14 @@ public partial class GameLauncher : IGameLauncher
 
         var argumentBuilder = new ArgumentBuilder()
                               .Append("-AppID",                     SdoInfos.APP_ID)
-                              .Append("-AreaID",                    areaID)
-                              .Append("Dev.LobbyHost01",            lobbyHost)
+                              .Append("Dev.LobbyHost01",            serverEndpoint.LobbyHost)
                               .Append("Dev.LobbyPort01",            "54994")
-                              .Append("Dev.GMServerHost",           gmHost)
-                              .Append("Dev.SaveDataBankHost",       dbHost)
+                              .Append("Dev.GMServerHost",           serverEndpoint.GMServerHost)
+                              .Append("Dev.SaveDataBankHost",       serverEndpoint.SaveDataBankHost)
                               .Append("resetConfig",                "0")
                               .Append("DEV.MaxEntitledExpansionID", "1")
                               .Append("DEV.TestSID",                sessionID)
-                              .Append("XL.SndaId",                  sndaID)
-                              .Append("XL.LobbyHosts",              areasInfo);
+                              .Append("XL.SndaId",                  sndaID);
 
         if (!string.IsNullOrEmpty(additionalArguments))
         {

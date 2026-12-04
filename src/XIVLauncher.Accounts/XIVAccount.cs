@@ -52,9 +52,6 @@ public class XIVAccount : IEquatable<XIVAccount>
 
     #region 登录凭据
 
-    /// <summary>当前选择的大区名</summary>
-    public string AreaName { get; set; } = null!;
-
     /// <summary>是否启用快速登录</summary>
     public bool QuickLoginEnabled { get; set; } = true;
 

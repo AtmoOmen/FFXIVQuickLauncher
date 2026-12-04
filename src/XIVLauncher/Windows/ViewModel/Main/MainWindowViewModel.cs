@@ -134,8 +134,7 @@ internal partial class MainWindowViewModel : ObservableObject
             HandleStartGameFromDashboard,
             HandleSwitchAccount,
             HandleOpenDeviceProfile,
-            HandleOpenAuthenticatedSiteAsync,
-            HandleSetAreaFromDashboard
+            HandleOpenAuthenticatedSiteAsync
         );
 
         loginPresenter.Host      = this;
@@ -227,17 +226,6 @@ internal partial class MainWindowViewModel : ObservableObject
     {
         var lastAccountID = accountService.CurrentAccountID;
 
-        try
-        {
-            await SetupServersAsync().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "获取启动大区信息失败，等待手动登录");
-
-            return;
-        }
-
         var loginTask = Task.CompletedTask;
 
         loginPresenter.Invoke
@@ -253,7 +241,6 @@ internal partial class MainWindowViewModel : ObservableObject
                     account is { QuickLoginEnabled: true, LoginSessionSecret.Length: > 0 }        &&
                     string.Equals(account.ID,         lastAccountID,    StringComparison.Ordinal) &&
                     string.Equals(LoginPage.Username, account.UserName, StringComparison.Ordinal) &&
-                    LoginPage.Area is { AreaID: not "-1" }                                        &&
                     CurrentGameLaunchContext   == null                                            &&
                     LoginCardTransitionerIndex == (int)LoginCardType.MainPage)
                 {
@@ -364,10 +351,8 @@ internal partial class MainWindowViewModel : ObservableObject
             accountService.CurrentAccount = account;
 
         var hasUnavailableSecrets = credentialService.HasUnavailableSecrets(account);
-        var selectedArea          = LoginPage.LoginAreas.FirstOrDefault(x => x.AreaName == account.AreaName);
 
         LoginPage.IsFastLogin = account.QuickLoginEnabled;
-        LoginPage.Area        = selectedArea ?? LoginPage.Area;
         LoginPage.Password    = string.Empty;
         LoginPasswordDisplayRequested?.Invoke(string.Empty);
 
@@ -481,19 +466,6 @@ internal partial class MainWindowViewModel : ObservableObject
         DashboardPage.AccountName = oauth.InputUserID;
 
         RefreshGameVersion();
-
-        if (CurrentGameLaunchContext == null)
-            return;
-
-        var areas = CurrentGameLaunchContext.Areas;
-        DashboardPage.Areas.Clear();
-
-        foreach (var area in areas)
-            DashboardPage.Areas.Add(area);
-
-        DashboardPage.SelectedArea = CurrentGameLaunchContext.Area;
-        DashboardPage.AreaName     = CurrentGameLaunchContext.Area.AreaName;
-        DashboardPage.AreaStatus   = CurrentGameLaunchContext.Area.AreaStatus;
     }
 
     public void RefreshGameVersion()
@@ -610,41 +582,9 @@ internal partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    private void HandleSetAreaFromDashboard
-    (
-        LoginArea area
-    )
-    {
-        if (CurrentGameLaunchContext == null)
-            return;
-
-        Log.Information
-        (
-            "[MainWindow] Dashboard 切换大区: {Old} → {New} (Lobby={Lobby})",
-            CurrentGameLaunchContext.Area.AreaName,
-            area.AreaName,
-            area.AreaLobby
-        );
-
-        CurrentGameLaunchContext.Area = area;
-        DashboardPage.AreaName        = area.AreaName;
-        DashboardPage.AreaStatus      = area.AreaStatus;
-
-        if (accountService.CurrentAccount == null)
-            return;
-
-        accountService.CurrentAccount.AreaName = area.AreaName;
-        accountService.Save();
-    }
-
     private void FakeStartGame()
     {
         if (CurrentGameLaunchContext != null)
-            return;
-
-        var loginAreas = LoginPage.LoginAreas;
-        var area       = LoginPage.Area;
-        if (area == null || loginAreas.Length == 0)
             return;
 
         var fakeContext = new GameLaunchContext
@@ -663,8 +603,6 @@ internal partial class MainWindowViewModel : ObservableObject
                 State    = LoginState.Ok,
                 UniqueID = "0"
             },
-            area,
-            loginAreas,
             XIVAccountType.Sdo
         );
 
@@ -867,22 +805,6 @@ internal partial class MainWindowViewModel : ObservableObject
 
     private XIVAccountType ResolveAccountType() =>
         CurrentGameLaunchContext?.AccountType ?? accountService.CurrentAccount?.AccountType ?? LoginPage.LoginTypeOption.LoginType.ToAccountType(XIVAccountType.Sdo);
-
-    private async Task SetupServersAsync()
-    {
-        var areas = await LoginArea.Get().ConfigureAwait(false);
-
-        loginPresenter.Invoke
-        (() =>
-            {
-                if (areas.Length == 0)
-                    areas = [new LoginArea { AreaName = "获取大区失败", AreaID = "-1" }];
-
-                LoginPage.LoginAreas = areas;
-                LoginPage.Area       = areas[0];
-            }
-        );
-    }
 
     private void ApplyInjectionDelayForInjectors()
     {

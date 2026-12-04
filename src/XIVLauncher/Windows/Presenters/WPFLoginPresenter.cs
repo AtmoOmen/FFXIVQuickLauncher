@@ -31,12 +31,6 @@ internal sealed class WPFLoginPresenter
     public LoginFlowCard CurrentCard =>
         ToFlowCard(RequireHost().CurrentLoginCard);
 
-    public LoginArea? CurrentArea =>
-        RequireHost().LoginPage.Area;
-
-    public LoginArea[] LoginAreas =>
-        RequireHost().LoginPage.LoginAreas;
-
     public LoginType SelectedLoginType =>
         RequireHost().LoginPage.LoginTypeOption.LoginType;
 

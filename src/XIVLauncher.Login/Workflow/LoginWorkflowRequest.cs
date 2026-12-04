@@ -18,10 +18,6 @@ public sealed class LoginWorkflowRequest
 
     public required LoginAfterAction Action { get; init; }
 
-    public required LoginArea CurrentArea { get; init; }
-
-    public required LoginArea[] LoginAreas { get; init; }
-
     public required CancellationTokenSource LoginCancellationTokenSource { get; init; }
 
     public required ILoginWorkflowUI Interaction { get; init; }

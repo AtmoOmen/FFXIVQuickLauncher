@@ -21,8 +21,6 @@ internal sealed class LegacyLauncherSettingsV3
 
     public LoginType SelectedLoginType { get; set; } = LoginType.Slide;
 
-    public int SelectedServer { get; set; }
-
     public bool FastLogin { get; set; } = true;
 
     public bool AutoLoginToLastAccount { get; set; } = true;

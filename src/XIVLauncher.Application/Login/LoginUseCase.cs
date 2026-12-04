@@ -328,33 +328,9 @@ public sealed class LoginUseCase
         if (!await TryResolvePatchPathAsync(request.IsAutomaticLogin).ConfigureAwait(false))
             return;
 
-        LoginArea?  currentArea = null;
-        LoginArea[] loginAreas  = [];
-        var         isFastLogin = false;
+        var isFastLogin = false;
 
-        presenter.Invoke
-        (() =>
-            {
-                currentArea = presenter.CurrentArea;
-                loginAreas  = presenter.LoginAreas;
-                isFastLogin = presenter.IsFastLogin;
-            }
-        );
-
-        if (currentArea is null or { AreaID: "-1" })
-        {
-            if (request.IsAutomaticLogin)
-                return;
-
-            await presenter.ShowMessageAsync
-            (
-                new LoginPresentationRequest("XIVLauncherCN (Soil)", "获取服务器信息失败, 无法登录"),
-                LoginMessageKind.Error,
-                LoginFailureSeverity.Recoverable
-            ).ConfigureAwait(false);
-
-            return;
-        }
+        presenter.Invoke(() => isFastLogin = presenter.IsFastLogin);
 
         settingsStore.Update(settings => settings.Game.FastLogin = isFastLogin);
 
@@ -376,8 +352,6 @@ public sealed class LoginUseCase
             QuickLoginEnabled                       = request.QuickLoginEnabled,
             ForceWeGameTokenRecapture               = request is { LoginType: LoginType.WeGame, ReadWeGameInfo: true },
             Action                                  = request.Action,
-            CurrentArea                             = currentArea,
-            LoginAreas                              = loginAreas,
             LoginCancellationTokenSource            = cancellationSource,
             Interaction                             = presenter.CreateWorkflowInteraction(),
             RequireDeviceProfileSetupForNewLogin    = loginSettings.RequireDeviceProfileSetupForNewLogin,

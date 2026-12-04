@@ -114,24 +114,6 @@ public sealed partial class LoginPageViewModel : ObservableObject
         }
     }
 
-    public int AreaIndex
-    {
-        set => settingsStore.Update(settings => settings.Game.SelectedServer = value);
-    }
-
-    [ObservableProperty]
-    public partial LoginArea? Area { get; set; }
-
-    partial void OnAreaChanged
-    (
-        LoginArea? oldValue,
-        LoginArea? newValue
-    ) =>
-        Log.Information("大区变更 {OldArea} -> {NewArea}", oldValue?.AreaName, newValue?.AreaName);
-
-    [ObservableProperty]
-    public partial LoginArea[] LoginAreas { get; set; } = [];
-
     [ObservableProperty]
     public partial string LoginMessage { get; set; } = string.Empty;
 

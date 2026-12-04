@@ -62,6 +62,24 @@ public sealed class GameLaunchUseCase
         if (!await EnsureFreshSessionIDAsync(context).ConfigureAwait(false))
             return null;
 
+        GameServerEndpoint serverEndpoint;
+
+        try
+        {
+            serverEndpoint = await GameServerEndpoint.ResolveAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Error(ex, "[GameLaunch] 获取服务器信息失败");
+            await presenter.ShowMessageAsync
+            (
+                LAUNCHER_TITLE,
+                "获取服务器信息失败, 无法启动游戏",
+                GameLaunchMessageKind.Error
+            ).ConfigureAwait(false);
+            return null;
+        }
+
         var stopwatch = Stopwatch.StartNew();
         var dalamudSession = dalamudLaunchCoordinator.CreateSession
         (
@@ -128,11 +146,7 @@ public sealed class GameLaunchUseCase
             StartGame,
             loginResult.OAuthLogin!.SessionID,
             loginResult.OAuthLogin!.SndaID,
-            context.Area.AreaID,
-            context.Area.AreaLobby,
-            context.Area.AreaGM,
-            context.Area.AreaConfigUpload,
-            Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(context.Areas))),
+            serverEndpoint,
             settingsStore.Settings.Game.AdditionalLaunchArgs,
             gamePath,
             settingsStore.Settings.Game.EncryptArgumentsV2,

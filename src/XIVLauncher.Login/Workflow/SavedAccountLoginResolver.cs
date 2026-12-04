@@ -19,7 +19,6 @@ internal sealed class SavedAccountLoginResolver
         var finalLoginType        = request.LoginType;
         var secret                = string.Empty;
         var quickLoginEnabled     = request.QuickLoginEnabled;
-        var selectedArea          = request.CurrentArea;
         var savedAccount          = FindSavedAccount(request.LoginType, username);
         var accountType           = ResolveAccountType(request.LoginType, savedAccount);
         var hasUnavailableSecrets = credentialService.HasUnavailableSecrets(savedAccount);
@@ -136,7 +135,6 @@ internal sealed class SavedAccountLoginResolver
             username,
             secret,
             quickLoginEnabled,
-            selectedArea,
             savedAccount,
             accountType,
             hasUnavailableSecrets,
@@ -174,7 +172,6 @@ internal sealed record ResolvedLoginState
     string         Username,
     string         Secret,
     bool           QuickLoginEnabled,
-    LoginArea      Area,
     XIVAccount?    SavedAccount,
     XIVAccountType AccountType,
     bool           HasUnavailableSavedSecrets,
