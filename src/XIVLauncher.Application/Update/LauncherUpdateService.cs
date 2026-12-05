@@ -40,7 +40,6 @@ public sealed class LauncherUpdateService
 
             var updateManager = new UpdateManager(updateSource, updateOptions);
 
-            // Velopack also restarts the previous version if replacing the installation fails.
             if (restartedByUpdater)
             {
                 if (updateManager.UpdatePendingRestart is { } pendingUpdate)
@@ -53,10 +52,17 @@ public sealed class LauncherUpdateService
                     );
                     await presenter.ShowUpdateErrorAsync
                     (
-                        $"启动器仍在运行 {updateManager.CurrentVersion}，未能安装更新 {pendingUpdate.Version}。本次将继续使用当前版本。",
-                        "请关闭其他启动器实例和占用安装目录的程序，下次手动启动时将重试更新。"
+                        $"启动器仍在运行 {updateManager.CurrentVersion}，未能安装更新 {pendingUpdate.Version}。这通常是因为安装目录中的文件正被其他程序占用（常见为其他启动器实例、杀毒软件或反作弊软件），也可能是目录权限不足或安全软件拦截所致。",
+                        "请关闭其他启动器实例及占用安装目录的程序（必要时重启电脑），并确保安装目录具备写入权限与安全软件白名单后，再重新手动启动以完成更新。"
                     ).ConfigureAwait(false);
+
+                    if (settingsStore.Settings.Patch.EnableSkipUpdate && await presenter.ConfirmSkipUpdateAsync().ConfigureAwait(false))
+                        return LauncherUpdateOutcome.Continue;
+
+                    return LauncherUpdateOutcome.ExitRequested;
                 }
+
+                Log.Information("启动器已由更新器重启，跳过本轮在线更新检查");
 
                 return LauncherUpdateOutcome.Continue;
             }
