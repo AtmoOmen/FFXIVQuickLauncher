@@ -17,6 +17,7 @@ public sealed class LauncherUpdateService
 
     public async Task<LauncherUpdateOutcome> RunAsync
     (
+        bool              restartedByUpdater,
         CancellationToken cancellationToken = default
     )
     {
@@ -31,13 +32,6 @@ public sealed class LauncherUpdateService
             };
 
             var downloader = new XLHttpClientFileDownloader();
-
-            Log.Information
-            (
-                "使用 XIVLauncher 发行源 {UpdateBaseUrl}",
-                Links.LAUNCHER_DISTRIBUTE_BASE_URL
-            );
-
             var updateSource = new SimpleWebSource
             (
                 Links.LAUNCHER_DISTRIBUTE_BASE_URL,
@@ -45,6 +39,29 @@ public sealed class LauncherUpdateService
             );
 
             var updateManager = new UpdateManager(updateSource, updateOptions);
+
+            // Velopack also restarts the previous version if replacing the installation fails.
+            if (restartedByUpdater)
+            {
+                if (updateManager.UpdatePendingRestart is { } pendingUpdate)
+                {
+                    Log.Warning
+                    (
+                        "Velopack 已重启启动器，但更新尚未安装。当前版本 {CurrentVersion}，待安装版本 {TargetVersion}",
+                        updateManager.CurrentVersion,
+                        pendingUpdate.Version
+                    );
+                    await presenter.ShowUpdateErrorAsync
+                    (
+                        $"启动器仍在运行 {updateManager.CurrentVersion}，未能安装更新 {pendingUpdate.Version}。本次将继续使用当前版本。",
+                        "请关闭其他启动器实例和占用安装目录的程序，下次手动启动时将重试更新。"
+                    ).ConfigureAwait(false);
+                }
+
+                return LauncherUpdateOutcome.Continue;
+            }
+
+            Log.Information("开始检查启动器更新，发行源 {UpdateBaseUrl}", Links.LAUNCHER_DISTRIBUTE_BASE_URL);
             presenter.SetStatus("正在检查启动器更新...");
 
             var newRelease = await updateManager.CheckForUpdatesAsync().ConfigureAwait(false);
