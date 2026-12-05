@@ -1,11 +1,14 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using XIVLauncher.Startup;
-using XIVLauncher.Windows;
+using XIVLauncher.Windows.Dialogs;
 using XIVLauncher.Windows.Main;
+using XIVLauncher.Windows.Services;
 
 namespace XIVLauncher;
 
@@ -105,10 +108,22 @@ public partial class App
 
                 if (isUseFullExceptionHandler)
                 {
-                    CustomMessageBox.Builder
-                                    .NewFrom(exception, "未处理", CustomMessageBox.ExitOnCloseModes.ExitOnClose)
-                                    .WithAppendText($"\n\n发生未处理的异常\n\n{exception.StackTrace}")
-                                    .Show();
+                    var dialogService = startupHost!.Services.GetRequiredService<DialogService>();
+                    var choice        = dialogService.ShowFatalExceptionChoice(exception, "未处理");
+                    Log.CloseAndFlush();
+
+                    if (choice == FatalExceptionChoice.Restart)
+                    {
+                        var startInfo = new ProcessStartInfo(Environment.ProcessPath ?? throw new InvalidOperationException("无法获取当前进程路径"))
+                        {
+                            UseShellExecute = true
+                        };
+
+                        foreach (var argument in Environment.GetCommandLineArgs().Skip(1))
+                            startInfo.ArgumentList.Add(argument);
+
+                        Process.Start(startInfo);
+                    }
                 }
                 else
                 {

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using XIVLauncher.Application.Diagnostics;
+using XIVLauncher.Core.Constants;
 using XIVLauncher.Core.Utilities;
 using XIVLauncher.Dalamud;
 using XIVLauncher.Settings;
@@ -14,8 +15,6 @@ public sealed class GameInjectionUseCase
     IGameInjectionPresenter  presenter
 )
 {
-    private const string LAUNCHER_TITLE = "XIVLauncherCN (Soil)";
-
     public async Task<bool> InjectGameAsync
     (
         int               gamePID,
@@ -30,7 +29,7 @@ public sealed class GameInjectionUseCase
         {
             await presenter.ShowMessageAsync
             (
-                LAUNCHER_TITLE,
+                AppBranding.LAUNCHER_TITLE,
                 "游戏进程已经退出, 注入失败",
                 GameLaunchMessageKind.Error
             ).ConfigureAwait(false);
@@ -49,7 +48,7 @@ public sealed class GameInjectionUseCase
         {
             await presenter.ShowMessageAsync
             (
-                LAUNCHER_TITLE,
+                AppBranding.LAUNCHER_TITLE,
                 "无法解析游戏目录, 注入失败",
                 GameLaunchMessageKind.Error
             ).ConfigureAwait(false);
@@ -64,7 +63,7 @@ public sealed class GameInjectionUseCase
             {
                 await presenter.ShowMessageAsync
                 (
-                    LAUNCHER_TITLE,
+                    AppBranding.LAUNCHER_TITLE,
                     compatibilityOutcome.ErrorMessage,
                     GameLaunchMessageKind.Warning
                 ).ConfigureAwait(false);
@@ -92,7 +91,7 @@ public sealed class GameInjectionUseCase
 
             await presenter.ShowMessageAsync
             (
-                LAUNCHER_TITLE,
+                AppBranding.LAUNCHER_TITLE,
                 "Dalamud 尚未准备完成, 注入失败",
                 GameLaunchMessageKind.Error
             ).ConfigureAwait(false);

@@ -4,5 +4,6 @@ public sealed record GameLaunchFailure
 (
     string  Summary,
     string? Actionable,
-    string? Description
+    string? Description,
+    bool    CanTerminateProcessesAndRetry = false
 );

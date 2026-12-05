@@ -10,6 +10,7 @@ using XIVLauncher.Login.WeGame;
 using XIVLauncher.Settings;
 using XIVLauncher.Windows.ViewModel.Main;
 using XIVLauncher.Windows.ViewModel.Main.Services;
+using XIVLauncher.Windows.Services;
 using XIVLauncher.Xaml;
 
 namespace XIVLauncher.Windows.Main;
@@ -44,8 +45,9 @@ public partial class MainWindow
 
         LoginCard.AccountListView.ContextMenu!.DataContext = viewModel.AccountSwitcher;
 
-        viewModel.WorkflowInteractionFactory = () => new MainWindowLoginUIService(this, viewModel.LoginPage, settingsStore, accountService);
-        viewModel.IsWindowActive             = () => Dispatcher.Invoke(() => IsVisible);
+        viewModel.WorkflowInteractionFactory = () => new MainWindowLoginUIService
+            (services.GetRequiredService<DialogService>(), this, viewModel.LoginPage, settingsStore, accountService);
+        viewModel.IsWindowActive = () => Dispatcher.Invoke(() => IsVisible);
 
         viewModel.LoginPasswordDisplayRequested += password => LoginCard.LoginPassword.Password = password;
         viewModel.ActivateRequested += () => Dispatcher.Invoke
@@ -236,7 +238,7 @@ public partial class MainWindow
         EventArgs e
     )
     {
-        var window = new SettingsWindow(Model.Settings)
+        var window = new SettingsWindow(Model.Settings, services.GetRequiredService<IDialogService>())
         {
             Owner = this
         };

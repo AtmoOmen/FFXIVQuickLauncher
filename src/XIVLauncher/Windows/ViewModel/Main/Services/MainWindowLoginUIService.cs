@@ -9,11 +9,14 @@ using XIVLauncher.Login.Models;
 using XIVLauncher.Login.WeGame;
 using XIVLauncher.Login.Workflow;
 using XIVLauncher.Settings;
+using XIVLauncher.Windows.Dialogs;
+using XIVLauncher.Windows.Services;
 
 namespace XIVLauncher.Windows.ViewModel.Main.Services;
 
-public sealed class MainWindowLoginUIService
+internal sealed class MainWindowLoginUIService
 (
+    DialogService      dialogService,
     Window             window,
     LoginPageViewModel loginPage,
     ISettingsStore     settingsStore,
@@ -50,20 +53,7 @@ public sealed class MainWindowLoginUIService
         string caption,
         string initialText
     ) =>
-        window.Dispatcher.Invoke
-        (() =>
-            {
-                var builder = CustomMessageBox.Builder.NewFrom(text)
-                                              .WithCaption(caption)
-                                              .WithButtons(MessageBoxButton.OKCancel)
-                                              .WithInputTextBox(initialText)
-                                              .WithParentWindow(window);
-
-                return builder.Show() == MessageBoxResult.OK ?
-                           builder.InputTextBoxText :
-                           null;
-            }
-        );
+        window.Dispatcher.Invoke(() => dialogService.ShowTextInputSync(text, caption, initialText, window));
 
     public string? PromptCaptchaInput
     (
@@ -72,7 +62,7 @@ public sealed class MainWindowLoginUIService
         window.Dispatcher.Invoke
         (() =>
             {
-                var dialog = new CaptchaInputWindow(challenge);
+                var dialog = new CaptchaInputWindow(challenge, dialogService);
 
                 if (window.IsVisible)
                 {
@@ -87,10 +77,10 @@ public sealed class MainWindowLoginUIService
         );
 
     public NewAccountDeviceProfileChoice PromptNewAccountDeviceProfileChoice() =>
-        ToDeviceProfileChoice(PromptDeviceProfileChoice("检测到新账号首次登录，需先确认本次使用的设备信息"));
+        PromptDeviceProfileChoice("检测到新账号首次登录，需先确认本次使用的设备信息");
 
     public NewAccountDeviceProfileChoice PromptQRCodeDeviceProfileChoice() =>
-        ToDeviceProfileChoice(PromptDeviceProfileChoice("扫码登录前需先确认本次使用的设备信息"));
+        PromptDeviceProfileChoice("扫码登录前需先确认本次使用的设备信息");
 
     public bool ConfigureTemporaryAccountDeviceProfile
     (
@@ -103,14 +93,7 @@ public sealed class MainWindowLoginUIService
     (
         string message
     ) =>
-        CustomMessageBox.Show
-        (
-            message,
-            "XIVLauncherCN (Soil)",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error,
-            parentWindow: window
-        );
+        dialogService.ShowErrorSync(message, window);
 
     public string? GetSavedWeGamePath() =>
         settingsStore.Settings.Game.WeGamePath?.FullName;
@@ -150,8 +133,12 @@ public sealed class MainWindowLoginUIService
         CancellationToken cancellationToken
     )
     {
-        var result = window.Dispatcher.Invoke(PromptElevatedVersionDLLCopy);
-        if (result != MessageBoxResult.OK)
+        if (!await dialogService.ConfirmAsync
+             (
+                 "写入 WeGame 安装目录失败，需要管理员权限。\n点击“确定”后系统会弹出权限确认窗口，请同意继续。",
+                 "WeGame 登录",
+                 tone: DialogTone.Warning
+             ).ConfigureAwait(true))
             return false;
 
         var escapedSource      = sourcePath.Replace("'", "''");
@@ -174,7 +161,7 @@ public sealed class MainWindowLoginUIService
 
             if (process == null)
             {
-                ShowError("启动复制进程失败");
+                await dialogService.ShowErrorAsync("启动复制进程失败。").ConfigureAwait(true);
                 return false;
             }
 
@@ -182,7 +169,7 @@ public sealed class MainWindowLoginUIService
 
             if (process.ExitCode != 0 || !WeGameLoginCapturer.HashEquals(sourcePath, destinationPath))
             {
-                ShowError("复制 version.dll 失败, 请稍后再试");
+                await dialogService.ShowErrorAsync("复制 version.dll 失败，请稍后再试。").ConfigureAwait(true);
                 return false;
             }
 
@@ -194,31 +181,23 @@ public sealed class MainWindowLoginUIService
         }
     }
 
-    private static NewAccountDeviceProfileChoice ToDeviceProfileChoice
-    (
-        MessageBoxResult result
-    ) =>
-        result switch
-        {
-            MessageBoxResult.Yes => NewAccountDeviceProfileChoice.UseShared,
-            MessageBoxResult.No  => NewAccountDeviceProfileChoice.ConfigurePerAccount,
-            _                    => NewAccountDeviceProfileChoice.Cancel
-        };
-
-    private MessageBoxResult PromptDeviceProfileChoice
+    private NewAccountDeviceProfileChoice PromptDeviceProfileChoice
     (
         string message
     ) =>
-        CustomMessageBox.Builder
-                        .NewFrom(message)
-                        .WithCaption("设备信息")
-                        .WithButtons(MessageBoxButton.YesNo)
-                        .WithYesButtonText("使用共享设备信息")
-                        .WithNoButtonText("配置账号设备信息")
-                        .WithDefaultResult(MessageBoxResult.Yes)
-                        .WithImage(MessageBoxImage.Question)
-                        .WithParentWindow(window)
-                        .Show();
+        dialogService.ShowChoiceSync
+        (
+            message,
+            [
+                new DialogButton<NewAccountDeviceProfileChoice>(NewAccountDeviceProfileChoice.UseShared,           "使用共享设备信息", DialogButtonRole.Primary, true),
+                new DialogButton<NewAccountDeviceProfileChoice>(NewAccountDeviceProfileChoice.ConfigurePerAccount, "配置账号设备信息"),
+                new DialogButton<NewAccountDeviceProfileChoice>(NewAccountDeviceProfileChoice.Cancel,              "取消", DialogButtonRole.Secondary, false, true)
+            ],
+            NewAccountDeviceProfileChoice.Cancel,
+            "设备信息",
+            DialogTone.Question,
+            window
+        );
 
     private bool ShowTemporaryAccountDeviceProfileSettings
     (
@@ -226,7 +205,7 @@ public sealed class MainWindowLoginUIService
         IDeviceProfileService deviceProfileService
     )
     {
-        var dialog = new AccountDeviceProfileWindow(accountService, deviceProfileService, account, true);
+        var dialog = new AccountDeviceProfileWindow(accountService, deviceProfileService, dialogService, account, true);
 
         if (window.IsVisible)
         {
@@ -236,13 +215,4 @@ public sealed class MainWindowLoginUIService
 
         return dialog.ShowDialog() == true;
     }
-
-    private MessageBoxResult PromptElevatedVersionDLLCopy() =>
-        CustomMessageBox.Builder
-                        .NewFrom("写入 WeGame 安装目录失败, 需要管理员权限\n点击\"确定\"后系统会弹出权限确认窗口, 请同意继续")
-                        .WithImage(MessageBoxImage.Warning)
-                        .WithButtons(MessageBoxButton.OKCancel)
-                        .WithCaption("WeGame 登录")
-                        .WithParentWindow(window)
-                        .Show();
 }

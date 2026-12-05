@@ -115,7 +115,7 @@ internal sealed class WPFLoginPresenter
     )
     {
         RequireHost();
-        return MainWindowViewModel.ConfirmGameClientFileTaskAsync(kind);
+        return RequireHost().ConfirmGameClientFileTaskAsync(kind);
     }
 
     public Task ShowMessageAsync

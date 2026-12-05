@@ -1,0 +1,218 @@
+<Window
+    x:Class="XIVLauncher.Windows.Dialogs.MessageDialogWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:sys="clr-namespace:System.Windows;assembly=PresentationFramework"
+    xmlns:dialogs="clr-namespace:XIVLauncher.Windows.Dialogs"
+    xmlns:vm="clr-namespace:XIVLauncher.Windows.ViewModel.Dialogs"
+    Title="{Binding Title}"
+    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    MinWidth="600"
+    MaxWidth="850"
+    MaxHeight="{Binding Source={x:Static sys:SystemParameters.WorkArea}, Path=Height}"
+    MinHeight="220"
+    Background="Transparent"
+    WindowStyle="None"
+    AllowsTransparency="True"
+    ResizeMode="NoResize"
+    SizeToContent="WidthAndHeight"
+    WindowStartupLocation="CenterScreen"
+    TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+    TextElement.FontWeight="Regular"
+    TextElement.FontSize="14"
+    d:DataContext="{d:DesignInstance vm:MessageDialogViewModel}"
+    mc:Ignorable="d">
+
+    <Window.Triggers>
+        <EventTrigger RoutedEvent="Window.Loaded">
+            <BeginStoryboard Storyboard="{StaticResource WindowLoadAnimation}" />
+        </EventTrigger>
+    </Window.Triggers>
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+
+        <Style x:Key="PrimaryDialogButtonStyle"
+               BasedOn="{StaticResource MaterialDesignRaisedButton}"
+               TargetType="Button">
+            <Setter Property="MinWidth" Value="100" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+        </Style>
+
+        <Style x:Key="SecondaryDialogButtonStyle"
+               BasedOn="{StaticResource MaterialDesignOutlinedButton}"
+               TargetType="Button">
+            <Setter Property="MinWidth" Value="100" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+        </Style>
+
+        <Style x:Key="DestructiveDialogButtonStyle"
+               BasedOn="{StaticResource MaterialDesignOutlinedButton}"
+               TargetType="Button">
+            <Setter Property="MinWidth" Value="100" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="BorderBrush" Value="#DC2626" />
+            <Setter Property="Foreground" Value="#DC2626" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <materialDesign:Card x:Name="WindowAnimationLayer"
+                             Background="{DynamicResource MaterialDesign.Brush.Background}"
+                             UniformCornerRadius="16"
+                             Opacity="0"
+                             materialDesign:ElevationAssist.Elevation="Dp8">
+            <materialDesign:Card.RenderTransform>
+                <TranslateTransform x:Name="WindowAnimationLayerTransform" Y="20" />
+            </materialDesign:Card.RenderTransform>
+
+            <Grid Margin="24">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" MouseLeftButtonDown="Header_OnMouseLeftButtonDown">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <materialDesign:PackIcon Width="32"
+                                             Height="32"
+                                             Margin="0,0,16,0"
+                                             VerticalAlignment="Center"
+                                             Foreground="{Binding IconBrush}"
+                                             Kind="{Binding IconKind}"
+                                             Visibility="{Binding ShowIcon, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                    <TextBlock Grid.Column="1"
+                               VerticalAlignment="Center"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Text="{Binding Title}"
+                               TextWrapping="Wrap" />
+
+                    <Button Grid.Column="2"
+                            Width="36"
+                            Height="36"
+                            Padding="0"
+                            Command="{Binding CancelCommand}"
+                            Style="{StaticResource MaterialDesignIconButton}"
+                            ToolTip="关闭">
+                        <materialDesign:PackIcon Width="18" Height="18" Kind="Close" />
+                    </Button>
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBox Background="Transparent"
+                                 BorderThickness="0"
+                                 FontSize="14"
+                                 IsReadOnly="True"
+                                 Text="{Binding Message, Mode=OneWay}"
+                                 TextWrapping="Wrap">
+                            <TextBox.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Command="ApplicationCommands.Copy" Header="复制" />
+                                    <MenuItem Command="{Binding CopyDetailsCommand}" Header="复制详情" />
+                                </ContextMenu>
+                            </TextBox.ContextMenu>
+                        </TextBox>
+
+                        <TextBox MinHeight="120"
+                                 MaxHeight="250"
+                                 Margin="0,16,0,0"
+                                 Padding="12"
+                                 FontFamily="Consolas, Courier New, monospace"
+                                 FontSize="13"
+                                 HorizontalScrollBarVisibility="Auto"
+                                 IsReadOnly="True"
+                                 Text="{Binding Details, Mode=OneWay}"
+                                 TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 Visibility="{Binding HasDetails, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Grid Grid.Row="2" Margin="0,24,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <WrapPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                        <Button Margin="0,0,8,8"
+                                Command="{Binding CopyDetailsCommand}"
+                                Content="{Binding CopyDetailsText}"
+                                Style="{StaticResource MaterialDesignFlatButton}"
+                                Visibility="{Binding ShowCopyDetails, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <Button Margin="0,0,8,8"
+                                Command="{Binding PackTroubleshootingCommand}"
+                                Content="{Binding PackTroubleshootingText}"
+                                Style="{StaticResource MaterialDesignFlatButton}"
+                                Visibility="{Binding ShowPackTroubleshooting, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <Button Margin="0,0,8,8"
+                                Command="{Binding OpenGitHubIssueCommand}"
+                                Content="GitHub"
+                                Style="{StaticResource MaterialDesignFlatButton}"
+                                Visibility="{Binding ShowGitHubIssue, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <Button Margin="0,0,8,8"
+                                Command="{Binding OpenDiscordCommand}"
+                                Content="Discord"
+                                Style="{StaticResource MaterialDesignFlatButton}"
+                                Visibility="{Binding ShowDiscord, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <Button Margin="0,0,8,8"
+                                Command="{Binding OpenOfficialLauncherCommand}"
+                                Content="官方启动器"
+                                Style="{StaticResource MaterialDesignFlatButton}"
+                                Visibility="{Binding ShowOfficialLauncher, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </WrapPanel>
+
+                    <ItemsControl x:Name="ActionButtons" Grid.Column="1" ItemsSource="{Binding Buttons}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:DialogButtonItemViewModel}">
+                                <Button x:Name="ActionButton"
+                                        Command="{Binding SelectCommand}"
+                                        Content="{Binding Text}"
+                                        IsCancel="{Binding IsCancel}"
+                                        IsDefault="{Binding IsDefault}" />
+
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Role}"
+                                                 Value="{x:Static dialogs:DialogButtonRole.Primary}">
+                                        <Setter TargetName="ActionButton"
+                                                Property="Style"
+                                                Value="{StaticResource PrimaryDialogButtonStyle}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Role}"
+                                                 Value="{x:Static dialogs:DialogButtonRole.Secondary}">
+                                        <Setter TargetName="ActionButton"
+                                                Property="Style"
+                                                Value="{StaticResource SecondaryDialogButtonStyle}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Role}"
+                                                 Value="{x:Static dialogs:DialogButtonRole.Destructive}">
+                                        <Setter TargetName="ActionButton"
+                                                Property="Style"
+                                                Value="{StaticResource DestructiveDialogButtonStyle}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </Grid>
+        </materialDesign:Card>
+    </Grid>
+</Window>

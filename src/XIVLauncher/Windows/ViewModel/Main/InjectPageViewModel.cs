@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Serilog;
@@ -13,6 +12,7 @@ namespace XIVLauncher.Windows.ViewModel.Main;
 
 internal sealed partial class InjectPageViewModel : ObservableObject
 {
+    private readonly IDialogService          dialogService;
     private readonly IUIDispatcher           dispatcher;
     private readonly GameInjectionUseCase    gameInjectionUseCase;
     private readonly CompanionAppCoordinator companionAppCoordinator;
@@ -33,6 +33,7 @@ internal sealed partial class InjectPageViewModel : ObservableObject
     public InjectPageViewModel
     (
         IUIDispatcher           dispatcher,
+        IDialogService          dialogService,
         GameInjectionUseCase    gameInjectionUseCase,
         CompanionAppCoordinator companionAppCoordinator,
         ISettingsStore          settingsStore,
@@ -45,6 +46,7 @@ internal sealed partial class InjectPageViewModel : ObservableObject
     )
     {
         this.dispatcher                     = dispatcher;
+        this.dialogService                  = dialogService;
         this.gameInjectionUseCase           = gameInjectionUseCase;
         this.companionAppCoordinator        = companionAppCoordinator;
         this.settingsStore                  = settingsStore;
@@ -61,6 +63,12 @@ internal sealed partial class InjectPageViewModel : ObservableObject
             OnPropertyChanged(nameof(ProcessSelectionHint));
             InjectGameCommand.NotifyCanExecuteChanged();
             BringProcessForegroundCommand.NotifyCanExecuteChanged();
+        };
+
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IsInjecting))
+                SyncAutoInjectState();
         };
 
         ReloadSettings();
@@ -120,9 +128,6 @@ internal sealed partial class InjectPageViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InjectGameCommand))]
     public partial bool IsInjecting { get; private set; }
-
-    partial void OnIsInjectingChanged(bool value) =>
-        SyncAutoInjectState();
 
     public void ReloadSettings()
     {
@@ -215,14 +220,7 @@ internal sealed partial class InjectPageViewModel : ObservableObject
                         if (isAutoInjection)
                             return;
 
-                        dispatcher.Invoke
-                        (() =>
-                             CustomMessageBox.Builder
-                                             .NewFrom("选定进程已被注入")
-                                             .WithButtons(MessageBoxButton.OK)
-                                             .WithCaption("XIVLauncherCN (Soil)")
-                                             .Show()
-                        );
+                        await dialogService.ShowInfoAsync("选定进程已被注入。").ConfigureAwait(true);
 
                         return;
                     }
@@ -244,18 +242,7 @@ internal sealed partial class InjectPageViewModel : ObservableObject
                     if (isAutoInjection)
                         return;
 
-                    var exitChoice = dispatcher.CheckAccess() ?
-                                         PromptExitAfterInjection() :
-                                         default;
-
-                    if (!dispatcher.CheckAccess())
-                    {
-                        var completionSource = new TaskCompletionSource<MessageBoxResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-                        dispatcher.Invoke(() => completionSource.TrySetResult(PromptExitAfterInjection()));
-                        exitChoice = await completionSource.Task.ConfigureAwait(false);
-                    }
-
-                    if (exitChoice == MessageBoxResult.Yes)
+                    if (await dialogService.ConfirmAsync("注入完成，是否要退出 XIVLauncherCN？", confirmText: "是", cancelText: "否").ConfigureAwait(true))
                     {
                         Log.CloseAndFlush();
                         Environment.Exit(0);
@@ -263,12 +250,7 @@ internal sealed partial class InjectPageViewModel : ObservableObject
                 }
                 catch (Exception ex)
                 {
-                    dispatcher.Invoke
-                    (() =>
-                         CustomMessageBox.Builder
-                                         .NewFromUnexpectedException(ex, "InjectGame")
-                                         .Show()
-                    );
+                    await dialogService.ShowExceptionAsync(ex, "InjectGame").ConfigureAwait(true);
                 }
                 finally
                 {
@@ -286,13 +268,6 @@ internal sealed partial class InjectPageViewModel : ObservableObject
             }
         );
     }
-
-    private static MessageBoxResult PromptExitAfterInjection() =>
-        CustomMessageBox.Builder
-                        .NewFrom("注入完成, 是否要退出 XIVLauncherCN")
-                        .WithButtons(MessageBoxButton.YesNo)
-                        .WithCaption("XIVLauncherCN (Soil)")
-                        .Show();
 
     private void CancelPendingAutoInject()
     {

@@ -3,6 +3,7 @@ using Serilog;
 using XIVLauncher.Accounts;
 using XIVLauncher.Application.GameClientFiles;
 using XIVLauncher.Core;
+using XIVLauncher.Core.Constants;
 using XIVLauncher.Game;
 using XIVLauncher.Game.Exceptions;
 using XIVLauncher.GamePatch.Models;
@@ -279,7 +280,7 @@ public sealed class LoginUseCase
 
             await presenter.ShowMessageAsync
             (
-                new LoginPresentationRequest("XIVLauncherCN (Soil)", message),
+                new LoginPresentationRequest(AppBranding.LAUNCHER_TITLE, message),
                 LoginMessageKind.Error,
                 LoginFailureSeverity.Unexpected
             ).ConfigureAwait(false);
@@ -608,7 +609,7 @@ public sealed class LoginUseCase
             case LoginState.NoService:
                 await presenter.ShowMessageAsync
                 (
-                    new LoginPresentationRequest("XIVLauncherCN (Soil)", "该账号无游戏游玩权限, 请检查当前账号状态"),
+                    new LoginPresentationRequest(AppBranding.LAUNCHER_TITLE, "该账号无游戏游玩权限, 请检查当前账号状态"),
                     LoginMessageKind.Error,
                     LoginFailureSeverity.Informational
                 ).ConfigureAwait(false);
@@ -618,7 +619,7 @@ public sealed class LoginUseCase
             case LoginState.NoTerms:
                 await presenter.ShowMessageAsync
                 (
-                    new LoginPresentationRequest("XIVLauncherCN (Soil)", "该账号尚未接受游玩使用条款, 请前往官方启动器进行相关操作"),
+                    new LoginPresentationRequest(AppBranding.LAUNCHER_TITLE, "该账号尚未接受游玩使用条款, 请前往官方启动器进行相关操作"),
                     LoginMessageKind.Error,
                     LoginFailureSeverity.Recoverable
                 ).ConfigureAwait(false);
@@ -628,7 +629,7 @@ public sealed class LoginUseCase
             case LoginState.NeedsPatchBoot:
                 await presenter.ShowMessageAsync
                 (
-                    new LoginPresentationRequest("XIVLauncherCN (Soil)", "部分游戏文件损坏, 当前无法更新与启动游戏, 请重新安装游戏"),
+                    new LoginPresentationRequest(AppBranding.LAUNCHER_TITLE, "部分游戏文件损坏, 当前无法更新与启动游戏, 请重新安装游戏"),
                     LoginMessageKind.Error,
                     LoginFailureSeverity.Recoverable
                 ).ConfigureAwait(false);
@@ -639,7 +640,7 @@ public sealed class LoginUseCase
                 Log.Error("loginResult.State == NeedRetry");
                 await presenter.ShowMessageAsync
                 (
-                    new LoginPresentationRequest("XIVLauncherCN (Soil)", "登录失败, 建议尝试重新扫码登录"),
+                    new LoginPresentationRequest(AppBranding.LAUNCHER_TITLE, "登录失败, 建议尝试重新扫码登录"),
                     LoginMessageKind.Information,
                     LoginFailureSeverity.Informational
                 ).ConfigureAwait(false);
@@ -655,7 +656,7 @@ public sealed class LoginUseCase
             (
                 new LoginPresentationRequest
                 (
-                    "XIVLauncherCN (Soil)",
+                    AppBranding.LAUNCHER_TITLE,
                     $"发生了不可能发生的事情\n\nProcessLoginResult: loginResult.State should have been Launcher.LoginState.Ok (Actual: {loginResult.State})"
                 ),
                 LoginMessageKind.Error,
@@ -706,7 +707,7 @@ public sealed class LoginUseCase
 
             await presenter.ShowMessageAsync
             (
-                new LoginPresentationRequest("XIVLauncherCN (Soil)", message),
+                new LoginPresentationRequest(AppBranding.LAUNCHER_TITLE, message),
                 LoginMessageKind.Error,
                 LoginFailureSeverity.Unexpected
             ).ConfigureAwait(false);

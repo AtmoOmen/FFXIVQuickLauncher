@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using XIVLauncher.Accounts;
@@ -12,6 +11,7 @@ using XIVLauncher.Game.CompanionApp;
 using XIVLauncher.Dalamud;
 using XIVLauncher.Login.WeGame;
 using XIVLauncher.Settings;
+using XIVLauncher.Windows.Dialogs;
 using XIVLauncher.Windows.Services;
 
 namespace XIVLauncher.Windows.ViewModel;
@@ -298,13 +298,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         if (string.Equals(GamePath,   PatchPath, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(WeGamePath, PatchPath, StringComparison.OrdinalIgnoreCase))
         {
-            dialogService.ShowMessage
-            (
-                "游戏目录和补丁目录不能相同，请重新选择。",
-                "XIVLauncher 错误",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error
-            );
+            await dialogService.ShowErrorAsync(DialogMessages.GAME_AND_PATCH_PATH_SAME, "错误").ConfigureAwait(true);
             return false;
         }
 
@@ -312,13 +306,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
             (!WeGamePathValidator.IsValidGameRoot(WeGamePath) ||
              !WeGamePathValidator.IsValidSdologinDir(WeGamePathValidator.DeriveSdologinDir(WeGamePath))))
         {
-            dialogService.ShowMessage
-            (
-                "未找到 WeGame 游戏标记或 sdologin.exe, 请重新选择游戏根目录。",
-                "XIVLauncher 错误",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error
-            );
+            await dialogService.ShowErrorAsync(DialogMessages.INVALID_WEGAME_PATH, "错误").ConfigureAwait(true);
             return false;
         }
 
@@ -339,15 +327,10 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         {
             SelectedCredType = credentialService.CurrentCredType;
             await RefreshCredTypeOptionsAsync();
-            dialogService.ShowMessage
+            await dialogService.ShowWarningAsync
             (
-                credTypeApplyResult.UserMessage ?? $"切换到 {requestedCredType.GetDisplayName()} 失败，请稍后重试。",
-                "XIVLauncherCN (Soil)",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning,
-                false,
-                false
-            );
+                credTypeApplyResult.UserMessage ?? $"切换到 {requestedCredType.GetDisplayName()} 失败，请稍后重试。"
+            ).ConfigureAwait(true);
             return false;
         }
 

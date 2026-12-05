@@ -1,11 +1,12 @@
 using System.IO;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using XIVLauncher.Core;
+using XIVLauncher.Core.Constants;
 using XIVLauncher.Core.Utilities;
 using XIVLauncher.Login.WeGame;
 using XIVLauncher.Settings;
+using XIVLauncher.Windows.Dialogs;
 using XIVLauncher.Windows.Services;
 
 namespace XIVLauncher.Windows.ViewModel;
@@ -57,12 +58,12 @@ internal sealed partial class FirstTimeSetupViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public void MoveNext()
+    public async Task MoveNextAsync()
     {
         switch (CurrentStepIndex)
         {
             case 0:
-                if (!ValidatePaths())
+                if (!await ValidatePathsAsync().ConfigureAwait(true))
                     return;
 
                 CurrentStepIndex++;
@@ -107,70 +108,43 @@ internal sealed partial class FirstTimeSetupViewModel : ObservableObject
             var desktop      = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             var launcherPath = AppPaths.ResolveExecutablePath();
 
-            shortcutService.CreateShortcut(desktop, "XIVLauncherCN (Soil)", launcherPath);
+            shortcutService.CreateShortcut(desktop, AppBranding.LAUNCHER_TITLE, launcherPath);
         }
-        catch
+        catch (Exception)
         {
-            dialogService.ShowMessage
-            (
-                "创建桌面快捷方式失败，如有需要请稍后手动创建。",
-                "XIVLauncherCN (Soil)",
-                MessageBoxButton.OK,
-                MessageBoxImage.Exclamation
-            );
+            _ = dialogService.ShowWarningAsync($"{DialogMessages.CREATE_SHORTCUT_FAILED} 如有需要请稍后手动创建。");
         }
     }
 
-    private bool ValidatePaths()
+    private async Task<bool> ValidatePathsAsync()
     {
         if (string.IsNullOrWhiteSpace(GamePath) && string.IsNullOrWhiteSpace(WeGamePath))
         {
-            dialogService.ShowMessage
-            (
-                "请至少选择一个游戏目录。",
-                "错误",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error,
-                false,
-                false
-            );
+            await dialogService.ShowErrorAsync("请至少选择一个游戏目录。", "错误").ConfigureAwait(true);
+
             return false;
         }
 
-        if (!string.IsNullOrWhiteSpace(GamePath) && !ValidateGamePath())
+        if (!string.IsNullOrWhiteSpace(GamePath) && !await ValidateGamePathAsync().ConfigureAwait(true))
             return false;
 
         if (!string.IsNullOrWhiteSpace(WeGamePath) &&
             (!WeGamePathValidator.IsValidGameRoot(WeGamePath) || !WeGamePathValidator.IsValidSdologinDir(WeGamePathValidator.DeriveSdologinDir(WeGamePath))))
         {
-            dialogService.ShowMessage
-            (
-                "未找到 WeGame 游戏标记或 sdologin.exe, 请重新选择游戏根目录。",
-                "错误",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error,
-                false,
-                false
-            );
+            await dialogService.ShowErrorAsync(DialogMessages.INVALID_WEGAME_PATH, "错误").ConfigureAwait(true);
+
             return false;
         }
 
-        return ValidatePatchPath();
+        return await ValidatePatchPathAsync().ConfigureAwait(true);
     }
 
-    private bool ValidatePatchPath()
+    private async Task<bool> ValidatePatchPathAsync()
     {
         if (string.IsNullOrWhiteSpace(PatchPath))
         {
-            dialogService.ShowMessage
-            (
-                "请选择补丁存储目录。",
-                "错误",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error,
-                false,
-                false
-            );
+            await dialogService.ShowErrorAsync("请选择补丁存储目录。", "错误").ConfigureAwait(true);
+
             return false;
         }
 
@@ -182,15 +156,8 @@ internal sealed partial class FirstTimeSetupViewModel : ObservableObject
         }
         catch (Exception)
         {
-            dialogService.ShowMessage
-            (
-                "补丁存储目录格式无效, 请重新选择。",
-                "错误",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error,
-                false,
-                false
-            );
+            await dialogService.ShowErrorAsync("补丁存储目录格式无效，请重新选择。", "错误").ConfigureAwait(true);
+
             return false;
         }
 
@@ -202,62 +169,51 @@ internal sealed partial class FirstTimeSetupViewModel : ObservableObject
                                        string.Empty :
                                        Path.TrimEndingDirectorySeparator(new DirectoryInfo(WeGamePath).FullName);
 
-        if (string.Equals(normalizedGamePath,   normalizedPatchPath, StringComparison.OrdinalIgnoreCase) ||
+        if (string.Equals
+                (normalizedGamePath, normalizedPatchPath, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(normalizedWeGamePath, normalizedPatchPath, StringComparison.OrdinalIgnoreCase))
         {
-            dialogService.ShowMessage
-            (
-                "游戏目录和补丁目录不能相同, 请重新选择。",
-                "错误",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error,
-                false,
-                false
-            );
+            await dialogService.ShowErrorAsync(DialogMessages.GAME_AND_PATCH_PATH_SAME, "错误").ConfigureAwait(true);
+
             return false;
         }
 
         return true;
     }
 
-    private bool ValidateGamePath()
+    private async Task<bool> ValidateGamePathAsync()
     {
         if (!GameHelpers.LetChoosePath(GamePath))
         {
-            dialogService.ShowMessage
-            (
-                "请选择游戏根目录，不要直接选到 Game 子目录。",
-                "错误",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error
-            );
+            await dialogService.ShowErrorAsync("请选择游戏根目录，不要直接选到 Game 子目录。", "错误").ConfigureAwait(true);
+
             return false;
         }
 
         if (!GameHelpers.IsValidGamePath(GamePath))
         {
-            var result = dialogService.ShowMessage
-            (
-                "当前目录中没有检测到游戏安装，是否继续？你也可以稍后登录时再安装游戏。",
-                "XIVLauncherCN (Soil)",
-                MessageBoxButton.YesNo
-            );
+            var result = await dialogService.ConfirmAsync
+                         (
+                             "当前目录中没有检测到游戏安装，是否继续？你也可以稍后登录时再安装游戏。",
+                             confirmText: "是",
+                             cancelText: "否"
+                         ).ConfigureAwait(true);
 
-            if (result != MessageBoxResult.Yes)
+            if (!result)
                 return false;
         }
 
         if (GamePath.StartsWith('C'))
         {
-            var result = dialogService.ShowMessage
-            (
-                "你选择的游戏目录位于 C 盘。XIVLauncherCN 可能无法正常登录，建议将游戏移动到其他磁盘，或以管理员身份运行启动器。是否继续？",
-                "XIVLauncherCN (Soil)",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning
-            );
+            var result = await dialogService.ConfirmAsync
+                         (
+                             "你选择的游戏目录位于 C 盘。XIVLauncherCN 可能无法正常登录，建议将游戏移动到其他磁盘，或以管理员身份运行启动器。是否继续？",
+                             confirmText: "是",
+                             cancelText: "否",
+                             tone: DialogTone.Warning
+                         ).ConfigureAwait(true);
 
-            if (result != MessageBoxResult.Yes)
+            if (!result)
                 return false;
         }
 

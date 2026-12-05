@@ -11,4 +11,6 @@ public interface IDiagnosticsService
     Task LogTroubleshootingAsync(DirectoryInfo? gamePath, CancellationToken cancellationToken = default);
 
     Task<TroubleshootingPackResult> CreatePackAsync(CancellationToken cancellationToken = default);
+
+    string BuildEnvironmentSummary(string context);
 }

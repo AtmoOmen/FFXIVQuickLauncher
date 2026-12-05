@@ -6,7 +6,9 @@ using System.Text.Json.Serialization;
 using System.Windows;
 using Microsoft.Win32;
 using XIVLauncher.Accounts;
+using XIVLauncher.Windows.Services;
 using XIVLauncher.Windows.ViewModel;
+using XIVLauncher.Windows.ViewModel.Main.Services;
 
 namespace XIVLauncher.Windows;
 
@@ -28,15 +30,19 @@ public partial class AccountDeviceProfileWindow
 
     private bool restoreWindowStateAfterOwnerRestore;
 
-    public AccountDeviceProfileWindow
+    private readonly IDialogService dialogService;
+
+    internal AccountDeviceProfileWindow
     (
         IAccountService       accountService,
         IDeviceProfileService deviceProfileService,
+        IDialogService        dialogService,
         XIVAccount?           account,
         bool                  isTemporaryAccount = false
     )
     {
         InitializeComponent();
+        this.dialogService = dialogService;
 
         DataContext = new AccountDeviceProfileWindowViewModel(accountService, deviceProfileService, account, !isTemporaryAccount);
         Title       = ViewModel.WindowTitle;
@@ -91,113 +97,171 @@ public partial class AccountDeviceProfileWindow
         restoreWindowStateAfterOwnerRestore = false;
     }
 
-    private void RefreshAllButton_OnClick(object sender, RoutedEventArgs e) =>
-        ExecuteWithErrorHandling(ViewModel.RefreshAll, "刷新整套设备信息失败。");
-
-    private void UseLocalMachineInfoButton_OnClick(object sender, RoutedEventArgs e) =>
-        ExecuteWithErrorHandling(ViewModel.UseLocalMachineInfo, "应用本机设备信息失败。");
-
-    private void RefreshDeviceIDButton_OnClick(object sender, RoutedEventArgs e) =>
-        ExecuteWithErrorHandling(ViewModel.RefreshDeviceID, "刷新设备 ID 失败。");
-
-    private void RefreshMacAddressButton_OnClick(object sender, RoutedEventArgs e) =>
-        ExecuteWithErrorHandling(ViewModel.RefreshMacAddress, "刷新 MAC 地址失败。");
-
-    private void RefreshHostNameButton_OnClick(object sender, RoutedEventArgs e) =>
-        ExecuteWithErrorHandling(ViewModel.RefreshHostName, "刷新主机名失败。");
-
-    private void CopyMacHashButton_OnClick(object sender, RoutedEventArgs e)
+    private async void RefreshAllButton_OnClick(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(ViewModel.MacHash))
+        try
         {
-            CustomMessageBox.Show
-            (
-                "当前没有有效的 MAC 地址，无法生成 MAC 哈希。",
-                "设备信息设置",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning,
-                false,
-                false,
-                false,
-                false,
-                this
-            );
-            return;
+            ViewModel.RefreshAll();
         }
-
-        Clipboard.SetText(ViewModel.MacHash);
+        catch (Exception ex)
+        {
+            await dialogService.ShowErrorAsync($"刷新整套设备信息失败。\n{ex.Message}", "设备信息设置", owner: this);
+        }
     }
 
-    private void CopyCasCidButton_OnClick(object sender, RoutedEventArgs e)
+    private async void UseLocalMachineInfoButton_OnClick(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(ViewModel.CasCid))
+        try
         {
-            CustomMessageBox.Show
-            (
-                "当前没有有效的 MAC 地址，无法生成 CASCID。",
-                "设备信息设置",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning,
-                false,
-                false,
-                false,
-                false,
-                this
-            );
-            return;
+            ViewModel.UseLocalMachineInfo();
         }
-
-        Clipboard.SetText(ViewModel.CasCid);
+        catch (Exception ex)
+        {
+            await dialogService.ShowErrorAsync($"应用本机设备信息失败。\n{ex.Message}", "设备信息设置", owner: this);
+        }
     }
 
-    private void ImportButton_OnClick(object sender, RoutedEventArgs e) =>
-        ExecuteWithErrorHandling(ImportDeviceProfile, "导入设备信息失败。");
-
-    private void ExportButton_OnClick(object sender, RoutedEventArgs e) =>
-        ExecuteWithErrorHandling(ExportDeviceProfile, "导出设备信息失败。");
-
-    private void CreatePresetButton_OnClick(object sender, RoutedEventArgs e) =>
-        ExecuteWithErrorHandling(ViewModel.CreatePreset, "新增预设失败。");
-
-    private void DeletePresetButton_OnClick(object sender, RoutedEventArgs e)
+    private async void RefreshDeviceIDButton_OnClick(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(ViewModel.SelectedPresetID))
+        try
         {
-            CustomMessageBox.Show
-            (
-                "请先选择要删除的预设。",
-                "设备信息设置",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning,
-                false,
-                false,
-                false,
-                false,
-                this
-            );
-            return;
+            ViewModel.RefreshDeviceID();
         }
-
-        var result = CustomMessageBox.Show
-        (
-            $"确认删除当前选中的预设“{ViewModel.PresetRemark}”吗？",
-            "设备信息设置",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning,
-            false,
-            false,
-            false,
-            false,
-            this
-        );
-
-        if (result != MessageBoxResult.Yes)
-            return;
-
-        ExecuteWithErrorHandling(ViewModel.DeletePreset, "删除预设失败。");
+        catch (Exception ex)
+        {
+            await dialogService.ShowErrorAsync($"刷新设备 ID 失败。\n{ex.Message}", "设备信息设置", owner: this);
+        }
     }
 
-    private void ConfirmButton_OnClick(object sender, RoutedEventArgs e)
+    private async void RefreshMacAddressButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            ViewModel.RefreshMacAddress();
+        }
+        catch (Exception ex)
+        {
+            await dialogService.ShowErrorAsync($"刷新 MAC 地址失败。\n{ex.Message}", "设备信息设置", owner: this);
+        }
+    }
+
+    private async void RefreshHostNameButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            ViewModel.RefreshHostName();
+        }
+        catch (Exception ex)
+        {
+            await dialogService.ShowErrorAsync($"刷新主机名失败。\n{ex.Message}", "设备信息设置", owner: this);
+        }
+    }
+
+    private async void CopyMacHashButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.MacHash))
+            {
+                await dialogService.ShowWarningAsync("当前没有有效的 MAC 地址，无法生成 MAC 哈希。", "设备信息设置", owner: this);
+                return;
+            }
+
+            if (!await ClipboardService.TrySetTextAsync(ViewModel.MacHash).ConfigureAwait(true))
+                await dialogService.ShowErrorAsync("复制 MAC 哈希失败，剪贴板被占用。", "设备信息设置", owner: this);
+        }
+        catch (Exception ex)
+        {
+            await dialogService.ShowErrorAsync($"复制 MAC 哈希失败。\n{ex.Message}", "设备信息设置", owner: this);
+        }
+    }
+
+    private async void CopyCasCidButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.CasCid))
+            {
+                await dialogService.ShowWarningAsync("当前没有有效的 CASCID，无法生成 CASCID 哈希。", "设备信息设置", owner: this);
+                return;
+            }
+
+            if (!await ClipboardService.TrySetTextAsync(ViewModel.CasCid).ConfigureAwait(true))
+                await dialogService.ShowErrorAsync("复制 CASCID 失败，剪贴板被占用。", "设备信息设置", owner: this);
+        }
+        catch (Exception ex)
+        {
+            await dialogService.ShowErrorAsync($"复制 CASCID 失败。\n{ex.Message}", "设备信息设置", owner: this);
+        }
+    }
+
+    private async void ImportButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            ImportDeviceProfile();
+        }
+        catch (Exception ex)
+        {
+            await dialogService.ShowErrorAsync($"导入设备信息失败。\n{ex.Message}", "设备信息设置", owner: this);
+        }
+    }
+
+    private async void ExportButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await ExportDeviceProfileAsync();
+        }
+        catch (Exception ex)
+        {
+            await dialogService.ShowErrorAsync($"导出设备信息失败。\n{ex.Message}", "设备信息设置", owner: this);
+        }
+    }
+
+    private async void CreatePresetButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            ViewModel.CreatePreset();
+        }
+        catch (Exception ex)
+        {
+            await dialogService.ShowErrorAsync($"新增预设失败。\n{ex.Message}", "设备信息设置", owner: this);
+        }
+    }
+
+    private async void DeletePresetButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.SelectedPresetID))
+            {
+                await dialogService.ShowWarningAsync("请先选择要删除的预设。", "设备信息设置", owner: this);
+                return;
+            }
+
+            var confirmed = await dialogService.ConfirmAsync
+                            (
+                                $"确认删除当前选中的预设“{ViewModel.PresetRemark}”吗？",
+                                "设备信息设置",
+                                "删除",
+                                isDestructive: true,
+                                owner: this
+                            );
+
+            if (!confirmed)
+                return;
+
+            ViewModel.DeletePreset();
+        }
+        catch (Exception ex)
+        {
+            await dialogService.ShowErrorAsync($"删除预设失败。\n{ex.Message}", "设备信息设置", owner: this);
+        }
+    }
+
+    private async void ConfirmButton_OnClick(object sender, RoutedEventArgs e)
     {
         try
         {
@@ -206,18 +270,7 @@ public partial class AccountDeviceProfileWindow
         }
         catch (Exception ex)
         {
-            CustomMessageBox.Show
-            (
-                $"保存设备信息设置失败。\n{ex.Message}",
-                "设备信息设置",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error,
-                false,
-                false,
-                false,
-                false,
-                this
-            );
+            await dialogService.ShowErrorAsync($"保存设备信息设置失败。\n{ex.Message}", "设备信息设置", owner: this);
         }
     }
 
@@ -253,7 +306,7 @@ public partial class AccountDeviceProfileWindow
         );
     }
 
-    private void ExportDeviceProfile()
+    private async Task ExportDeviceProfileAsync()
     {
         var dialog = new SaveFileDialog
         {
@@ -271,16 +324,7 @@ public partial class AccountDeviceProfileWindow
         var json = JsonSerializer.Serialize(CreateExchangeData(), ExchangeJSONOptions);
         File.WriteAllText(dialog.FileName, json, new UTF8Encoding(false));
 
-        CustomMessageBox.Show
-        (
-            $"设备信息已导出。\n\n保存位置：{dialog.FileName}",
-            "设备信息设置",
-            showHelpLinks: false,
-            showDiscordLink: false,
-            showReportLinks: false,
-            showOfficialLauncher: false,
-            parentWindow: this
-        );
+        await dialogService.ShowInfoAsync($"设备信息已导出。\n\n保存位置：{dialog.FileName}", "设备信息设置", owner: this);
     }
 
     private AccountDeviceProfileExchangeData CreateExchangeData() =>
@@ -313,29 +357,6 @@ public partial class AccountDeviceProfileWindow
         return string.IsNullOrWhiteSpace(sanitized) ?
                    "账号" :
                    sanitized;
-    }
-
-    private void ExecuteWithErrorHandling(Action action, string title)
-    {
-        try
-        {
-            action();
-        }
-        catch (Exception ex)
-        {
-            CustomMessageBox.Show
-            (
-                $"{title}\n{ex.Message}",
-                "设备信息设置",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error,
-                false,
-                false,
-                false,
-                false,
-                this
-            );
-        }
     }
 
     private sealed class AccountDeviceProfileExchangeData

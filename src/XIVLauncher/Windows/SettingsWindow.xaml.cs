@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Serilog;
 using XIVLauncher.Core.Constants;
+using XIVLauncher.Windows.Services;
 using XIVLauncher.Windows.ViewModel;
 
 namespace XIVLauncher.Windows;
@@ -17,8 +18,11 @@ public partial class SettingsWindow
 {
     private SettingsWindowViewModel ViewModel => (SettingsWindowViewModel)DataContext;
 
-    public SettingsWindow(SettingsWindowViewModel viewModel)
+    private readonly IDialogService dialogService;
+
+    internal SettingsWindow(SettingsWindowViewModel viewModel, IDialogService dialogService)
     {
+        this.dialogService = dialogService;
         viewModel.ReloadFromSettings();
 
         InitializeComponent();
@@ -40,14 +44,7 @@ public partial class SettingsWindow
         catch (Exception ex)
         {
             Log.Error(ex, "保存设置失败");
-            CustomMessageBox.Show
-            (
-                $"保存设置失败：{ex.Message}",
-                "XIVLauncherCN (Soil)",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning,
-                parentWindow: this
-            );
+            await dialogService.ShowWarningAsync($"保存设置失败：{ex.Message}", owner: this);
         }
     }
 

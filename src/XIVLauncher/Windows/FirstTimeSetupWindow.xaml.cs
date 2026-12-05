@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using XIVLauncher.Core;
 using XIVLauncher.Settings;
 using XIVLauncher.Windows.Services;
@@ -21,7 +22,7 @@ public partial class FirstTimeSetup
     {
         InitializeComponent();
 
-        var viewModel = new FirstTimeSetupViewModel(new DialogService(services, this), new ShortcutService(), settingsStore, appPaths);
+        var viewModel = new FirstTimeSetupViewModel(services.GetRequiredService<DialogService>(), new ShortcutService(), settingsStore, appPaths);
 
         DataContext = viewModel;
         viewModel.CloseRequested += (_, _) =>

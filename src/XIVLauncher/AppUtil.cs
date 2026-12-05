@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
-using System.Windows;
 using System.Windows.Media.Imaging;
 using XIVLauncher.Core.Utilities;
 using XIVLauncher.GamePatch.Repair;
-using XIVLauncher.Windows;
+using XIVLauncher.Windows.Dialogs;
+using XIVLauncher.Windows.Services;
 
 namespace XIVLauncher;
 
@@ -64,63 +64,5 @@ public static class AppUtil
         using var reader = new StreamReader(stream);
 
         return reader.ReadToEnd();
-    }
-
-    public static bool TryYellOnGameFilesBeingOpen(Window? parentWindow, DirectoryInfo gameRootPath, Func<int, string> messageGenerator)
-    {
-        try
-        {
-            var gamePath = Path.Combine(gameRootPath.FullName, "game");
-
-            while (true)
-            {
-                var programs = FileLockDetector.GetLockingProcesses(GameRepairer.GetRelevantFiles(gamePath)).ToArray();
-                if (programs.Length == 0)
-                    return true;
-
-                var description = string.Join
-                (
-                    Environment.NewLine,
-                    programs.Select
-                    (x =>
-                        {
-                            var process = x.Process;
-                            if (process == null)
-                                return $"{x.AppName} ({x.ProcessID})";
-
-                            var pid     = x.ProcessID;
-                            var exeName = process.MainModule?.ModuleName ?? "??";
-                            var title   = process.MainWindowTitle;
-
-                            return string.IsNullOrWhiteSpace(title) || title == x.AppName ?
-                                       $"{x.AppName} ({pid}: {exeName})" :
-                                       $"{x.AppName} ({pid}: {exeName}, \"{title}\")";
-                        }
-                    )
-                );
-
-                var result = CustomMessageBox.Builder
-                                             .NewFrom(messageGenerator(programs.Length))
-                                             .WithDescription(description)
-                                             .WithImage(MessageBoxImage.Information)
-                                             .WithButtons(MessageBoxButton.YesNoCancel)
-                                             .WithYesButtonText("刷新")
-                                             .WithNoButtonText("忽略")
-                                             .WithDefaultResult(MessageBoxResult.Yes)
-                                             .WithParentWindow(parentWindow)
-                                             .Show();
-
-                return result switch
-                {
-                    MessageBoxResult.No     => true,
-                    MessageBoxResult.Cancel => false,
-                    _                       => throw new InvalidOperationException($"未预期的返回值: {result}")
-                };
-            }
-        }
-        catch
-        {
-            return true;
-        }
     }
 }

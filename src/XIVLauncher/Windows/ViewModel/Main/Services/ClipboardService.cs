@@ -6,14 +6,15 @@ namespace XIVLauncher.Windows.ViewModel.Main.Services;
 /// <summary>
 ///     剪贴板写入服务, 剪贴板被占用时按固定间隔重试
 /// </summary>
-public class ClipboardService
+public static partial class ClipboardService
 {
-    private const int  MAX_ATTEMPTS   = 40;
-    private const int  RETRY_DELAY_MS = 50;
-    private const uint CF_UNICODETEXT = 13;
-    private const uint GMEM_MOVABLE   = 0x0002;
+    private const int  MAX_ATTEMPTS       = 40;
+    private const int  ASYNC_MAX_ATTEMPTS = 20;
+    private const int  RETRY_DELAY_MS     = 50;
+    private const uint CF_UNICODETEXT     = 13;
+    private const uint GMEM_MOVABLE       = 0x0002;
 
-    public bool TrySetText(string text)
+    public static bool TrySetText(string text)
     {
         for (var attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
         {
@@ -24,6 +25,24 @@ public class ClipboardService
         }
 
         Log.Warning("复制账号信息到剪贴板失败: 剪贴板持续被占用");
+        return false;
+    }
+
+    public static async Task<bool> TrySetTextAsync
+    (
+        string            text,
+        CancellationToken cancellationToken = default
+    )
+    {
+        for (var attempt = 0; attempt < ASYNC_MAX_ATTEMPTS; attempt++)
+        {
+            if (await Task.Run(() => TrySetTextOnce(text), cancellationToken).ConfigureAwait(false))
+                return true;
+
+            await Task.Delay(RETRY_DELAY_MS, cancellationToken).ConfigureAwait(false);
+        }
+
+        Log.Warning("写入剪贴板失败: 剪贴板持续被占用");
         return false;
     }
 
@@ -77,31 +96,29 @@ public class ClipboardService
         }
     }
 
-    [DllImport("user32.dll", SetLastError = true)]
+    [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool OpenClipboard(nint hWndNewOwner);
+    private static partial bool OpenClipboard(nint hWndNewOwner);
 
-    [DllImport("user32.dll", SetLastError = true)]
+    [LibraryImport("user32.dll", SetLastError = true)]
+    private static partial void CloseClipboard();
+
+    [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CloseClipboard();
+    private static partial bool EmptyClipboard();
 
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool EmptyClipboard();
+    [LibraryImport("user32.dll", SetLastError = true)]
+    private static partial nint SetClipboardData(uint uFormat, nint hMem);
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern nint SetClipboardData(uint uFormat, nint hMem);
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial nint GlobalAlloc(uint uFlags, UIntPtr dwBytes);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern nint GlobalAlloc(uint uFlags, UIntPtr dwBytes);
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial nint GlobalLock(nint hMem);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern nint GlobalLock(nint hMem);
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial void GlobalUnlock(nint hMem);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GlobalUnlock(nint hMem);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern nint GlobalFree(nint hMem);
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial void GlobalFree(nint hMem);
 }

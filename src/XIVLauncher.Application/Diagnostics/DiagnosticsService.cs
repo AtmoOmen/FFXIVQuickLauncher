@@ -263,4 +263,34 @@ public sealed class DiagnosticsService
             skippedLogs.Add($"{file.Name} 读取失败: {ex.Message}");
         }
     }
+
+    public string BuildEnvironmentSummary
+    (
+        string context
+    )
+    {
+        var summary = new StringBuilder()
+                      .Append("版本: ")
+                      .Append(buildInfo.Version)
+                      .Append("\nGit 哈希: ")
+                      .Append(buildInfo.GitHash)
+                      .Append("\n上下文: ")
+                      .Append(context)
+                      .Append("\n操作系统: ")
+                      .Append(Environment.OSVersion)
+                      .Append("\n64 位: ")
+                      .Append(Environment.Is64BitProcess)
+                      .Append("\n启用 Dalamud: ")
+                      .Append(settingsStore.Settings.Dalamud.Enabled)
+                      .Append("\n盛趣游戏路径: ")
+                      .Append(settingsStore.Settings.Game.GamePath)
+                      .Append("\nWeGame 游戏路径: ")
+                      .Append(settingsStore.Settings.Game.WeGamePath);
+
+#if DEBUG
+        summary.Append("\n[调试模式]");
+#endif
+
+        return summary.ToString();
+    }
 }

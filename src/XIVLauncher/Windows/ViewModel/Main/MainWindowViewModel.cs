@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Serilog;
@@ -22,6 +21,7 @@ using XIVLauncher.Settings;
 using XIVLauncher.Startup;
 using XIVLauncher.Windows.Presenters;
 using XIVLauncher.Windows.Services;
+using XIVLauncher.Windows.Dialogs;
 using XIVLauncher.Windows.ViewModel.Main.Models;
 using XIVLauncher.Windows.ViewModel.Main.Services;
 using WpfApplication = System.Windows.Application;
@@ -33,12 +33,9 @@ internal partial class MainWindowViewModel : ObservableObject
 {
     private const int CURRENT_VERSION_LEVEL = 2;
 
-    private const string LAUNCHER_TITLE = "XIVLauncherCN (Soil)";
-
     private const string PRESUDO_PASSWORD = "********假的密码********";
 
     private readonly IAccountService        accountService;
-    private readonly ClipboardService       clipboardService = new();
     private readonly ICredentialService     credentialService;
     private readonly IDiagnosticsService    diagnosticsService;
     private readonly IDialogService         dialogService;
@@ -108,6 +105,7 @@ internal partial class MainWindowViewModel : ObservableObject
         InjectPage = new InjectPageViewModel
         (
             dispatcher,
+            dialogService,
             gameInjectionUseCase,
             companionAppCoordinator,
             settingsStore,
@@ -278,10 +276,7 @@ internal partial class MainWindowViewModel : ObservableObject
         if (result is not { WasFallbackApplied: true } || string.IsNullOrWhiteSpace(result.UserMessage))
             return;
 
-        CustomMessageBox.Builder
-                        .NewFrom(result.UserMessage)
-                        .WithCaption("自动登录加密方式已恢复")
-                        .Show();
+        _ = dialogService.ShowInfoAsync(result.UserMessage, "自动登录加密方式已恢复");
     }
 
     #endregion
@@ -423,7 +418,7 @@ internal partial class MainWindowViewModel : ObservableObject
         var copyThread = new Thread
         (() =>
             {
-                var copied = clipboardService.TrySetText(text);
+                var copied = ClipboardService.TrySetText(text);
                 ShowSnackbar
                 (
                     copied ?
@@ -612,13 +607,7 @@ internal partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            dialogService.ShowMessage
-            (
-                $"无法打开已登录的官方网站: {ex.Message}",
-                "打开官方网站失败",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error
-            );
+            await dialogService.ShowErrorAsync($"无法打开已登录的官方网站：{ex.Message}", "打开官方网站失败").ConfigureAwait(true);
         }
     }
 
@@ -664,7 +653,7 @@ internal partial class MainWindowViewModel : ObservableObject
         Exception exception,
         string    context
     ) =>
-        loginPresenter.Invoke(() => CustomMessageBox.Builder.NewFromUnexpectedException(exception, context).Show());
+        _ = dialogService.ShowExceptionAsync(exception, context);
 
     private void OnGameUpdateAvailabilityChanged
     (
@@ -704,7 +693,7 @@ internal partial class MainWindowViewModel : ObservableObject
     public ILoginWorkflowUI CreateLoginWorkflowInteraction() =>
         WorkflowInteractionFactory?.Invoke() ?? throw new InvalidOperationException("登录工作流交互尚未绑定主窗口");
 
-    public static Task<bool> ConfirmGameClientFileTaskAsync
+    public Task<bool> ConfirmGameClientFileTaskAsync
     (
         GameClientFileTaskKind kind
     )
@@ -715,19 +704,19 @@ internal partial class MainWindowViewModel : ObservableObject
         switch (kind)
         {
             case GameClientFileTaskKind.Repair:
-                message = "即将扫描游戏文件完整性, 并下载安装存在异常的文件、归档多余的文件, 是否要开始?";
+                message = "即将扫描游戏文件完整性，并下载安装存在异常的文件、归档多余的文件，是否要开始？";
                 title   = "修复游戏文件";
 
                 break;
 
             case GameClientFileTaskKind.IntegrityCheck:
-                message = "即将检查游戏文件完整性, 是否要开始?";
+                message = "即将检查游戏文件完整性，是否要开始？";
                 title   = "检查游戏完整性";
 
                 break;
 
             case GameClientFileTaskKind.FreshInstall:
-                message = "未检测到游戏安装, 即将下载安装完整游戏, 是否要开始?";
+                message = "未检测到游戏安装，即将下载安装完整游戏，是否要开始？";
                 title   = "安装游戏文件";
 
                 break;
@@ -736,7 +725,7 @@ internal partial class MainWindowViewModel : ObservableObject
                 return Task.FromResult(true);
         }
 
-        return Task.FromResult(CustomMessageBox.Show(message, title, MessageBoxButton.YesNo) != MessageBoxResult.No);
+        return dialogService.ConfirmAsync(message, title, "开始");
     }
 
     public Task ShowLoginMessageAsync
@@ -746,35 +735,42 @@ internal partial class MainWindowViewModel : ObservableObject
         LoginFailureSeverity     severity
     )
     {
-        dialogService.ShowMessage
-        (
-            request.Message,
-            string.IsNullOrWhiteSpace(request.Title) ?
-                LAUNCHER_TITLE :
-                request.Title,
-            MessageBoxButton.OK,
-            ToMessageBoxImage(kind)
-        );
+        var tone = kind switch
+        {
+            LoginMessageKind.Warning  => DialogTone.Warning,
+            LoginMessageKind.Error    => DialogTone.Error,
+            LoginMessageKind.Question => DialogTone.Question,
+            _                         => DialogTone.Info
+        };
+        var tools = severity == LoginFailureSeverity.Unexpected ?
+                        DialogToolActions.DiagnosticDefault :
+                        DialogToolActions.None;
 
-        return Task.CompletedTask;
+        var title = string.IsNullOrWhiteSpace(request.Title) ?
+                        AppBranding.LAUNCHER_TITLE :
+                        request.Title;
+
+        return tone switch
+        {
+            DialogTone.Warning => dialogService.ShowWarningAsync(request.Message, title, toolActions: tools),
+            DialogTone.Error   => dialogService.ShowErrorAsync(request.Message, title, toolActions: tools),
+            _                  => dialogService.ShowInfoAsync(request.Message, title, toolActions: tools)
+        };
     }
 
     public Task<bool> ConfirmLoginAsync
     (
         LoginPresentationRequest request
-    )
-    {
-        var result = dialogService.ShowMessage
+    ) =>
+        dialogService.ConfirmAsync
         (
             request.Message,
             string.IsNullOrWhiteSpace(request.Title) ?
-                LAUNCHER_TITLE :
+                AppBranding.LAUNCHER_TITLE :
                 request.Title,
-            MessageBoxButton.YesNo
+            "是",
+            "否"
         );
-
-        return Task.FromResult(result == MessageBoxResult.Yes);
-    }
 
     #endregion
 
@@ -878,18 +874,6 @@ internal partial class MainWindowViewModel : ObservableObject
             Log.Error(ex, "Could not check for RTSS/SpecialK");
         }
     }
-
-    private static MessageBoxImage ToMessageBoxImage
-    (
-        LoginMessageKind kind
-    ) =>
-        kind switch
-        {
-            LoginMessageKind.Question => MessageBoxImage.Question,
-            LoginMessageKind.Warning  => MessageBoxImage.Warning,
-            LoginMessageKind.Error    => MessageBoxImage.Error,
-            _                         => MessageBoxImage.Information
-        };
 
     #endregion
 }

@@ -2,12 +2,12 @@ using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
-using XIVLauncher.Login;
 using XIVLauncher.Login.Models;
+using XIVLauncher.Windows.Services;
 
 namespace XIVLauncher.Windows;
 
-public partial class CaptchaInputWindow : Window
+public partial class CaptchaInputWindow
 {
     private readonly CancellationTokenSource refreshCancellationTokenSource = new();
 
@@ -15,8 +15,11 @@ public partial class CaptchaInputWindow : Window
 
     public string? ResultText { get; private set; }
 
-    public CaptchaInputWindow(LoginCaptchaChallenge challenge)
+    private readonly IDialogService dialogService;
+
+    internal CaptchaInputWindow(LoginCaptchaChallenge challenge, IDialogService dialogService)
     {
+        this.dialogService = dialogService;
         InitializeComponent();
         ApplyChallenge(challenge);
 
@@ -82,16 +85,13 @@ public partial class CaptchaInputWindow : Window
         {
             await RefreshCaptchaAsync();
         }
+        catch (OperationCanceledException)
+        {
+            // ignored
+        }
         catch (Exception ex)
         {
-            CustomMessageBox.Show
-            (
-                $"刷新验证码失败：{ex.Message}",
-                "XIVLauncherCN (Soil)",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning,
-                parentWindow: this
-            );
+            await dialogService.ShowWarningAsync($"刷新验证码失败：{ex.Message}", owner: this);
         }
     }
 
@@ -100,8 +100,10 @@ public partial class CaptchaInputWindow : Window
 
     private void ApplyChallenge(LoginCaptchaChallenge challenge)
     {
-        currentChallenge        = challenge;
-        Title                   = string.IsNullOrWhiteSpace(challenge.Title) ? "验证码验证" : challenge.Title;
+        currentChallenge = challenge;
+        Title = string.IsNullOrWhiteSpace(challenge.Title) ?
+                    "验证码验证" :
+                    challenge.Title;
         PromptTextBlock.Text    = challenge.Prompt;
         CaptchaImage.Source     = CreateBitmapImage(challenge.ImageBytes);
         RefreshButton.IsEnabled = challenge.RefreshAsync != null;
@@ -121,20 +123,6 @@ public partial class CaptchaInputWindow : Window
             ApplyChallenge(refreshedChallenge);
             CaptchaTextBox.Focus();
             CaptchaTextBox.SelectAll();
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception ex)
-        {
-            CustomMessageBox.Show
-            (
-                $"刷新验证码失败：{ex.Message}",
-                "XIVLauncherCN (Soil)",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning,
-                parentWindow: this
-            );
         }
         finally
         {

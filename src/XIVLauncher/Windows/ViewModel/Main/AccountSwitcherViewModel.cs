@@ -5,13 +5,13 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
-using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using XIVLauncher.Accounts;
 using XIVLauncher.Core;
+using XIVLauncher.Windows.Dialogs;
 using XIVLauncher.Windows.Services;
 using XIVLauncher.Windows.ViewModel.Main.Models;
 
@@ -123,7 +123,7 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanOperateActiveEntry))]
-    public void CreateDesktopShortcut()
+    public async Task CreateDesktopShortcutAsync()
     {
         var activeEntry = ActiveEntry;
         if (activeEntry == null)
@@ -147,13 +147,7 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            dialogService.ShowMessage
-            (
-                $"创建桌面快捷方式失败。\n{ex.Message}",
-                "XIVLauncherCN (Soil)",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error
-            );
+            await dialogService.ShowErrorAsync($"{DialogMessages.CREATE_SHORTCUT_FAILED}\n{ex.Message}").ConfigureAwait(true);
         }
     }
 
