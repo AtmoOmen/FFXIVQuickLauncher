@@ -58,6 +58,13 @@ internal sealed class StartupHost
         CancellationToken cancellationToken = default
     )
     {
+        var velopack = VelopackApp.Build();
+#if RELEASE
+        var restartedByUpdater = false;
+        velopack.OnRestarted(_ => restartedByUpdater = true);
+#endif
+        velopack.Run();
+
         ParseCommandLine();
 
         var appPaths      = AppPaths.Create(commandLineOptions.RoamingPath);
@@ -74,12 +81,9 @@ internal sealed class StartupHost
         SubscribeExceptionLogging();
         ApplyStaticDependencies(patchPaths, settingsStore);
 
-        cancellationToken.ThrowIfCancellationRequested();
-        VelopackApp.Build().Run();
-
 #if RELEASE
         cancellationToken.ThrowIfCancellationRequested();
-        await CheckLauncherUpdateAsync().ConfigureAwait(false);
+        await RunLauncherUpdateAsync(restartedByUpdater, cancellationToken).ConfigureAwait(false);
 
         if (Context.IsRestartingForUpdate)
             return;
@@ -342,7 +346,11 @@ internal sealed class StartupHost
     }
 
 #if RELEASE
-    private async Task CheckLauncherUpdateAsync()
+    private async Task RunLauncherUpdateAsync
+    (
+        bool              restartedByUpdater,
+        CancellationToken cancellationToken
+    )
     {
         var updateService = Services.GetRequiredService<LauncherUpdateService>();
         var presenter = Services.GetRequiredService<WPFUpdatePresenter>();
@@ -351,8 +359,7 @@ internal sealed class StartupHost
 
         try
         {
-            Log.Information("开始检查启动器更新");
-            outcome = await updateService.RunAsync().ConfigureAwait(false);
+            outcome = await updateService.RunAsync(restartedByUpdater, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
