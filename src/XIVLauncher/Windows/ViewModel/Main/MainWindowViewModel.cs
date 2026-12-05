@@ -809,8 +809,18 @@ internal partial class MainWindowViewModel : ObservableObject
 
     #region Bindings
 
-    [ObservableProperty]
-    public partial bool IsLoggingIn { get; set; }
+    public bool IsLoggingIn
+    {
+        get;
+        set
+        {
+            if (!SetProperty(ref field, value))
+                return;
+
+            LoginPage.RefreshCommandStates();
+            InjectPage.RefreshCommandStates();
+        }
+    }
 
     [ObservableProperty]
     public partial bool IsEnabled { get; set; }

@@ -210,8 +210,6 @@ internal sealed class WPFGameLaunchPresenter
                     return;
 
                 host.IsLoggingIn = isLoggingIn;
-                host.LoginPage.RefreshCommandStates();
-                host.InjectPage.RefreshCommandStates();
             }
         );
 
