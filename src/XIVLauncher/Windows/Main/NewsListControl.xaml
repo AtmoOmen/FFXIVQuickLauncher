@@ -10,6 +10,28 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="NewsBoolToVis" />
 
+        <ControlTemplate x:Key="NewsActionButtonTemplate" TargetType="Button">
+            <Border x:Name="ButtonBackdrop"
+                    CornerRadius="6"
+                    Background="Transparent">
+                <materialDesign:PackIcon x:Name="ButtonIcon"
+                                         Kind="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                         Width="14" Height="14"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Center"
+                                         Opacity="0.55" />
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="ButtonBackdrop" Property="Background" Value="#12FFFFFF" />
+                    <Setter TargetName="ButtonIcon" Property="Opacity" Value="0.95" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="ButtonIcon" Property="Opacity" Value="0.25" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
         <!-- 细圆角滚动条样式 -->
         <Style x:Key="NewsScrollBarStyle"
                TargetType="ScrollBar"
@@ -330,6 +352,22 @@
                                      Checked="CategoryTab_OnChecked" />
                     </StackPanel>
 
+                    <Button x:Name="RefreshButton"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Width="24" Height="24"
+                            Margin="0,0,28,0"
+                            Padding="0"
+                            BorderThickness="0"
+                            Background="Transparent"
+                            Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                            Focusable="False"
+                            Cursor="Hand"
+                            ToolTip="重新获取新闻"
+                            Tag="Refresh"
+                            Template="{StaticResource NewsActionButtonTemplate}"
+                            Command="{Binding RefreshCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+
                     <Button x:Name="NewsCenterButton"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
@@ -341,28 +379,9 @@
                             Focusable="False"
                             Cursor="Hand"
                             ToolTip="前往官网新闻中心"
-                            Click="NewsCenterButton_OnClick">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="ButtonBackdrop"
-                                        CornerRadius="6"
-                                        Background="Transparent">
-                                    <materialDesign:PackIcon x:Name="ButtonIcon"
-                                                             Kind="OpenInNew"
-                                                             Width="14" Height="14"
-                                                             HorizontalAlignment="Center"
-                                                             VerticalAlignment="Center"
-                                                             Opacity="0.55" />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="ButtonBackdrop" Property="Background" Value="#12FFFFFF" />
-                                        <Setter TargetName="ButtonIcon" Property="Opacity" Value="0.95" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
+                            Tag="OpenInNew"
+                            Template="{StaticResource NewsActionButtonTemplate}"
+                            Click="NewsCenterButton_OnClick" />
                 </Grid>
             </Border>
 

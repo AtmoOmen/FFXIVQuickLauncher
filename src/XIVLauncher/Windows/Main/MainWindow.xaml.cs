@@ -79,6 +79,7 @@ public partial class MainWindow
         NewsCarousel.BannerClicked             += viewModel.OpenBanner;
         NewsList.NewsClicked                   += viewModel.OpenNews;
         NewsList.NewsCenterClicked             += viewModel.OpenNewsCenter;
+        NewsList.RefreshRequested              += () => newsService.RefreshHeadlinesAsync();
         LoginCard.SettingsRequested            += OnSettingsRequested;
         LoginCard.AccountSwitchRequested       += OnAccountSwitchRequested;
         LoginCard.AccountFieldCopyRequested    += OnAccountFieldCopyRequested;

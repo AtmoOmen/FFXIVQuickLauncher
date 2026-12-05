@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
+using Serilog;
 using XIVLauncher.Application.News;
 using XIVLauncher.Windows.ViewModel.Main.Models;
 
@@ -28,8 +30,15 @@ public partial class NewsListControl
     /// </summary>
     public event Action? NewsCenterClicked;
 
-    public NewsListControl() =>
+    public event Func<Task>? RefreshRequested;
+
+    public IAsyncRelayCommand RefreshCommand { get; }
+
+    public NewsListControl()
+    {
+        RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         InitializeComponent();
+    }
 
     /// <summary>
     ///     展示加载态
@@ -166,6 +175,22 @@ public partial class NewsListControl
             return;
 
         NewsClicked?.Invoke(item.Source);
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (RefreshRequested is not { } refresh)
+            return;
+
+        try
+        {
+            await refresh();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "手动刷新新闻时发生异常");
+            ShowError("无法获取公告信息");
+        }
     }
 
     private void NewsCenterButton_OnClick
