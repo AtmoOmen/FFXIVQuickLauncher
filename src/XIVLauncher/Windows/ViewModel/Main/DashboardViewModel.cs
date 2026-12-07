@@ -10,6 +10,7 @@ namespace XIVLauncher.Windows.ViewModel.Main;
 
 public sealed partial class DashboardViewModel
 (
+    Func<bool>                 isBusyFunc,
     Action<LoginAfterAction>   requestStartGameAction,
     Action                     requestSwitchAccountAction,
     Action                     requestOpenDeviceProfileAction,
@@ -20,6 +21,12 @@ public sealed partial class DashboardViewModel
 {
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SwitchAccountCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartGameCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartGameNoDalamudCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartGameNoPluginsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartGameNoThirdCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenDeviceProfileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenAccountProfileCommand))]
     public partial bool IsSwitchingAccount { get; set; }
 
     [ObservableProperty]
@@ -45,19 +52,19 @@ public sealed partial class DashboardViewModel
                                              "更新游戏" :
                                              "启动游戏";
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSwitchAccount))]
     private void StartGame() =>
         requestStartGameAction(LoginAfterAction.Start);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSwitchAccount))]
     private void StartGameNoDalamud() =>
         requestStartGameAction(LoginAfterAction.StartWithoutDalamud);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSwitchAccount))]
     private void StartGameNoPlugins() =>
         requestStartGameAction(LoginAfterAction.StartWithoutPlugins);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSwitchAccount))]
     private void StartGameNoThird() =>
         requestStartGameAction(LoginAfterAction.StartWithoutThird);
 
@@ -71,13 +78,24 @@ public sealed partial class DashboardViewModel
     }
 
     private bool CanSwitchAccount() =>
-        !IsSwitchingAccount;
+        !IsSwitchingAccount && !isBusyFunc();
 
-    [RelayCommand]
+    public void RefreshCommandStates()
+    {
+        StartGameCommand.NotifyCanExecuteChanged();
+        StartGameNoDalamudCommand.NotifyCanExecuteChanged();
+        StartGameNoPluginsCommand.NotifyCanExecuteChanged();
+        StartGameNoThirdCommand.NotifyCanExecuteChanged();
+        OpenDeviceProfileCommand.NotifyCanExecuteChanged();
+        OpenAccountProfileCommand.NotifyCanExecuteChanged();
+        SwitchAccountCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSwitchAccount))]
     private void OpenDeviceProfile() =>
         requestOpenDeviceProfileAction();
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSwitchAccount))]
     private void OpenAccountProfile() =>
         requestOpenAccountProfileAction();
 

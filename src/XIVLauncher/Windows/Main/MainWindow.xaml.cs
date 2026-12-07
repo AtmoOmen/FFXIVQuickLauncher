@@ -199,24 +199,7 @@ public partial class MainWindow
         object?   sender,
         EventArgs e
     ) =>
-        SuppressAccountSelectionTracking(Model.SwitchAccountFromSwitcher);
-
-    private void SuppressAccountSelectionTracking
-    (
-        Action switchAction
-    )
-    {
-        LoginCard.SuppressAccountSelectionTracking = true;
-
-        try
-        {
-            switchAction();
-        }
-        finally
-        {
-            LoginCard.SuppressAccountSelectionTracking = false;
-        }
-    }
+        Model.SwitchAccountFromSwitcher();
 
     private void OnAccountFieldCopyRequested
     (

@@ -405,7 +405,6 @@ public sealed class LoginUseCase
         }
 
         var gameLaunchContext = workflowResult.GameLaunchContext;
-        presenter.Invoke(() => presenter.CurrentGameLaunchContext = gameLaunchContext);
 
         var oauthLogin = gameLaunchContext.LoginResult.OAuthLogin;
 
@@ -577,7 +576,7 @@ public sealed class LoginUseCase
         if (loginException.RemoveQuickLoginSecret)
         {
             Log.Information("[LoginUseCase] 快速登录失败, 清除 SessionKey: {Username}", username);
-            var account = accountService.Accounts.FirstOrDefault(x => x.UserName == username);
+            var account = accountService.FindAccount(username, loginType.ToAccountType());
 
             if (account != null)
             {
@@ -671,6 +670,7 @@ public sealed class LoginUseCase
         presenter.Invoke
         (() =>
             {
+                presenter.CurrentGameLaunchContext = gameLaunchContext;
                 presenter.UpdateDashboard(loginResult);
                 presenter.SwitchCard(LoginFlowCard.Dashboard);
             }

@@ -24,6 +24,19 @@ public sealed class JsonSettingsStore
 
     public LauncherSettings Settings { get; private set; } = new();
 
+    public string CurrentAccountID
+    {
+        get => Settings.Account.CurrentAccountID;
+        set
+        {
+            var normalized = value ?? string.Empty;
+            if (string.Equals(Settings.Account.CurrentAccountID, normalized, StringComparison.Ordinal))
+                return;
+
+            Update(settings => settings.Account.CurrentAccountID = normalized);
+        }
+    }
+
     public event EventHandler? SettingsChanged;
 
     public void Load()
@@ -94,7 +107,7 @@ public sealed class JsonSettingsStore
         if (!string.IsNullOrWhiteSpace(directoryPath))
             Directory.CreateDirectory(directoryPath);
 
-        var tempPath   = configPath + ".tmp";
+        var tempPath   = $"{configPath}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
         var backupPath = configPath + ".bak";
         var json       = JsonSerializer.Serialize(Settings, JSONOptions);
 

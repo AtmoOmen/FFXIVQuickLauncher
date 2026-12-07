@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using XIVLauncher.Windows.ViewModel.Main;
+using XIVLauncher.Windows.ViewModel.Main.Models;
 
 namespace XIVLauncher.Windows.Main;
 
@@ -10,15 +11,6 @@ namespace XIVLauncher.Windows.Main;
 /// </summary>
 public partial class LoginCardControl
 {
-    /// <summary>
-    ///     是否抑制账号选择跟踪 (切换账号时由父窗口设置), 转发给 MainLoginSlide
-    /// </summary>
-    public bool SuppressAccountSelectionTracking
-    {
-        get => MainLogin.SuppressAccountSelectionTracking;
-        set => MainLogin.SuppressAccountSelectionTracking = value;
-    }
-
     /// <summary>
     ///     暴露密码框供父窗口设置密码, 转发自 MainLoginSlide
     /// </summary>
@@ -95,9 +87,10 @@ public partial class LoginCardControl
         if (e.Key != Key.Enter && e.Key != Key.Return)
             return;
 
-        if (ViewModel is not { IsLoggingIn: false })
+        if (ViewModel is not { IsLoggingIn: false, IsLaunchingGame: false, CurrentLoginCard: LoginCardType.MainPage } model ||
+            !model.LoginPage.StartLoginCommand.CanExecute(null))
             return;
 
-        ViewModel.LoginPage.StartLoginCommand.Execute(null);
+        model.LoginPage.StartLoginCommand.Execute(null);
     }
 }

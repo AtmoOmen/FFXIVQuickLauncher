@@ -10,11 +10,6 @@ namespace XIVLauncher.Windows.Main.Slides;
 public partial class MainLoginSlide
 {
     /// <summary>
-    ///     是否抑制账号选择跟踪 (切换账号时由父窗口设置)
-    /// </summary>
-    public bool SuppressAccountSelectionTracking { get; set; }
-
-    /// <summary>
     ///     暴露密码框供父窗口设置密码
     /// </summary>
     public PasswordBox PasswordBox => LoginPassword;
@@ -36,7 +31,7 @@ public partial class MainLoginSlide
 
     private void LoginTypeSelection_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (SuppressAccountSelectionTracking || e.RemovedItems.Count == 0 || e.AddedItems.Count == 0)
+        if (ViewModel?.IsSwitchingAccountForm == true || e.RemovedItems.Count == 0 || e.AddedItems.Count == 0)
             return;
 
         ClearCurrentAccountRequested?.Invoke(this, e);
@@ -44,7 +39,7 @@ public partial class MainLoginSlide
 
     private void LoginUsername_OnTextChanged(object sender, TextChangedEventArgs e)
     {
-        if (SuppressAccountSelectionTracking)
+        if (ViewModel?.IsSwitchingAccountForm == true)
             return;
 
         if (string.IsNullOrWhiteSpace(LoginUsername.Text))

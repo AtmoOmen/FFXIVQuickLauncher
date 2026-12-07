@@ -1,6 +1,8 @@
+using XIVLauncher.Accounts;
+
 namespace XIVLauncher.Settings;
 
-public interface ISettingsStore
+public interface ISettingsStore : IAccountSettingsStore
 {
     LauncherSettings Settings { get; }
 

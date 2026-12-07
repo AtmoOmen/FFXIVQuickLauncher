@@ -207,7 +207,7 @@ internal sealed class StartupHost
         services.AddSingleton(Context);
         services.AddSingleton(appPaths);
         services.AddSingleton(settingsStore);
-        services.AddSingleton<IAccountSettingsStore>(serviceProvider => serviceProvider.GetRequiredService<ISettingsStore>().Settings);
+        services.AddSingleton<IAccountSettingsStore>(serviceProvider => serviceProvider.GetRequiredService<ISettingsStore>());
 
         services.AddSingleton<AccountRepository>();
         services.AddSingleton<ICredentialService, CredentialService>();

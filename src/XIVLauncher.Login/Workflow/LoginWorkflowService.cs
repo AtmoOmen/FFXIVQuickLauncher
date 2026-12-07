@@ -284,6 +284,7 @@ public sealed class LoginWorkflowService
             session                    = session with { TGT = response.Data.Tgt };
             account.LoginSessionSecret = await credentialService.Encrypt(JsonSerializer.Serialize(session));
             accountService.Save(account);
+            accountService.CurrentAccount = account;
 
             var loginResult = LoginChannelContext.BuildOkLoginResult
             (

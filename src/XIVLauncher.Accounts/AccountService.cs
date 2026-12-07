@@ -33,12 +33,11 @@ public sealed class AccountService
     {
         get
         {
-            var currentAccount = accounts.FirstOrDefault(account => account.ID == setting.CurrentAccountID) ?? accounts.FirstOrDefault();
+            var accountID = setting.CurrentAccountID;
+            return string.IsNullOrWhiteSpace(accountID) ?
+                       null :
+                       accounts.FirstOrDefault(account => string.Equals(account.ID, accountID, StringComparison.Ordinal));
 
-            if (currentAccount != null && !string.Equals(setting.CurrentAccountID, currentAccount.ID, StringComparison.Ordinal))
-                setting.CurrentAccountID = currentAccount.ID;
-
-            return currentAccount;
         }
         set => setting.CurrentAccountID = value?.ID ?? string.Empty;
     }
