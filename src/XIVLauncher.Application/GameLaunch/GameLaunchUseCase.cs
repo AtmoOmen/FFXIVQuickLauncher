@@ -113,7 +113,7 @@ public sealed class GameLaunchUseCase
                 {
                     var shouldContinue = await presenter.ConfirmContinueWithoutDalamudAsync
                                          (
-                                             $"{prepareOutcome.ErrorMessage}\n点击确定将继续以不启用 Dalamud 的方式启动游戏"
+                                             prepareOutcome.ErrorMessage
                                          ).ConfigureAwait(false);
 
                     if (!shouldContinue)
