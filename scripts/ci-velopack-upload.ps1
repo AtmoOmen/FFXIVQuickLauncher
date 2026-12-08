@@ -46,9 +46,6 @@ Write-Step "Release version: $refver"
 if (-not (Get-Command vpk -ErrorAction SilentlyContinue)) {
     dotnet tool install -g vpk
 }
-if (-not (Get-Command wrangler -ErrorAction SilentlyContinue)) {
-    npm install -g wrangler
-}
 
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
@@ -116,42 +113,24 @@ $keepAssets       = @($mergedList | Where-Object { $v = $_.Version -replace '^v'
 $keepSetFileNames = @{}
 foreach ($a in $keepAssets) { $keepSetFileNames[$a.FileName] = $true }
 
-# ---- 7. Delete stale nupkgs ----
-$deleteAssets = @($mergedList | Where-Object { -not $keepSetFileNames.ContainsKey($_.FileName) })
-foreach ($a in $deleteAssets) {
-    Write-Host "  Deleting stale nupkg: $($a.FileName)"
-    npx wrangler r2 object delete "$BucketName/$($a.FileName)" --remote
-}
-
-# ---- 8. Upload new nupkgs (1yr immutable) ----
-Get-ChildItem "$OutputDir\*.nupkg" -File | ForEach-Object {
-    Write-Host "  Uploading nupkg: $($_.Name)"
-    npx wrangler r2 object put "$BucketName/$($_.Name)" `
-        --remote --file $_.FullName `
-        --content-type 'application/octet-stream'
-    if ($LASTEXITCODE -ne 0) { throw "Upload failed: $($_.Name)" }
-}
-
-# ---- 9. Build and upload releases.win.json (5min cache) ----
-Write-Step 'Uploading releases.win.json...'
+# ---- 7. Build merged manifests and sync to R2 via Python boto3 ----
+Write-Step 'Preparing merged releases.win.json and RELEASES...'
 $sortedKeep = $keepAssets | Sort-Object { [Version]($_.Version -replace '^v', '') } -Descending
 $releaseJson = @{ Assets = @($sortedKeep) } | ConvertTo-Json -Depth 3
 $releaseJsonPath = "$OutputDir\releases.win.merged.json"
 $releaseJson | Set-Content -LiteralPath $releaseJsonPath -Encoding utf8NoBOM
-npx wrangler r2 object put "$BucketName/releases.win.json" `
-    --remote --file $releaseJsonPath `
-    --content-type 'application/json; charset=utf-8'
-if ($LASTEXITCODE -ne 0) { throw 'Upload of releases.win.json failed' }
 
-# ---- 10. Build and upload RELEASES (5min cache) ----
-Write-Step 'Uploading RELEASES...'
 $releasesContent = ($sortedKeep | ForEach-Object { "$($_.SHA1) $($_.FileName) $($_.Size)" }) -join "`n"
 $releasesPath = "$OutputDir\RELEASES.merged"
 $releasesContent | Set-Content -LiteralPath $releasesPath -Encoding utf8NoBOM -NoNewline
-npx wrangler r2 object put "$BucketName/RELEASES" `
-    --remote --file $releasesPath `
-    --content-type 'text/plain; charset=utf-8'
-if ($LASTEXITCODE -ne 0) { throw 'Upload of RELEASES failed' }
+
+Write-Step 'Uploading nupkgs, manifests and purging CF cache...'
+$syncScript = Join-Path $PSScriptRoot 'r2_sync.py'
+python $syncScript upload `
+    --output-dir $OutputDir `
+    --releases-json $releaseJsonPath `
+    --releases-file $releasesPath
+if ($LASTEXITCODE -ne 0) { throw "R2 sync failed (exit=$LASTEXITCODE)" }
 
 Write-Host "Done: $($keepAssets.Count) nupkgs, $($keepVersions.Count) versions."
 

@@ -26,10 +26,13 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          node-version: '22'
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: python -m pip install --quiet boto3
 
       - name: Restore Nuget Packages
         run: |
@@ -59,29 +62,17 @@ jobs:
         id: build-velopack
         env:
           GH_TOKEN: ${{ github.token }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+          CF_PURGE_API_TOKEN: ${{ secrets.CF_PURGE_API_TOKEN }}
         run: |
           $refver = $env:GITHUB_REF -replace '.*/'
           echo "::set-output name=version::$refver"
 
           cd src\
           .\..\scripts\ci-velopack-upload.ps1
-
-      - name: Purge CF cache after R2 upload
-        if: success()
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
-        shell: pwsh
-        run: |
-          $body = '{"files":["https://xl-dis.atmoomen.top/releases.win.json","https://xl-dis.atmoomen.top/RELEASES"]}'
-          Invoke-RestMethod -Uri "https://api.cloudflare.com/client/v4/zones/$env:CLOUDFLARE_ZONE_ID/purge_cache" `
-            -Method Post `
-            -Headers @{ Authorization = "Bearer $env:CLOUDFLARE_API_TOKEN" } `
-            -ContentType 'application/json' `
-            -Body $body
-          Write-Host "Purged: /releases.win.json, /RELEASES"
 
   build:
     name: Build on Windows
