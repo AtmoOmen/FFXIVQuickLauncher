@@ -49,8 +49,6 @@ public class DalamudUpdater
         private set;
     }
 
-    private static string runtimeVersion = string.Empty;
-
     private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTimeUTCTicks, string Hash)> CachedFileHashes =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -268,7 +266,7 @@ public class DalamudUpdater
         await DotNetRuntimeManager.EnsureRuntimeAsync
         (
             Runtime,
-            runtimeVersion,
+            RuntimeInfos.RUNTIME_VERSION,
             "win-x64",
             ".NET 运行时",
             SetLoadingDetail,
@@ -369,7 +367,6 @@ public class DalamudUpdater
 
     public async Task GetDalamudVersionInfoAsync()
     {
-        var runtimeVersionTask = DotNetRuntimeManager.GetLatestVersionAsync(httpClient);
         releaseBaseURL = Links.DALAMUD_DISTRIBUTE_R2_BASE_URL;
 
         Log.Information
@@ -378,11 +375,7 @@ public class DalamudUpdater
             releaseBaseURL
         );
 
-        var releaseTask = httpClient.GetStringAsync(Links.DALAMUD_DISTRIBUTE_R2_VERSION_URL);
-        await Task.WhenAll(runtimeVersionTask, releaseTask).ConfigureAwait(false);
-        runtimeVersion = await runtimeVersionTask.ConfigureAwait(false);
-        Log.Information("[DUPDATE] 获取到远端 Dalamud 运行时版本: {RuntimeVersion}", runtimeVersion);
-        var releaseText = await releaseTask.ConfigureAwait(false);
+        var releaseText = await httpClient.GetStringAsync(Links.DALAMUD_DISTRIBUTE_R2_VERSION_URL).ConfigureAwait(false);
         var version     = releaseText.Trim();
 
         if (string.IsNullOrWhiteSpace(version))

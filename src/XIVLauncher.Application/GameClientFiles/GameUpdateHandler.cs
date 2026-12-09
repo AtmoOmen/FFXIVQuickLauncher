@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Serilog;
 using XIVLauncher.Core;
+using XIVLauncher.Core.Constants;
 using XIVLauncher.Game.Runtime;
 using XIVLauncher.GamePatch;
 using XIVLauncher.GamePatch.Models;
@@ -221,11 +222,10 @@ public sealed class GameUpdateHandler
             if (adminAccessRequired)
             {
                 session.ApplySnapshot(GameClientFileTaskSupport.CreateRunningSnapshot(TITLE, "正在准备运行时"));
-                var runtimeVersion = await DotNetRuntimeManager.GetLatestVersionAsync(cancellationTokenSource.Token).ConfigureAwait(false);
                 await DotNetRuntimeManager.EnsureRuntimeAsync
                                           (
                                               shimRuntimePath,
-                                              runtimeVersion,
+                                              RuntimeInfos.RUNTIME_VERSION,
                                               "win-x64",
                                               "补丁安装器 .NET 运行时",
                                               message => session.ApplySnapshot(GameClientFileTaskSupport.CreateRunningSnapshot(TITLE, message)),

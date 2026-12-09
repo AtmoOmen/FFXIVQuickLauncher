@@ -56,12 +56,6 @@ public static class Links
 
     #region 运行时环境
 
-    /// <remarks>运行时版本</remarks>
-    public const string DALAMUD_RUNTIME_INFO_URL = $"{DALAMUD_RUNTIME_INFO_RAW_URL}";
-
-    /// <remarks>原始运行时版本</remarks>
-    public const string DALAMUD_RUNTIME_INFO_RAW_URL = "https://raw.githubusercontent.com/Dalamud-DailyRoutines/XLCNSoilAssets/master/runtimeInfo";
-
     /// <remarks>微软的 NuGet 源</remarks>
     public const string NUGET_V3_FLAT_CONTAINER_URL = "https://api.nuget.org/v3-flatcontainer";
 

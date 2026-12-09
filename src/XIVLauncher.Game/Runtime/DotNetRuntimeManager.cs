@@ -1,9 +1,7 @@
 using System.IO.Compression;
-using System.Net;
 using Serilog;
 using XIVLauncher.Core;
 using XIVLauncher.Core.Constants;
-using XIVLauncher.Core.Http;
 using XIVLauncher.Core.Network;
 using XIVLauncher.Core.Utilities;
 
@@ -11,6 +9,7 @@ namespace XIVLauncher.Game.Runtime;
 
 public static class DotNetRuntimeManager
 {
+
     public static DirectoryInfo GetRuntimeDirectory
     (
         AppPaths paths,
@@ -19,29 +18,6 @@ public static class DotNetRuntimeManager
         string.Equals(runtimeIdentifier, WIN_X64_RUNTIME_IDENTIFIER, StringComparison.OrdinalIgnoreCase) ?
             new(Path.Combine(paths.RoamingPath, "runtime")) :
             new(Path.Combine(paths.RoamingPath, $"runtime-{runtimeIdentifier}"));
-
-    public static async Task<string> GetLatestVersionAsync
-    (
-        HttpClient        httpClient,
-        CancellationToken cancellationToken = default
-    )
-    {
-        using var runtimeResponse = await httpClient.GetAsync(Links.DALAMUD_RUNTIME_INFO_URL, cancellationToken).ConfigureAwait(false);
-        await runtimeResponse.EnsureSuccessWithDiagnosticsAsync(cancellationToken).ConfigureAwait(false);
-        var runtimeVersion = await runtimeResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        return runtimeVersion.Trim();
-    }
-
-    public static async Task<string> GetLatestVersionAsync
-    (
-        CancellationToken cancellationToken = default
-    )
-    {
-        using var httpClient = XLHTTPClientFactory.Create(TimeSpan.FromSeconds(10), 50, DecompressionMethods.All);
-        httpClient.Timeout = TimeSpan.FromSeconds(15);
-        httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("XIVLauncherCN");
-        return await GetLatestVersionAsync(httpClient, cancellationToken).ConfigureAwait(false);
-    }
 
     public static async Task EnsureRuntimeAsync
     (
