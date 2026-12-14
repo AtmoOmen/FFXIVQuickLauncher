@@ -13,6 +13,8 @@ using XIVLauncher.Game.CompanionApp;
 using XIVLauncher.Game.Exceptions;
 using XIVLauncher.GamePatch.Update;
 using XIVLauncher.Login.Channels;
+using XIVLauncher.Login.Client;
+using XIVLauncher.Login.Exceptions;
 using XIVLauncher.Login.Models;
 using XIVLauncher.Settings;
 
@@ -138,11 +140,16 @@ public sealed class GameLaunchUseCase
             return null;
         }
 
+        using var gameSessionListener = dalamudOk ?
+                                            await StartGameSessionListenerAsync(loginResult.OAuthLogin!).ConfigureAwait(false) :
+                                            null;
+
         var launched = gameLauncher.LaunchGame
         (
             StartGame,
             loginResult.OAuthLogin!.SessionID,
             loginResult.OAuthLogin!.SndaID,
+            gameSessionListener?.Port ?? 0,
             serverEndpoint,
             settingsStore.Settings.Game.AdditionalLaunchArgs,
             gamePath,
@@ -194,6 +201,7 @@ public sealed class GameLaunchUseCase
                                             options.NoPlugins,
                                             cancellationToken
                                         ),
+                                        () => gameSessionListener?.Dispose(),
                                         cancellationToken
                                     )
                                     .ConfigureAwait(false);
@@ -504,9 +512,7 @@ public sealed class GameLaunchUseCase
         {
             try
             {
-                var deviceProfile = oauthLogin.DeviceProfile ?? FakeMachineInfo.CreateSnapshot();
-                var loginContext  = new LoginChannelContext(deviceProfile);
-                oauthLogin.SessionID = await loginContext.GetSessionIDAsync(oauthLogin.TGT, oauthLogin.GUID).ConfigureAwait(false);
+                oauthLogin.SessionID = await GetSessionIDAsync(oauthLogin).ConfigureAwait(false);
                 Log.Information("[GameLaunch] 已通过 TGT 实时获取 session ticket: {SessionID}", oauthLogin.SessionID[..Math.Min(8, oauthLogin.SessionID.Length)]);
             }
             catch (Exception ex)
@@ -535,6 +541,65 @@ public sealed class GameLaunchUseCase
         }
 
         return true;
+    }
+
+    /// <summary>
+    ///     启动供游戏内插件刷新 session ticket 的监听器, 无 TGT 或监听失败时返回 null, 不影响游戏启动。
+    /// </summary>
+    private static async Task<GameSessionListener?> StartGameSessionListenerAsync
+    (
+        OAuthLoginResult oauthLogin
+    )
+    {
+        if (string.IsNullOrEmpty(oauthLogin.TGT) || string.IsNullOrEmpty(oauthLogin.GUID))
+            return null;
+
+        GameSessionListener? listener = null;
+
+        try
+        {
+            listener = new GameSessionListener
+            (async () =>
+                {
+                    try
+                    {
+                        return await GetSessionIDAsync(oauthLogin).ConfigureAwait(false);
+                    }
+                    catch (LoginException ex) when (ex.ErrorCode == (int)LoginExceptionCode.OutdatedLoginInfo)
+                    {
+                        throw new InvalidOperationException("登录会话已过期, 请重新使用 XIVLauncher 登录游戏", ex);
+                    }
+                }
+            );
+
+            if (await listener.StartAsync().ConfigureAwait(false))
+                return listener;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "[GameLaunch] 启动 session ticket 监听器时发生异常");
+        }
+
+        Log.Error("[GameLaunch] session ticket 监听器未能启动, 本次游戏内无法刷新 session ticket");
+        listener?.Dispose();
+        return null;
+    }
+
+    /// <summary>
+    ///     使用 TGT 换取 session ticket, 返回值必定非空。
+    /// </summary>
+    private static async Task<string> GetSessionIDAsync
+    (
+        OAuthLoginResult oauthLogin
+    )
+    {
+        var deviceProfile = oauthLogin.DeviceProfile ?? FakeMachineInfo.CreateSnapshot();
+        var loginContext  = new LoginChannelContext(deviceProfile);
+        var sessionID     = await loginContext.GetSessionIDAsync(oauthLogin.TGT!, oauthLogin.GUID!).ConfigureAwait(false);
+
+        return string.IsNullOrWhiteSpace(sessionID) ?
+                   throw new InvalidOperationException("登录服务器返回的 session ticket 为空") :
+                   sessionID;
     }
 
     private async Task<bool> ConfirmGamePatchInstallAsync()

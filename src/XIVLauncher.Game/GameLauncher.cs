@@ -24,6 +24,7 @@ public partial class GameLauncher : IGameLauncher
         GameStarter        startGame,
         string             sessionID,
         string             sndaID,
+        int                gameSessionPort,
         GameServerEndpoint serverEndpoint,
         string             additionalArguments,
         DirectoryInfo      gamePath,
@@ -45,7 +46,8 @@ public partial class GameLauncher : IGameLauncher
                               .Append("resetConfig",                "0")
                               .Append("DEV.MaxEntitledExpansionID", "1")
                               .Append("DEV.TestSID",                sessionID)
-                              .Append("XL.SndaId",                  sndaID);
+                              .Append("XL.SndaId",                  sndaID)
+                              .Append("XL.GameSessionPort",         $"{gameSessionPort}");
 
         if (!string.IsNullOrEmpty(additionalArguments))
         {

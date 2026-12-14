@@ -33,6 +33,7 @@ public class RestartMonitor
         FFXIVProcess                              gameProcess,
         RestartOptions                            defaultRestartOptions,
         Func<RestartOptions, Task<FFXIVProcess?>> restartProcessAsync,
+        Action                                    onGameExited,
         CancellationToken                         cancellationToken = default
     )
     {
@@ -41,6 +42,9 @@ public class RestartMonitor
         using var crashHandler = await TryAcquireCrashHandlerAsync(gameProcess, cancellationToken).ConfigureAwait(false);
 
         await gameProcess.UnderlyingProcess.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+
+        // 重启回调会一直等待到重启后的游戏退出, 与本次游戏进程绑定的资源须在此释放
+        onGameExited();
 
         if (crashHandler == null)
         {
