@@ -28,6 +28,7 @@
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
+        <PackageReference Include="EmbedIO"/>
         <PackageReference Include="Serilog"/>
         <PackageReference Include="Velopack"/>
     </ItemGroup>
