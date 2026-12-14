@@ -1,8 +1,6 @@
 using System.Buffers;
 using System.IO.Pipes;
-using System.Security.AccessControl;
 using System.Security.Cryptography;
-using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 using Serilog;
@@ -32,7 +30,6 @@ public sealed class GameSessionBridge : IAsyncDisposable
 
     private readonly GameLaunchContext       context;
     private readonly ILoginSessionService    loginSessionService;
-    private readonly PipeSecurity            pipeSecurity;
     private readonly byte[]                  expectedTokenBytes;
     private readonly CancellationTokenSource bridgeCts = new();
     private readonly Task                    acceptLoopTask;
@@ -59,7 +56,6 @@ public sealed class GameSessionBridge : IAsyncDisposable
 
         Endpoint           = new GameSessionBridgeEndpoint(pipeName, accessToken);
         expectedTokenBytes = Encoding.UTF8.GetBytes(accessToken);
-        pipeSecurity       = CreateCurrentUserPipeSecurity();
 
         var initialServer = CreatePipeServer();
         acceptLoopTask = Task.Run(() => RunAcceptLoopAsync(initialServer));
@@ -102,7 +98,7 @@ public sealed class GameSessionBridge : IAsyncDisposable
     }
 
     private NamedPipeServerStream CreatePipeServer() =>
-        NamedPipeServerStreamAcl.Create
+        new
         (
             Endpoint.PipeName,
             PipeDirection.InOut,
@@ -110,20 +106,8 @@ public sealed class GameSessionBridge : IAsyncDisposable
             PipeTransmissionMode.Byte,
             PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly,
             PIPE_BUFFER_SIZE,
-            PIPE_BUFFER_SIZE,
-            pipeSecurity
+            PIPE_BUFFER_SIZE
         );
-
-    private static PipeSecurity CreateCurrentUserPipeSecurity()
-    {
-        var security   = new PipeSecurity();
-        var currentSid = WindowsIdentity.GetCurrent().User;
-
-        if (currentSid != null)
-            security.AddAccessRule(new PipeAccessRule(currentSid, PipeAccessRights.ReadWrite, AccessControlType.Allow));
-
-        return security;
-    }
 
     private async Task RunAcceptLoopAsync
     (
