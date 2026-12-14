@@ -1,5 +1,3 @@
-using XIVLauncher.Core;
-
 namespace XIVLauncher.Game;
 
 public interface IGameLauncher
@@ -9,14 +7,7 @@ public interface IGameLauncher
     FFXIVProcess? LaunchGame
     (
         GameLauncher.GameStarter startGame,
-        string                   sessionID,
-        string                   sndaID,
-        int                      gameSessionPort,
-        GameServerEndpoint       serverEndpoint,
-        string                   additionalArguments,
-        DirectoryInfo            gamePath,
-        bool                     encryptArguments,
-        DPIAwareness             dpiAwareness
+        GameLaunchOptions        options
     );
 
     Task<byte[]> DownloadAsLauncher

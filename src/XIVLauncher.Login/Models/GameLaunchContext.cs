@@ -9,6 +9,7 @@ public sealed class GameLaunchContext
     XIVAccountType accountType
 )
 {
-    public LoginResult    LoginResult { get; set; } = loginResult;
-    public XIVAccountType AccountType { get; }      = accountType;
+    public LoginResult    LoginResult      { get; set; } = loginResult;
+    public XIVAccountType AccountType      { get; }      = accountType;
+    public bool           IsSessionExpired { get; set; }
 }

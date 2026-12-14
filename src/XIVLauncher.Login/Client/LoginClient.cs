@@ -14,7 +14,8 @@ public sealed class LoginClient : ILoginClient
         CancellationToken cancellationToken = default
     )
     {
-        var channels = DiscoverChannels(new LoginChannelContext(request.DeviceProfile));
+        using var context  = new LoginChannelContext(request.DeviceProfile);
+        var       channels = DiscoverChannels(context);
 
         if (!channels.TryGetValue(loginType, out var channel))
             throw new ArgumentOutOfRangeException(nameof(loginType), loginType, $"未知登录渠道: {loginType}");

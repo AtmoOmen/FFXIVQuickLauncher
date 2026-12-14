@@ -7,6 +7,7 @@ using XIVLauncher.Login.Channels;
 using XIVLauncher.Login.Client;
 using XIVLauncher.Login.Exceptions;
 using XIVLauncher.Login.Models;
+using XIVLauncher.Login.Session;
 using XIVLauncher.Login.WeGame;
 
 namespace XIVLauncher.Login.Workflow;
@@ -17,6 +18,7 @@ public sealed class LoginWorkflowService
     ICredentialService             credentialService,
     IDeviceProfileService          deviceProfileService,
     ILoginClient                   loginClient,
+    ILoginSessionService           loginSessionService,
     IWeGameTokenCaptureCoordinator weGameTokenCaptureCoordinator
 )
 {
@@ -234,13 +236,57 @@ public sealed class LoginWorkflowService
     )
     {
         var account = accountService.FindAccount(request.Username, request.LoginType.ToAccountType());
-        if (account is not { QuickLoginEnabled: true, LoginSessionSecret.Length: > 0 } ||
+
+        if (account is not { QuickLoginEnabled: true } ||
             credentialService.HasUnavailableSecrets(account))
             return null;
 
+        var cancellationToken = request.LoginCancellationTokenSource.Token;
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (account.LoginSessionSecret is { Length: > 0 })
+        {
+            var restored = await TryRestoreFastLoginSessionAsync(account, request.LoginType, cancellationToken).ConfigureAwait(false);
+
+            if (restored != null)
+                return restored;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var renewedOAuth = await loginSessionService.TrySilentLoginAsync(account, cancellationToken).ConfigureAwait(false);
+
+        if (renewedOAuth == null)
+            return null;
+
+        accountService.CurrentAccount = account;
+
+        var renewedLoginResult = new LoginResult
+        {
+            OAuthLogin = renewedOAuth,
+            State      = LoginState.Ok
+        };
+
+        Log.Information("[LoginWorkflow] 已通过静默续期恢复账号 {AccountID} 的登录会话", account.ID);
+        return new LoginWorkflowResult
+        {
+            GameLaunchContext  = new GameLaunchContext(renewedLoginResult, account.AccountType),
+            IsAccountPersisted = true,
+            IsNewAccount       = false
+        };
+    }
+
+    private async Task<LoginWorkflowResult?> TryRestoreFastLoginSessionAsync
+    (
+        XIVAccount        account,
+        LoginType         loginType,
+        CancellationToken cancellationToken
+    )
+    {
         try
         {
-            var json = await credentialService.Decrypt(account.LoginSessionSecret);
+            var json = await credentialService.Decrypt(account.LoginSessionSecret).ConfigureAwait(false);
+
             if (string.IsNullOrWhiteSpace(json))
                 return null;
 
@@ -259,15 +305,15 @@ public sealed class LoginWorkflowService
                 return null;
             }
 
-            var cancellationToken = request.LoginCancellationTokenSource.Token;
             cancellationToken.ThrowIfCancellationRequested();
-            var context = new LoginChannelContext(deviceProfile);
+            using var context = new LoginChannelContext(deviceProfile);
             var response = await context.GetJSONAsync
                            (
                                "fastLogin.json",
                                [$"tgt={Uri.EscapeDataString(session.TGT)}", $"guid={Uri.EscapeDataString(session.GUID)}"],
                                cancellationToken: cancellationToken
                            ).ConfigureAwait(false);
+
             if (response.ReturnCode != 0)
                 throw new LoginException(response.ReturnCode, response.Data.FailReason);
 
@@ -282,7 +328,7 @@ public sealed class LoginWorkflowService
             }
 
             session                    = session with { TGT = response.Data.Tgt };
-            account.LoginSessionSecret = await credentialService.Encrypt(JsonSerializer.Serialize(session));
+            account.LoginSessionSecret = await credentialService.Encrypt(JsonSerializer.Serialize(session)).ConfigureAwait(false);
             accountService.Save(account);
             accountService.CurrentAccount = account;
 
@@ -292,7 +338,7 @@ public sealed class LoginWorkflowService
                 session.SndaID,
                 null,
                 null,
-                request.LoginType,
+                loginType,
                 session.TGT,
                 session.GUID,
                 deviceProfile
@@ -307,13 +353,14 @@ public sealed class LoginWorkflowService
         }
         catch (Exception ex) when (ex is LoginException or JsonException)
         {
+            Log.Warning(ex, "[LoginWorkflow] 缓存会话已失效，清理后尝试静默续期: {AccountID}", account.ID);
             account.LoginSessionSecret = null;
             accountService.Save(account);
-            throw;
+            return null;
         }
         finally
         {
-            await credentialService.CredProvider.ClearCache();
+            await credentialService.CredProvider.ClearCache().ConfigureAwait(false);
         }
     }
 }

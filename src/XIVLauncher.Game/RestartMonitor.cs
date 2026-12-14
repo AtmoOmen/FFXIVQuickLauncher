@@ -28,55 +28,66 @@ public class RestartMonitor
         public static RestartOptions Normal => default;
     }
 
-    public static async Task MonitorAsync
+    public static async Task<Process?> WaitForGameExitAndCaptureCrashHandlerAsync
     (
-        FFXIVProcess                              gameProcess,
-        RestartOptions                            defaultRestartOptions,
-        Func<RestartOptions, Task<FFXIVProcess?>> restartProcessAsync,
-        Action                                    onGameExited,
-        CancellationToken                         cancellationToken = default
+        FFXIVProcess      gameProcess,
+        CancellationToken cancellationToken = default
     )
     {
         // 必须在游戏存活时就抓住崩溃处理器句柄: 重启 / 杀死路径下它终止游戏后会立即退出,
         // 等游戏退出再去找会与其退出竞态
-        using var crashHandler = await TryAcquireCrashHandlerAsync(gameProcess, cancellationToken).ConfigureAwait(false);
+        var crashHandler = await TryAcquireCrashHandlerAsync(gameProcess, cancellationToken).ConfigureAwait(false);
 
-        await gameProcess.UnderlyingProcess.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await gameProcess.UnderlyingProcess.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            return crashHandler;
+        }
+        catch
+        {
+            crashHandler?.Dispose();
+            throw;
+        }
+    }
 
-        // 重启回调会一直等待到重启后的游戏退出, 与本次游戏进程绑定的资源须在此释放
-        onGameExited();
-
+    public static async Task<RestartOptions?> WaitForRestartDecisionAsync
+    (
+        Process?          crashHandler,
+        RestartOptions    defaultRestartOptions,
+        CancellationToken cancellationToken = default
+    )
+    {
         if (crashHandler == null)
         {
             Log.Information("游戏进程退出, 未检测到 Dalamud 崩溃处理器, 不接管重启");
-            return;
+            return null;
         }
 
-        // 崩溃处理器在终止游戏后才退出, 其退出码即重启决策
-        // 崩溃对话框可能长时间停留等待用户选择, 故此处无限等待(可取消)
-        await crashHandler.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-
-        var exitCode = (uint)crashHandler.ExitCode;
-
-        if (MapRestartDecision(exitCode, defaultRestartOptions) is not { } restartOptions)
+        using (crashHandler)
         {
-            Log.Information("Dalamud 崩溃处理器未请求重启, 退出码: 0x{ExitCode:X}", exitCode);
-            return;
+            // 崩溃处理器在终止游戏后才退出, 其退出码即重启决策
+            // 崩溃对话框可能长时间停留等待用户选择, 故此处无限等待(可取消)
+            await crashHandler.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+
+            var exitCode = (uint)crashHandler.ExitCode;
+
+            if (MapRestartDecision(exitCode, defaultRestartOptions) is not { } restartOptions)
+            {
+                Log.Information("Dalamud 崩溃处理器未请求重启, 退出码: 0x{ExitCode:X}", exitCode);
+                return null;
+            }
+
+            Log.Information
+            (
+                "Dalamud 崩溃处理器请求重启, 退出码: 0x{ExitCode:X}, 模式: 禁用 Dalamud = {ForceNoDalamud}, 禁用第三方插件 = {NoThirdPlugins}, 禁用全部插件 = {NoPlugins}",
+                exitCode,
+                restartOptions.ForceNoDalamud,
+                restartOptions.NoThirdPlugins,
+                restartOptions.NoPlugins
+            );
+
+            return restartOptions;
         }
-
-        Log.Information
-        (
-            "Dalamud 崩溃处理器请求重启, 退出码: 0x{ExitCode:X}, 模式: 禁用 Dalamud = {ForceNoDalamud}, 禁用第三方插件 = {NoThirdPlugins}, 禁用全部插件 = {NoPlugins}",
-            exitCode,
-            restartOptions.ForceNoDalamud,
-            restartOptions.NoThirdPlugins,
-            restartOptions.NoPlugins
-        );
-
-        using var restartedProcess = await restartProcessAsync(restartOptions).ConfigureAwait(false);
-
-        if (restartedProcess == null)
-            Log.Error("重启游戏失败");
     }
 
     private static RestartOptions? MapRestartDecision(uint exitCode, RestartOptions defaultRestartOptions) =>

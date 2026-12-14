@@ -13,9 +13,10 @@ using XIVLauncher.Application.News;
 using XIVLauncher.Core;
 using XIVLauncher.Core.Constants;
 using XIVLauncher.Game;
-using XIVLauncher.Login.Channels;
 using XIVLauncher.Login.Client;
+using XIVLauncher.Login.Exceptions;
 using XIVLauncher.Login.Models;
+using XIVLauncher.Login.Session;
 using XIVLauncher.Login.Workflow;
 using XIVLauncher.Settings;
 using XIVLauncher.Startup;
@@ -41,6 +42,7 @@ internal partial class MainWindowViewModel : ObservableObject
     private readonly IDialogService         dialogService;
     private readonly IExternalLaunchService externalLaunchService;
     private readonly IGameLaunchUseCase     gameLaunchUseCase;
+    private readonly ILoginSessionService   loginSessionService;
     private readonly ILoginUseCase          loginUseCase;
     private readonly WPFLoginPresenter      loginPresenter;
     private readonly ISettingsStore         settingsStore;
@@ -56,6 +58,7 @@ internal partial class MainWindowViewModel : ObservableObject
         IAccountService          accountService,
         ICredentialService       credentialService,
         IDiagnosticsService      diagnosticsService,
+        ILoginSessionService     loginSessionService,
         ILoginUseCase            loginUseCase,
         WPFLoginPresenter        loginPresenter,
         IGameLaunchUseCase       gameLaunchUseCase,
@@ -77,6 +80,7 @@ internal partial class MainWindowViewModel : ObservableObject
         this.accountService        = accountService;
         this.credentialService     = credentialService;
         this.diagnosticsService    = diagnosticsService;
+        this.loginSessionService   = loginSessionService;
         this.loginUseCase          = loginUseCase;
         this.loginPresenter        = loginPresenter;
         this.gameLaunchUseCase     = gameLaunchUseCase;
@@ -480,10 +484,9 @@ internal partial class MainWindowViewModel : ObservableObject
     private XIVAccount? ResolveDashboardAccount()
     {
         var context = CurrentGameLaunchContext;
-        if (context == null)
-            return null;
-
-        return accountService.FindAccount(context.LoginResult.OAuthLogin?.InputUserID, context.AccountType);
+        return context == null ?
+                   null :
+                   accountService.FindAccount(context.LoginResult.OAuthLogin?.InputUserID, context.AccountType);
     }
 
     private void RefreshDashboardAccountInfo
@@ -617,17 +620,22 @@ internal partial class MainWindowViewModel : ObservableObject
         string appID
     )
     {
+        var launchContext = CurrentGameLaunchContext;
+
+        if (launchContext == null)
+        {
+            await dialogService.ShowErrorAsync("无法打开已登录的官方网站：当前登录上下文不存在", "打开官方网站失败").ConfigureAwait(true);
+            return;
+        }
+
         try
         {
-            var oauth = CurrentGameLaunchContext?.LoginResult.OAuthLogin ?? throw new InvalidOperationException("当前登录上下文不存在");
-
-            if (string.IsNullOrWhiteSpace(oauth.TGT) || string.IsNullOrWhiteSpace(oauth.GUID) || oauth.DeviceProfile == null)
-                throw new InvalidOperationException("当前登录会话不支持网页单点登录");
-
-            var loginContext = new LoginChannelContext(oauth.DeviceProfile);
-            var loginURI     = await loginContext.GetWebLoginURIAsync(oauth.TGT, oauth.GUID, serviceURL, appID).ConfigureAwait(false);
-
+            var loginURI = await loginSessionService.AcquireWebLoginURIAsync(launchContext, serviceURL, appID).ConfigureAwait(false);
             externalLaunchService.OpenURL(loginURI.AbsoluteUri);
+        }
+        catch (LoginSessionExpiredException ex)
+        {
+            HandleExpiredSession(launchContext, ex.Message);
         }
         catch (Exception ex)
         {
@@ -681,10 +689,43 @@ internal partial class MainWindowViewModel : ObservableObject
                 if (!ReferenceEquals(CurrentGameLaunchContext, launchedContext))
                     return;
 
+                if (launchedContext.IsSessionExpired)
+                {
+                    ReturnToLoginAfterSessionExpired("登录会话已过期，请重新登录");
+                    return;
+                }
+
                 RefreshDashboardAccountInfo(ResolveDashboardAccount(), launchedContext.LoginResult.OAuthLogin?.InputUserID);
                 SwitchCard(LoginCardType.Dashboard, false);
             }
         );
+
+    private void HandleExpiredSession
+    (
+        GameLaunchContext expiredContext,
+        string            message
+    ) =>
+        loginPresenter.Invoke
+        (() =>
+            {
+                if (!ReferenceEquals(CurrentGameLaunchContext, expiredContext))
+                    return;
+
+                ReturnToLoginAfterSessionExpired(message);
+            }
+        );
+
+    private void ReturnToLoginAfterSessionExpired
+    (
+        string message
+    )
+    {
+        CurrentGameLaunchContext = null;
+        SwitchCard(LoginCardType.MainPage);
+        AccountSwitcher.RefreshEntries(accountService.CurrentAccountID, false);
+        SwitchToCurrentAccount();
+        ShowSnackbar(message);
+    }
 
     private void ShowUnexpectedException
     (

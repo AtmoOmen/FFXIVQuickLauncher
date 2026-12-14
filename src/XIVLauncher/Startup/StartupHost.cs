@@ -18,6 +18,7 @@ using XIVLauncher.Core.Constants;
 using XIVLauncher.Dalamud;
 using XIVLauncher.Game;
 using XIVLauncher.Login.Client;
+using XIVLauncher.Login.Session;
 using XIVLauncher.Login.WeGame;
 using XIVLauncher.Login.Workflow;
 using XIVLauncher.Settings;
@@ -215,6 +216,7 @@ internal sealed class StartupHost
         services.AddSingleton<IAccountService, AccountService>();
 
         services.AddSingleton<ILoginClient, LoginClient>();
+        services.AddSingleton<ILoginSessionService, LoginSessionService>();
         services.AddSingleton<IWeGameTokenCaptureCoordinator, WeGameTokenCaptureCoordinator>();
         services.AddSingleton<LoginWorkflowService>();
         services.AddSingleton<IGameLauncher, GameLauncher>();
@@ -244,6 +246,7 @@ internal sealed class StartupHost
         services.AddSingleton<LauncherUpdateService>();
         services.AddSingleton<CompanionAppCoordinator>();
         services.AddSingleton<DalamudLaunchCoordinator>();
+        services.AddSingleton<GameSessionBridgeCoordinator>();
         services.AddSingleton<GameUpdateMonitorService>();
 
         services.AddSingleton<GameFreshInstallHandler>();
@@ -351,7 +354,7 @@ internal sealed class StartupHost
     )
     {
         var updateService = Services.GetRequiredService<LauncherUpdateService>();
-        var presenter     = Services.GetRequiredService<WPFUpdatePresenter>();
+        var presenter = Services.GetRequiredService<WPFUpdatePresenter>();
 
         LauncherUpdateOutcome outcome;
 

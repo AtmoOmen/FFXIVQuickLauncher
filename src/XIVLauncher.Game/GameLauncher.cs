@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Serilog;
-using XIVLauncher.Core;
 using XIVLauncher.Core.Constants;
 using XIVLauncher.Core.Utilities;
 using XIVLauncher.Game.Exceptions;
@@ -21,49 +20,51 @@ public partial class GameLauncher : IGameLauncher
 
     public FFXIVProcess? LaunchGame
     (
-        GameStarter        startGame,
-        string             sessionID,
-        string             sndaID,
-        int                gameSessionPort,
-        GameServerEndpoint serverEndpoint,
-        string             additionalArguments,
-        DirectoryInfo      gamePath,
-        bool               encryptArguments,
-        DPIAwareness       dpiAwareness
+        GameStarter       startGame,
+        GameLaunchOptions options
     )
     {
-        Log.Information("[Launcher] 启动游戏 (参数: {AdditionalArguments})", additionalArguments);
+        ArgumentNullException.ThrowIfNull(startGame);
+        ArgumentNullException.ThrowIfNull(options);
 
-        var exePath     = Path.Combine(gamePath.FullName, "game", "ffxiv_dx11.exe");
+        Log.Information("[Launcher] 启动游戏 (参数: {AdditionalArguments})", options.AdditionalArguments);
+
+        var exePath     = Path.Combine(options.GamePath.FullName, "game", "ffxiv_dx11.exe");
         var environment = new Dictionary<string, string>();
 
         var argumentBuilder = new ArgumentBuilder()
                               .Append("-AppID",                     SdoInfos.APP_ID)
-                              .Append("Dev.LobbyHost01",            serverEndpoint.LobbyHost)
+                              .Append("Dev.LobbyHost01",            options.ServerEndpoint.LobbyHost)
                               .Append("Dev.LobbyPort01",            "54994")
-                              .Append("Dev.GMServerHost",           serverEndpoint.GMServerHost)
-                              .Append("Dev.SaveDataBankHost",       serverEndpoint.SaveDataBankHost)
+                              .Append("Dev.GMServerHost",           options.ServerEndpoint.GMServerHost)
+                              .Append("Dev.SaveDataBankHost",       options.ServerEndpoint.SaveDataBankHost)
                               .Append("resetConfig",                "0")
                               .Append("DEV.MaxEntitledExpansionID", "1")
-                              .Append("DEV.TestSID",                sessionID)
-                              .Append("XL.SndaId",                  sndaID)
-                              .Append("XL.GameSessionPort",         $"{gameSessionPort}");
+                              .Append("DEV.TestSID",                options.SessionID)
+                              .Append("XL.SndaId",                  options.SndaID);
 
-        if (!string.IsNullOrEmpty(additionalArguments))
+        if (options.SessionBridge is { PipeName.Length: > 0, AccessToken.Length: > 0 } sessionBridge)
         {
-            foreach (Match match in AdditionalArgumentsRegex().Matches(additionalArguments))
+            argumentBuilder
+                .Append("XL.GameSessionPipe",  sessionBridge.PipeName)
+                .Append("XL.GameSessionToken", sessionBridge.AccessToken);
+        }
+
+        if (!string.IsNullOrEmpty(options.AdditionalArguments))
+        {
+            foreach (Match match in AdditionalArgumentsRegex().Matches(options.AdditionalArguments))
                 argumentBuilder.Append(match.Groups["key"].Value, match.Groups["value"].Value);
         }
 
         if (!File.Exists(exePath))
             throw new BinaryNotPresentException(exePath);
 
-        var workingDir = Path.Combine(gamePath.FullName, "game");
-        var arguments = encryptArguments ?
+        var workingDir = Path.Combine(options.GamePath.FullName, "game");
+        var arguments = options.EncryptArguments ?
                             argumentBuilder.BuildEncrypted() :
                             argumentBuilder.Build();
 
-        var process = startGame(new GameStartRequest(exePath, workingDir, arguments, environment, dpiAwareness));
+        var process = startGame(new GameStartRequest(exePath, workingDir, arguments, environment, options.DPIAwareness));
         return process != null ?
                    new FFXIVProcess(process) :
                    null;

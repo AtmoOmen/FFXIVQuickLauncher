@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Serilog;
 using XIVLauncher.Accounts;
-using XIVLauncher.Accounts.DeviceProfiles;
 using XIVLauncher.Application.Diagnostics;
 using XIVLauncher.Application.GameClientFiles;
 using XIVLauncher.Core;
@@ -12,25 +11,26 @@ using XIVLauncher.Game;
 using XIVLauncher.Game.CompanionApp;
 using XIVLauncher.Game.Exceptions;
 using XIVLauncher.GamePatch.Update;
-using XIVLauncher.Login.Channels;
-using XIVLauncher.Login.Client;
 using XIVLauncher.Login.Exceptions;
 using XIVLauncher.Login.Models;
+using XIVLauncher.Login.Session;
 using XIVLauncher.Settings;
 
 namespace XIVLauncher.Application.GameLaunch;
 
 public sealed class GameLaunchUseCase
 (
-    ISettingsStore           settingsStore,
-    IAccountService          accountService,
-    IGameLauncher            gameLauncher,
-    DalamudLaunchCoordinator dalamudLaunchCoordinator,
-    CompanionAppCoordinator  companionAppCoordinator,
-    IDiagnosticsService      diagnosticsService,
-    GameClientFileUseCase    gameClientFileUseCase,
-    GameUpdateMonitorService gameUpdateMonitorService,
-    IGameLaunchPresenter     presenter
+    ISettingsStore               settingsStore,
+    IAccountService              accountService,
+    IGameLauncher                gameLauncher,
+    ILoginSessionService         loginSessionService,
+    DalamudLaunchCoordinator     dalamudLaunchCoordinator,
+    CompanionAppCoordinator      companionAppCoordinator,
+    GameSessionBridgeCoordinator sessionBridgeCoordinator,
+    IDiagnosticsService          diagnosticsService,
+    GameClientFileUseCase        gameClientFileUseCase,
+    GameUpdateMonitorService     gameUpdateMonitorService,
+    IGameLaunchPresenter         presenter
 ) : IGameLaunchUseCase
 {
     private static readonly string[] GameProcessNames = ["ffxiv_dx11", "ffxiv"];
@@ -44,6 +44,33 @@ public sealed class GameLaunchUseCase
         CancellationToken cancellationToken = default
     )
     {
+        var currentOptions = new RestartMonitor.RestartOptions
+        (
+            forceNoDalamud,
+            noThird,
+            noPlugins
+        );
+
+        while (true)
+        {
+            var (launched, restartOptions) = await StartGameOnceAsync(context, currentOptions, cancellationToken).ConfigureAwait(false);
+
+            if (launched       == null ||
+                restartOptions == null)
+                return launched;
+
+            launched.Dispose();
+            currentOptions = restartOptions.Value;
+        }
+    }
+
+    private async Task<(FFXIVProcess? Process, RestartMonitor.RestartOptions? NextRestartOptions)> StartGameOnceAsync
+    (
+        GameLaunchContext             context,
+        RestartMonitor.RestartOptions launchOptions,
+        CancellationToken             cancellationToken
+    )
+    {
         var loginResult = context.LoginResult;
         var gamePath    = settingsStore.Settings.Game.GetGamePath(context.AccountType);
 
@@ -55,11 +82,11 @@ public sealed class GameLaunchUseCase
                 "当前账号渠道的游戏目录无效, 请在设置中重新选择",
                 GameLaunchMessageKind.Error
             ).ConfigureAwait(false);
-            return null;
+            return (null, null);
         }
 
-        if (!await EnsureFreshSessionIDAsync(context).ConfigureAwait(false))
-            return null;
+        if (!await EnsureFreshSessionIDAsync(context, cancellationToken).ConfigureAwait(false))
+            return (null, null);
 
         GameServerEndpoint serverEndpoint;
 
@@ -76,7 +103,7 @@ public sealed class GameLaunchUseCase
                 "获取服务器信息失败, 无法启动游戏",
                 GameLaunchMessageKind.Error
             ).ConfigureAwait(false);
-            return null;
+            return (null, null);
         }
 
         var stopwatch = Stopwatch.StartNew();
@@ -85,13 +112,14 @@ public sealed class GameLaunchUseCase
             gamePath,
             settingsStore.Settings.Dalamud.LoadMethod,
             (int)settingsStore.Settings.Dalamud.InjectionDelayMS,
-            noPlugins,
-            noThird
+            launchOptions.NoPlugins,
+            launchOptions.NoThirdPlugins
         );
 
         var dalamudOk = false;
 
-        if (settingsStore.Settings.Dalamud.Enabled && !forceNoDalamud)
+        if (settingsStore.Settings.Dalamud.Enabled &&
+            !launchOptions.ForceNoDalamud)
         {
             var compatibilityOutcome = dalamudLaunchCoordinator.CheckCompatibility();
 
@@ -119,7 +147,7 @@ public sealed class GameLaunchUseCase
                                          ).ConfigureAwait(false);
 
                     if (!shouldContinue)
-                        return null;
+                        return (null, null);
                 }
 
                 dalamudOk = prepareOutcome.Result == DalamudPrepareResult.Ok;
@@ -137,87 +165,79 @@ public sealed class GameLaunchUseCase
                 "会话已过期,请重新登录",
                 GameLaunchMessageKind.Warning
             ).ConfigureAwait(false);
-            return null;
+            return (null, null);
         }
 
-        using var gameSessionListener = dalamudOk ?
-                                            await StartGameSessionListenerAsync(loginResult.OAuthLogin!).ConfigureAwait(false) :
-                                            null;
+        FFXIVProcess? launched;
+        Process?      crashHandler = null;
 
-        var launched = gameLauncher.LaunchGame
-        (
-            StartGame,
-            loginResult.OAuthLogin!.SessionID,
-            loginResult.OAuthLogin!.SndaID,
-            gameSessionListener?.Port ?? 0,
-            serverEndpoint,
-            settingsStore.Settings.Game.AdditionalLaunchArgs,
-            gamePath,
-            settingsStore.Settings.Game.EncryptArgumentsV2,
-            settingsStore.Settings.Game.DPIAwareness
-        );
-
-        await diagnosticsService.LogTroubleshootingAsync(gamePath, cancellationToken).ConfigureAwait(false);
-
-        if (launched == null)
+        await using (var sessionBridge = dalamudOk ?
+                                             sessionBridgeCoordinator.TryStart(context) :
+                                             null)
         {
-            Log.Information("游戏进程为空");
-            presenter.SetLoggingIn(false);
-            return null;
-        }
+            launched = gameLauncher.LaunchGame
+            (
+                StartGame,
+                new GameLaunchOptions
+                {
+                    SessionID           = loginResult.OAuthLogin!.SessionID,
+                    SndaID              = loginResult.OAuthLogin!.SndaID,
+                    ServerEndpoint      = serverEndpoint,
+                    AdditionalArguments = settingsStore.Settings.Game.AdditionalLaunchArgs,
+                    GamePath            = gamePath,
+                    EncryptArguments    = settingsStore.Settings.Game.EncryptArgumentsV2,
+                    DPIAwareness        = settingsStore.Settings.Game.DPIAwareness,
+                    SessionBridge       = sessionBridge?.Endpoint
+                }
+            );
 
-        CompanionAppManager? companionAppManager = null;
+            await diagnosticsService.LogTroubleshootingAsync(gamePath, cancellationToken).ConfigureAwait(false);
 
-        try
-        {
-            companionAppManager = companionAppCoordinator.StartCompanionApps(launched.ProcessID);
-        }
-        catch (Exception ex)
-        {
-            await presenter.ShowCompanionAppFailureAsync(ex).ConfigureAwait(false);
-            presenter.SetLoggingIn(false);
-        }
-
-        Log.Debug("等待游戏进程退出");
-
-        try
-        {
-            if (dalamudOk)
+            if (launched == null)
             {
-                await RestartMonitor.MonitorAsync
-                                    (
-                                        launched,
-                                        new RestartMonitor.RestartOptions
-                                        (
-                                            forceNoDalamud,
-                                            noThird,
-                                            noPlugins
-                                        ),
-                                        options => StartGameAsync
-                                        (
-                                            context,
-                                            options.ForceNoDalamud,
-                                            options.NoThirdPlugins,
-                                            options.NoPlugins,
-                                            cancellationToken
-                                        ),
-                                        () => gameSessionListener?.Dispose(),
-                                        cancellationToken
-                                    )
-                                    .ConfigureAwait(false);
+                Log.Information("游戏进程为空");
+                presenter.SetLoggingIn(false);
+                return (null, null);
             }
-            else
+
+            CompanionAppManager? companionAppManager = null;
+
+            try
             {
-                await launched.UnderlyingProcess.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+                companionAppManager = companionAppCoordinator.StartCompanionApps(launched.ProcessID);
             }
-        }
-        finally
-        {
-            companionAppCoordinator.StopCompanionApps(launched.ProcessID, companionAppManager);
+            catch (Exception ex)
+            {
+                await presenter.ShowCompanionAppFailureAsync(ex).ConfigureAwait(false);
+                presenter.SetLoggingIn(false);
+            }
+
+            Log.Debug("等待游戏进程退出");
+
+            try
+            {
+                if (dalamudOk)
+                {
+                    crashHandler = await RestartMonitor.WaitForGameExitAndCaptureCrashHandlerAsync(launched, cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    await launched.UnderlyingProcess.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                companionAppCoordinator.StopCompanionApps(launched.ProcessID, companionAppManager);
+            }
         }
 
         Log.Verbose("游戏进程已退出");
-        return launched;
+
+        var nextRestartOptions = dalamudOk ?
+                                     await RestartMonitor.WaitForRestartDecisionAsync(crashHandler, launchOptions, cancellationToken).ConfigureAwait(false) :
+                                     null;
+
+        return (launched, nextRestartOptions);
 
         Process? StartGame
         (
@@ -500,7 +520,8 @@ public sealed class GameLaunchUseCase
     /// </summary>
     private async Task<bool> EnsureFreshSessionIDAsync
     (
-        GameLaunchContext context
+        GameLaunchContext context,
+        CancellationToken cancellationToken
     )
     {
         var oauthLogin = context.LoginResult.OAuthLogin;
@@ -508,20 +529,36 @@ public sealed class GameLaunchUseCase
         if (oauthLogin == null)
             return true;
 
-        if (!string.IsNullOrEmpty(oauthLogin.TGT) && !string.IsNullOrEmpty(oauthLogin.GUID))
+        if (!string.IsNullOrEmpty(oauthLogin.TGT) &&
+            !string.IsNullOrEmpty(oauthLogin.GUID))
         {
             try
             {
-                oauthLogin.SessionID = await GetSessionIDAsync(oauthLogin).ConfigureAwait(false);
-                Log.Information("[GameLaunch] 已通过 TGT 实时获取 session ticket: {SessionID}", oauthLogin.SessionID[..Math.Min(8, oauthLogin.SessionID.Length)]);
+                var sessionID = await loginSessionService.AcquireGameSessionTicketAsync(context, cancellationToken).ConfigureAwait(false);
+                Log.Information("[GameLaunch] 已通过 TGT 实时获取 session ticket: {SessionID}", sessionID[..Math.Min(8, sessionID.Length)]);
             }
-            catch (Exception ex)
+            catch (LoginSessionExpiredException ex)
             {
-                Log.Error(ex, "[GameLaunch] 通过 TGT 获取 session ticket 失败，登录可能已过期");
+                Log.Warning(ex, "[GameLaunch] 登录会话已过期且无法自动续期");
                 await presenter.ShowMessageAsync
                 (
                     AppBranding.LAUNCHER_TITLE,
-                    "登录会话已过期，请重新登录",
+                    ex.Message,
+                    GameLaunchMessageKind.Error
+                ).ConfigureAwait(false);
+                return false;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return false;
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "[GameLaunch] 通过 TGT 获取 session ticket 失败");
+                await presenter.ShowMessageAsync
+                (
+                    AppBranding.LAUNCHER_TITLE,
+                    $"获取登录票据失败，请稍后重试\n\n{ex.Message}",
                     GameLaunchMessageKind.Error
                 ).ConfigureAwait(false);
                 return false;
@@ -541,65 +578,6 @@ public sealed class GameLaunchUseCase
         }
 
         return true;
-    }
-
-    /// <summary>
-    ///     启动供游戏内插件刷新 session ticket 的监听器, 无 TGT 或监听失败时返回 null, 不影响游戏启动。
-    /// </summary>
-    private static async Task<GameSessionListener?> StartGameSessionListenerAsync
-    (
-        OAuthLoginResult oauthLogin
-    )
-    {
-        if (string.IsNullOrEmpty(oauthLogin.TGT) || string.IsNullOrEmpty(oauthLogin.GUID))
-            return null;
-
-        GameSessionListener? listener = null;
-
-        try
-        {
-            listener = new GameSessionListener
-            (async () =>
-                {
-                    try
-                    {
-                        return await GetSessionIDAsync(oauthLogin).ConfigureAwait(false);
-                    }
-                    catch (LoginException ex) when (ex.ErrorCode == (int)LoginExceptionCode.OutdatedLoginInfo)
-                    {
-                        throw new InvalidOperationException("登录会话已过期, 请重新使用 XIVLauncher 登录游戏", ex);
-                    }
-                }
-            );
-
-            if (await listener.StartAsync().ConfigureAwait(false))
-                return listener;
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "[GameLaunch] 启动 session ticket 监听器时发生异常");
-        }
-
-        Log.Error("[GameLaunch] session ticket 监听器未能启动, 本次游戏内无法刷新 session ticket");
-        listener?.Dispose();
-        return null;
-    }
-
-    /// <summary>
-    ///     使用 TGT 换取 session ticket, 返回值必定非空。
-    /// </summary>
-    private static async Task<string> GetSessionIDAsync
-    (
-        OAuthLoginResult oauthLogin
-    )
-    {
-        var deviceProfile = oauthLogin.DeviceProfile ?? FakeMachineInfo.CreateSnapshot();
-        var loginContext  = new LoginChannelContext(deviceProfile);
-        var sessionID     = await loginContext.GetSessionIDAsync(oauthLogin.TGT!, oauthLogin.GUID!).ConfigureAwait(false);
-
-        return string.IsNullOrWhiteSpace(sessionID) ?
-                   throw new InvalidOperationException("登录服务器返回的 session ticket 为空") :
-                   sessionID;
     }
 
     private async Task<bool> ConfirmGamePatchInstallAsync()
