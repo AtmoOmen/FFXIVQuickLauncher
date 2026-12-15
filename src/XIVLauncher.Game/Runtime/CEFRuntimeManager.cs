@@ -1,37 +1,31 @@
 using Serilog;
-using XIVLauncher.Core.Network;
 using XIVLauncher.Core.Utilities;
 
 namespace XIVLauncher.Game.Runtime;
 
-public static class CefRuntimeManager
+public static class CEFRuntimeManager
 {
-    public static DirectoryInfo GetCefRootDirectory
-    (
-        DirectoryInfo addonDirectory
-    ) =>
-        new(Path.Combine(addonDirectory.FullName, "WebRuntimes", "cef"));
-
     public static string? ReadRequiredVersion
     (
         DirectoryInfo dalamudVersionDirectory
     )
     {
-        var versionFile = new FileInfo(Path.Combine(dalamudVersionDirectory.FullName, REQUIRED_VERSION_FILE_NAME));
+        var versionFile = new FileInfo(Path.Combine(dalamudVersionDirectory.FullName, CEFHOST_DIR_NAME, REQUIRED_VERSION_FILE_NAME));
         if (!versionFile.Exists)
             return null;
 
         var raw = File.ReadAllText(versionFile.FullName).Trim();
+
         if (string.IsNullOrWhiteSpace(raw) || !IsSafeVersionToken(raw))
         {
-            Log.Warning("[CefRuntime] 无效的 CEF 运行时版本声明: {Version}", raw);
+            Log.Warning("[CEFRuntime] 无效的 CEF 运行时版本声明: {Version}", raw);
             return null;
         }
 
         return raw;
     }
 
-    public static async Task EnsureRuntimeAsync
+    public static async Task<DirectoryInfo> EnsureRuntimeAsync
     (
         DirectoryInfo                 cefRootDirectory,
         string                        version,
@@ -41,23 +35,28 @@ public static class CefRuntimeManager
     )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(version);
+
         if (!IsSafeVersionToken(version))
             throw new ArgumentException($"无效的 CEF 运行时版本号: {version}", nameof(version));
 
-        Log.Information("[CefRuntime] 开始检查 CEF 运行时 {Version} 完整性", version);
+        Log.Information("[CEFRuntime] 开始检查 CEF 运行时 {Version} 完整性", version);
 
         if (!cefRootDirectory.Exists)
             cefRootDirectory.Create();
 
         var versionDir = new DirectoryInfo(Path.Combine(cefRootDirectory.FullName, version));
+
         if (IsVersionComplete(versionDir, version))
         {
-            Log.Information("[CefRuntime] CEF 运行时已是最新版本: {Version}", version);
+            Log.Information("[CEFRuntime] CEF 运行时已是最新版本: {Version}", version);
             CleanUpOldVersions(cefRootDirectory, version);
-            return;
+            return versionDir;
         }
 
-        Log.Information("[CefRuntime] 需要更新 CEF 运行时: 目标={Version}", version);
+        if (versionDir.Exists && GameHelpers.CheckIsGameOpen())
+            throw new IOException($"游戏正在运行，无法覆盖修复占用中的 CEF 运行时目录: {versionDir.FullName}");
+
+        Log.Information("[CEFRuntime] 需要更新 CEF 运行时: 目标={Version}", version);
         setLoadingMessage?.Invoke("正在更新 WebView 运行时...");
 
         var downloadPath = PlatformHelpers.GetTempFileName();
@@ -65,70 +64,64 @@ public static class CefRuntimeManager
 
         try
         {
-            var packageBaseAddress =
-                await DotNetRuntimeManager.GetPackageBaseAddressAsync(cancellationToken).ConfigureAwait(false);
-            var nupkgURL           = $"{packageBaseAddress}/{PACKAGE_ID}/{version}/{PACKAGE_ID}.{version}.nupkg";
+            var packageBaseAddress = await NuGetRuntimePackage.GetPackageBaseAddressAsync(cancellationToken).ConfigureAwait(false);
+            var nupkgURL           = NuGetRuntimePackage.BuildPackageURL(packageBaseAddress, PACKAGE_ID, version);
 
-            Log.Information("[CefRuntime] 正在下载 CEF 运行时 {PackageId} v{Version}", PACKAGE_ID, version);
+            Log.Information("[CEFRuntime] 正在下载 CEF 运行时 {PackageId} v{Version}", PACKAGE_ID, version);
+
             using var downloader = new HTTPClientDownloadWithProgress([(nupkgURL, downloadPath)]);
             if (reportProgress != null)
-            {
-                downloader.ProgressChanged +=
-                    (size, downloaded, progress) => reportProgress(size, downloaded, progress);
-            }
+                downloader.ProgressChanged += (size, downloaded, progress) => reportProgress(size, downloaded, progress);
 
             await downloader.Download(cancellationToken).ConfigureAwait(false);
 
-            if (Directory.Exists(stagingDir))
-                Directory.Delete(stagingDir, true);
+            setLoadingMessage?.Invoke("正在解压 WebView 运行时...");
+            reportProgress?.Invoke(null, 0, null);
+
+            NuGetRuntimePackage.TryDeleteDirectory(stagingDir);
             Directory.CreateDirectory(stagingDir);
 
-            DotNetRuntimeManager.ExtractSpecificDirectory(downloadPath, stagingDir, NATIVE_ENTRY_PREFIX);
-            DotNetRuntimeManager.ExtractSpecificDirectory
+            NuGetRuntimePackage.ExtractEntries
             (
                 downloadPath,
-                Path.Combine(stagingDir, LOCALES_DIR_NAME),
-                LOCALES_ENTRY_PREFIX
+                [
+                    new(NATIVE_ENTRY_PREFIX, stagingDir),
+                    new(LOCALES_ENTRY_PREFIX, Path.Combine(stagingDir, LOCALES_DIR_NAME))
+                ],
+                cancellationToken
             );
 
-            VerifyExtractedFiles(stagingDir);
+            if (!HasRequiredFiles(stagingDir))
+                throw new IOException($"CEF 运行时解压结果不完整: {stagingDir}");
+
             var markerPath = Path.Combine(stagingDir, LOCAL_VERSION_FILE_NAME);
             await File.WriteAllTextAsync(markerPath, version, cancellationToken).ConfigureAwait(false);
 
-            if (versionDir.Exists)
-                versionDir.Delete(true);
-            Directory.Move(stagingDir, versionDir.FullName);
-
+            NuGetRuntimePackage.ReplaceDirectory(stagingDir, versionDir);
             CleanUpOldVersions(cefRootDirectory, version);
-            Log.Information("[CefRuntime] CEF 运行时更新完成: {Path}", versionDir.FullName);
+            Log.Information("[CEFRuntime] CEF 运行时更新完成: {Path}", versionDir.FullName);
+
+            return versionDir;
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "[CefRuntime] CEF 运行时更新失败");
+            Log.Error(ex, "[CEFRuntime] CEF 运行时更新失败");
             throw;
         }
         finally
         {
             if (File.Exists(downloadPath))
                 File.Delete(downloadPath);
-            if (Directory.Exists(stagingDir))
-            {
-                try
-                {
-                    Directory.Delete(stagingDir, true);
-                }
-                catch (IOException)
-                {
-                    // Ignore best-effort staging cleanup errors.
-                }
-            }
+
+            NuGetRuntimePackage.TryDeleteDirectory(stagingDir);
         }
     }
 
-    private static bool IsSafeVersionToken(string version) =>
-        !version.Contains("..", StringComparison.Ordinal)
-        && version.IndexOfAny(['/', '\\']) < 0
-        && version.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+    private static bool IsSafeVersionToken
+    (
+        string version
+    ) =>
+        !version.Contains("..", StringComparison.Ordinal) && version.IndexOfAny(['/', '\\']) < 0 && version.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
 
     private static bool IsVersionComplete
     (
@@ -140,13 +133,13 @@ public static class CefRuntimeManager
             return false;
 
         var localVer = ReadLocalVersion(new FileInfo(Path.Combine(versionDir.FullName, LOCAL_VERSION_FILE_NAME)));
-        if (!string.Equals(localVer, expectedVersion, StringComparison.Ordinal))
-            return false;
-
-        return HasRequiredFiles(versionDir.FullName);
+        return string.Equals(localVer, expectedVersion, StringComparison.Ordinal) && HasRequiredFiles(versionDir.FullName);
     }
 
-    private static string ReadLocalVersion(FileInfo versionFile)
+    private static string ReadLocalVersion
+    (
+        FileInfo versionFile
+    )
     {
         try
         {
@@ -155,22 +148,24 @@ public static class CefRuntimeManager
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "[CefRuntime] 无法读取本地 CEF 运行时版本");
+            Log.Error(ex, "[CEFRuntime] 无法读取本地 CEF 运行时版本");
         }
 
         return string.Empty;
     }
 
-    private static bool HasRequiredFiles(string rootDir) =>
-        File.Exists(Path.Combine(rootDir, "libcef.dll"))
-        && File.Exists(Path.Combine(rootDir, "icudtl.dat"))
-        && File.Exists(Path.Combine(rootDir, "resources.pak"))
-        && Directory.Exists(Path.Combine(rootDir, LOCALES_DIR_NAME));
-
-    private static void VerifyExtractedFiles(string rootDir)
+    private static bool HasRequiredFiles
+    (
+        string rootDir
+    )
     {
-        if (!HasRequiredFiles(rootDir))
-            throw new IOException($"CEF 运行时解压结果不完整: {rootDir}");
+        foreach (var relativePath in RequiredFiles)
+        {
+            if (!File.Exists(Path.Combine(rootDir, relativePath)))
+                return false;
+        }
+
+        return true;
     }
 
     private static void CleanUpOldVersions
@@ -190,11 +185,11 @@ public static class CefRuntimeManager
             try
             {
                 dir.Delete(true);
-                Log.Verbose("[CefRuntime] 已清理旧版本 CEF 运行时: {Path}", dir.FullName);
+                Log.Verbose("[CEFRuntime] 已清理旧版本 CEF 运行时: {Path}", dir.FullName);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                Log.Verbose(ex, "[CefRuntime] 跳过清理占用中的旧版本 CEF 目录: {Path}", dir.FullName);
+                Log.Verbose(ex, "[CEFRuntime] 跳过清理占用中的旧版本 CEF 目录: {Path}", dir.FullName);
             }
         }
     }
@@ -202,11 +197,27 @@ public static class CefRuntimeManager
     #region Constants
 
     private const string PACKAGE_ID                 = "chromiumembeddedframework.runtime.win-x64";
+    private const string CEFHOST_DIR_NAME           = "cefhost";
     private const string REQUIRED_VERSION_FILE_NAME = "cef-runtime.version";
     private const string LOCAL_VERSION_FILE_NAME    = "version";
     private const string LOCALES_DIR_NAME           = "locales";
     private const string NATIVE_ENTRY_PREFIX        = "runtimes/win-x64/native/";
     private const string LOCALES_ENTRY_PREFIX       = "CEF/win-x64/locales/";
+
+    private static readonly string[] RequiredFiles =
+    [
+        "libcef.dll",
+        "chrome_elf.dll",
+        "libEGL.dll",
+        "libGLESv2.dll",
+        "d3dcompiler_47.dll",
+        "icudtl.dat",
+        "v8_context_snapshot.bin",
+        "resources.pak",
+        "chrome_100_percent.pak",
+        Path.Combine(LOCALES_DIR_NAME, "en-US.pak"),
+        Path.Combine(LOCALES_DIR_NAME, "zh-CN.pak")
+    ];
 
     #endregion
 }

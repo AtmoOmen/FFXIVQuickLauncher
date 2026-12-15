@@ -390,6 +390,7 @@ internal sealed class StartupHost
         (
             new DirectoryInfo(Path.Combine(appPaths.RoamingPath, "addon")),
             new DirectoryInfo(Path.Combine(appPaths.RoamingPath, "runtime")),
+            new DirectoryInfo(Path.Combine(appPaths.RoamingPath, "webRuntimes", "cef")),
             new DirectoryInfo(Path.Combine(appPaths.RoamingPath, "dalamudAssets")),
             new DirectoryInfo(appPaths.RoamingPath),
             new DirectoryInfo(appPaths.RoamingPath),

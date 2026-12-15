@@ -34,6 +34,7 @@ public class DalamudUpdater
     public Exception?                    EnsurementException { get; private set; }
     public FileInfo?                     RunnerOverride      { get; set; }
     public DirectoryInfo?                AssetDirectory      { get; private set; }
+    public DirectoryInfo?                CEFRuntimeDirectory { get; private set; }
     public string                        LoadingDetail       { get; private set; } = string.Empty;
     public long?                         LoadingTotal        { get; private set; }
     public long                          LoadingDownloaded   { get; private set; }
@@ -53,6 +54,7 @@ public class DalamudUpdater
         new(StringComparer.OrdinalIgnoreCase);
 
     private readonly DirectoryInfo addonDirectory;
+    private readonly DirectoryInfo cefRuntimeDirectory;
     private readonly DirectoryInfo assetDirectory;
     private readonly string        resourcesPath;
 
@@ -64,16 +66,18 @@ public class DalamudUpdater
     (
         DirectoryInfo addonDirectory,
         DirectoryInfo runtimeDirectory,
+        DirectoryInfo cefRuntimeDirectory,
         DirectoryInfo assetDirectory,
         string        resourcesPath,
         HttpClient?   httpClient = null
     )
     {
-        this.addonDirectory = addonDirectory;
-        Runtime             = runtimeDirectory;
-        this.assetDirectory = assetDirectory;
-        this.resourcesPath  = resourcesPath;
-        this.httpClient     = httpClient ?? XLHTTPClientFactory.Create(TimeSpan.FromSeconds(10), 50, DecompressionMethods.All);
+        this.addonDirectory      = addonDirectory;
+        Runtime                  = runtimeDirectory;
+        this.cefRuntimeDirectory = cefRuntimeDirectory;
+        this.assetDirectory      = assetDirectory;
+        this.resourcesPath       = resourcesPath;
+        this.httpClient          = httpClient ?? XLHTTPClientFactory.Create(TimeSpan.FromSeconds(10), 50, DecompressionMethods.All);
 
         if (httpClient == null)
         {
@@ -175,7 +179,7 @@ public class DalamudUpdater
             var paths                  = PreparePaths();
             var currentVersionVerified = await UpdateDalamudCoreAsync(paths.addonPath, paths.currentVersionPath);
             await UpdateRuntimeAsync();
-            await UpdateCefRuntimeAsync(paths.currentVersionPath);
+            await UpdateCEFRuntimeAsync(paths.currentVersionPath);
             await UpdateAssetsAsync();
 
             if (!currentVersionVerified && !CheckDalamudIntegrity(paths.currentVersionPath))
@@ -274,29 +278,26 @@ public class DalamudUpdater
             ReportLoadingProgressCore
         ).ConfigureAwait(false);
 
-    private async Task UpdateCefRuntimeAsync
+    private async Task UpdateCEFRuntimeAsync
     (
         DirectoryInfo currentVersionPath
     )
     {
-        var cefVersion = CefRuntimeManager.ReadRequiredVersion(currentVersionPath);
-        if (string.IsNullOrWhiteSpace(cefVersion))
-            return;
+        var cefVersion = CEFRuntimeManager.ReadRequiredVersion(currentVersionPath);
 
-        try
+        if (string.IsNullOrWhiteSpace(cefVersion))
         {
-            await CefRuntimeManager.EnsureRuntimeAsync
-            (
-                CefRuntimeManager.GetCefRootDirectory(addonDirectory),
-                cefVersion,
-                SetLoadingDetail,
-                ReportLoadingProgressCore
-            ).ConfigureAwait(false);
+            CEFRuntimeDirectory = null;
+            return;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Log.Warning(ex, "[DUPDATE] 更新 CEF 运行时 ({Version}) 失败，WebView 功能暂不可用，继续启动游戏", cefVersion);
-        }
+
+        CEFRuntimeDirectory = await CEFRuntimeManager.EnsureRuntimeAsync
+                              (
+                                  cefRuntimeDirectory,
+                                  cefVersion,
+                                  SetLoadingDetail,
+                                  ReportLoadingProgressCore
+                              ).ConfigureAwait(false);
     }
 
     private async Task UpdateAssetsAsync()

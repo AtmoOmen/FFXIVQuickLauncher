@@ -55,6 +55,9 @@ public class DalamudSession
             ["DOTNET_MULTILEVEL_LOOKUP"] = "0"
         };
 
+        if (updater.CEFRuntimeDirectory is { Exists: true } cefDir)
+            environment["DALAMUD_CEF_DIR"] = cefDir.FullName;
+
         DalamudInjector.Inject(updater.Runner!, gamePid, environment, startInfo, safeMode, noThirdPlugin, true);
     }
 
@@ -77,6 +80,11 @@ public class DalamudSession
                 Log.Verbose("[HOOKS] Now running ACL-only fix without injection");
                 break;
         }
+
+        if (updater.CEFRuntimeDirectory is { Exists: true } cefDir &&
+            !environment.ContainsKey("DALAMUD_CEF_DIR")            &&
+            string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DALAMUD_CEF_DIR")))
+            environment["DALAMUD_CEF_DIR"] = cefDir.FullName;
 
         var process = injector.Run(updater.Runner!, fakeLogin, noPlugin, noThirdPlugin, gameEXE, gameArgs, environment, loadMethod, startInfo);
 
