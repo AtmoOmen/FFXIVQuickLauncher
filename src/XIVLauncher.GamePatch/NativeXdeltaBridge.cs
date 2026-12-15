@@ -151,18 +151,6 @@ internal sealed class NativeXdeltaBridge : IDisposable
         };
     }
 
-    public static bool DigestMatches
-    (
-        byte[] digest,
-        string expectedMd5
-    )
-    {
-        if (digest.Length < MD5_SIZE || string.IsNullOrWhiteSpace(expectedMd5))
-            return false;
-
-        return string.Equals(Convert.ToHexString(digest.AsSpan(0, MD5_SIZE)), expectedMd5, StringComparison.OrdinalIgnoreCase);
-    }
-
     private static void EnsureFreeSpace
     (
         string targetPath,

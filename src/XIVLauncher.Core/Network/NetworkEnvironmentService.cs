@@ -65,17 +65,6 @@ public sealed class NetworkEnvironmentService : INetworkEnvironmentService
         }
     }
 
-    public Task<NetworkEnvironmentInfo> RefreshAsync
-    (
-        CancellationToken cancellationToken = default
-    )
-    {
-        var completion = new TaskCompletionSource<NetworkEnvironmentInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Interlocked.Exchange(ref detectionTask, completion.Task);
-        _ = DetectAndCompleteAsync(completion);
-        return completion.Task.WaitAsync(cancellationToken);
-    }
-
     private async Task<bool> IsDetectionCurrentAsync
     (
         Task<NetworkEnvironmentInfo> task

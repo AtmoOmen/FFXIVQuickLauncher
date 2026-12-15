@@ -15,7 +15,6 @@ public partial class GameLauncher : IGameLauncher
         GameStartRequest request
     );
 
-    public RestartMonitor RestartMonitor { get; } = new();
     public HttpClient     MockHTTPClient { get; } = new(new HttpClientHandler { UseCookies = true });
 
     public FFXIVProcess? LaunchGame

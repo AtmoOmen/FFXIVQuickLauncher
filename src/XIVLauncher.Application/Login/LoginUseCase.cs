@@ -352,7 +352,6 @@ public sealed class LoginUseCase
             Password                                = resolvedPassword,
             QuickLoginEnabled                       = request.QuickLoginEnabled,
             ForceWeGameTokenRecapture               = request is { LoginType: LoginType.WeGame, ReadWeGameInfo: true },
-            Action                                  = request.Action,
             LoginCancellationTokenSource            = cancellationSource,
             Interaction                             = presenter.CreateWorkflowInteraction(),
             RequireDeviceProfileSetupForNewLogin    = loginSettings.RequireDeviceProfileSetupForNewLogin,

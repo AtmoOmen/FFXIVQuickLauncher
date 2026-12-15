@@ -20,23 +20,11 @@ internal static class GamePathNormalizer
         return true;
     }
 
-    public static string NormalizeLocalRelativePath
-    (
-        string path
-    ) =>
-        NormalizeRelativePath(path);
-
     public static string ToCanonicalSdoPathFromGameRelativePath
     (
         string gameRelativePath
     ) =>
         "\\" + gameRelativePath.Replace('/', '\\');
-
-    public static string ToCanonicalSdoPathFromLocalRelativePath
-    (
-        string localRelativePath
-    ) =>
-        ToCanonicalSdoPathFromGameRelativePath($"{GAME_PREFIX}{NormalizeLocalRelativePath(localRelativePath)}");
 
     public static string CombineWithRootPath
     (
