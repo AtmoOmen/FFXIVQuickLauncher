@@ -89,19 +89,6 @@ public partial class NewsCarouselControl
         return placeholder;
     }
 
-    /// <summary>
-    ///     清除横幅, 恢复占位图
-    /// </summary>
-    public void ClearBanners()
-    {
-        StopRotation();
-        BannerBrush.BeginAnimation(Brush.OpacityProperty, null);
-        bannerBitmaps           = null;
-        bannerDotList           = null;
-        BannerBrush.ImageSource = PlaceholderImage;
-        BannerDot.ItemsSource   = null;
-    }
-
     public void StartRotation()
     {
         if (bannerChangeTimer != null                                    ||

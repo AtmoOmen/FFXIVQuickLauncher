@@ -32,12 +32,4 @@ internal sealed class ShortcutService : IShortcutService
 
         shortcut.Save();
     }
-
-    public string GetShortcutTargetFile(string path)
-    {
-        var     shellType = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("无法读取快捷方式");
-        dynamic shell     = Activator.CreateInstance(shellType)     ?? throw new InvalidOperationException("无法读取快捷方式");
-        var     shortcut  = shell.CreateShortcut(path);
-        return shortcut.TargetPath;
-    }
 }

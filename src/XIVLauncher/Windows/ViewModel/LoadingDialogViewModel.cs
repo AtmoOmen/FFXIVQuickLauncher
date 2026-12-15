@@ -14,9 +14,6 @@ internal partial class LoadingDialogViewModel : ObservableObject
     public partial string PercentageText { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial bool IsProgressBarVisible { get; set; } = true;
-
-    [ObservableProperty]
     public partial bool IsDetailTextVisible { get; set; }
 
     [ObservableProperty]

@@ -31,17 +31,4 @@ public partial class FirstTimeSetup
             Close();
         };
     }
-
-    public static void CreateShortcut
-    (
-        string  directory,
-        string  shortcutName,
-        string  targetPath,
-        string? description  = null,
-        string? iconLocation = null
-    ) =>
-        new ShortcutService().CreateShortcut(directory, shortcutName, targetPath, description, iconLocation);
-
-    public static string GetShortcutTargetFile(string path) =>
-        new ShortcutService().GetShortcutTargetFile(path);
 }

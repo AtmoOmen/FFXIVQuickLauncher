@@ -216,14 +216,4 @@
             </Setter.Value>
         </Setter>
     </Style>
-
-    <!-- Dashboard 信息卡片 -->
-    <Style x:Key="DashboardInfoCardStyle"
-           TargetType="{x:Type Border}">
-        <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.BackgroundDark}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesign.Brush.Card.Border}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Padding" Value="0" />
-    </Style>
 </ResourceDictionary>
