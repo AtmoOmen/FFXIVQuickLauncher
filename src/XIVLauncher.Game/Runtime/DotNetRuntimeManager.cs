@@ -146,7 +146,7 @@ public static class DotNetRuntimeManager
         return string.Empty;
     }
 
-    private static void ExtractSpecificDirectory
+    internal static void ExtractSpecificDirectory
     (
         string zipPath,
         string extractPath,
@@ -171,7 +171,7 @@ public static class DotNetRuntimeManager
         }
     }
 
-    private static async Task<string> GetPackageBaseAddressAsync
+    internal static async Task<string> GetPackageBaseAddressAsync
     (
         CancellationToken cancellationToken
     )

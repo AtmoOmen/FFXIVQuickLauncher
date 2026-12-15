@@ -175,6 +175,7 @@ public class DalamudUpdater
             var paths                  = PreparePaths();
             var currentVersionVerified = await UpdateDalamudCoreAsync(paths.addonPath, paths.currentVersionPath);
             await UpdateRuntimeAsync();
+            await UpdateCefRuntimeAsync(paths.currentVersionPath);
             await UpdateAssetsAsync();
 
             if (!currentVersionVerified && !CheckDalamudIntegrity(paths.currentVersionPath))
@@ -272,6 +273,31 @@ public class DalamudUpdater
             SetLoadingDetail,
             ReportLoadingProgressCore
         ).ConfigureAwait(false);
+
+    private async Task UpdateCefRuntimeAsync
+    (
+        DirectoryInfo currentVersionPath
+    )
+    {
+        var cefVersion = CefRuntimeManager.ReadRequiredVersion(currentVersionPath);
+        if (string.IsNullOrWhiteSpace(cefVersion))
+            return;
+
+        try
+        {
+            await CefRuntimeManager.EnsureRuntimeAsync
+            (
+                CefRuntimeManager.GetCefRootDirectory(addonDirectory),
+                cefVersion,
+                SetLoadingDetail,
+                ReportLoadingProgressCore
+            ).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warning(ex, "[DUPDATE] 更新 CEF 运行时 ({Version}) 失败，WebView 功能暂不可用，继续启动游戏", cefVersion);
+        }
+    }
 
     private async Task UpdateAssetsAsync()
     {
