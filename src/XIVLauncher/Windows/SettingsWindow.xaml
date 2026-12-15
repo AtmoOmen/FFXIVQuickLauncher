@@ -889,7 +889,6 @@
                                             </StackPanel>
                                         </Button>
                                     </Grid>
-                                    <Button Visibility="Collapsed" Command="{Binding OpenBackupToolCommand}" />
                                 </StackPanel>
                             </materialDesign:Card>
                         </StackPanel>

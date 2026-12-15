@@ -17,10 +17,6 @@
 
     <components:ChromeWindow.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/Xaml/Components/WindowAnimations.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-
             <Style x:Key="AnimatedRaisedButton" TargetType="Button"
                    BasedOn="{StaticResource MaterialDesignRaisedButton}">
                 <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />

@@ -16,14 +16,6 @@
         TextElement.FontSize="14"
         d:DataContext="{d:DesignInstance viewModel:AdvancedSettingsViewModel}">
 
-    <components:ChromeWindow.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/Xaml/Components/WindowAnimations.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </components:ChromeWindow.Resources>
-
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
