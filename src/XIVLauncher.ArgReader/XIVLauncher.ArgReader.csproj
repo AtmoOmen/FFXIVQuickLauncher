@@ -23,7 +23,6 @@
         <PackageReference Include="SharedMemory"/>
         <ProjectReference Include="..\XIVLauncher.Core\XIVLauncher.Core.csproj"/>
         <ProjectReference Include="..\XIVLauncher.Game\XIVLauncher.Game.csproj"/>
-        <PackageReference Update="Microsoft.CodeAnalysis.NetAnalyzers"/>
     </ItemGroup>
 
 </Project>

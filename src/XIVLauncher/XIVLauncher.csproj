@@ -40,9 +40,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Resource Remove="Resources\aria2c-xl.exe"/>
         <Resource Remove="Resources\CHANGELOG.txt"/>
-        <Resource Remove="Resources\COPYING.aria2"/>
         <Resource Remove="Resources\LICENSE.txt"/>
     </ItemGroup>
 
