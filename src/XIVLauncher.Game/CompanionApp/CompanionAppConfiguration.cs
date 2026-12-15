@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace XIVLauncher.Game.CompanionApp;
 
 public sealed class CompanionAppConfiguration
@@ -20,6 +22,7 @@ public sealed class CompanionAppConfiguration
     public bool CanStopWhenGameExits =>
         !RunAsAdmin && LaunchTrigger == CompanionAppLaunchTrigger.GameLaunch;
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public string? Path
     {
         get => null;
@@ -30,6 +33,7 @@ public sealed class CompanionAppConfiguration
         }
     }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public string? CommandLine
     {
         get => null;
@@ -40,6 +44,7 @@ public sealed class CompanionAppConfiguration
         }
     }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool RunOnClose
     {
         get => false;
@@ -50,6 +55,7 @@ public sealed class CompanionAppConfiguration
         }
     }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool KillAfterClose
     {
         get => false;

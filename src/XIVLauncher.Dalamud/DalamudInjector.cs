@@ -431,94 +431,12 @@ public partial class DalamudInjector : IDalamudRunner
     private static Dictionary<string, string> SafeGetEnvVars()
     {
         var envVars = Environment.GetEnvironmentVariables();
+        var envDict = new Dictionary<string, string>(envVars.Count, StringComparer.OrdinalIgnoreCase);
 
-        var envDict = new DictionaryWrapper
-        (
-            new Dictionary<string, string?>
-            (
-                envVars.Count,
-                StringComparer.OrdinalIgnoreCase
-            )
-        );
+        foreach (DictionaryEntry entry in envVars)
+            envDict[(string)entry.Key] = (string?)entry.Value ?? string.Empty;
 
-        var       e  = envVars.GetEnumerator();
-        using var e1 = e as IDisposable;
-
-        Debug.Assert(e is not IDisposable, "Environment.GetEnvironmentVariables should not be IDisposable.");
-
-        while (e.MoveNext())
-        {
-            var entry = e.Entry;
-            envDict.Add((string)entry.Key, (string?)entry.Value);
-        }
-
-        return envDict.ToDictionary(pair => pair.Key, pair => pair.Value ?? string.Empty, StringComparer.OrdinalIgnoreCase);
-    }
-
-    private sealed class DictionaryWrapper
-    (
-        Dictionary<string, string?> contents
-    ) : IDictionary<string, string?>, IDictionary
-    {
-        public ICollection<string>  Keys   => contents.Keys;
-        public ICollection<string?> Values => contents.Values;
-
-        public int Count => contents.Count;
-
-        public bool   IsReadOnly     => ((IDictionary)contents).IsReadOnly;
-        public bool   IsSynchronized => ((IDictionary)contents).IsSynchronized;
-        public bool   IsFixedSize    => ((IDictionary)contents).IsFixedSize;
-        public object SyncRoot       => ((IDictionary)contents).SyncRoot;
-
-        ICollection IDictionary.Keys   => contents.Keys;
-        ICollection IDictionary.Values => contents.Values;
-
-        public void Add(string key, string? value) => this[key] = value;
-
-        public void Add(KeyValuePair<string, string?> item) => Add(item.Key, item.Value);
-
-        public void Add(object key, object? value) => Add((string)key, (string?)value);
-
-        public void Clear() => contents.Clear();
-
-        public bool Contains(KeyValuePair<string, string?> item) =>
-            contents.ContainsKey(item.Key) && contents[item.Key] == item.Value;
-
-        public bool Contains(object key) => ContainsKey((string)key);
-
-        public bool ContainsKey(string key) => contents.ContainsKey(key);
-
-        public void CopyTo(KeyValuePair<string, string?>[] array, int arrayIndex) =>
-            ((IDictionary<string, string?>)contents).CopyTo(array, arrayIndex);
-
-        public void CopyTo(Array array, int index) => ((IDictionary)contents).CopyTo(array, index);
-
-        public bool Remove(string key) => contents.Remove(key);
-
-        public void Remove(object key) => Remove((string)key);
-
-        public bool Remove(KeyValuePair<string, string?> item) =>
-            Contains(item) && Remove(item.Key);
-
-        public bool TryGetValue(string key, out string? value) => contents.TryGetValue(key, out value);
-
-        public IEnumerator<KeyValuePair<string, string?>> GetEnumerator() => contents.GetEnumerator();
-
-        IEnumerator IEnumerable.GetEnumerator() => contents.GetEnumerator();
-
-        IDictionaryEnumerator IDictionary.GetEnumerator() => ((IDictionary)contents).GetEnumerator();
-
-        public string? this[string key]
-        {
-            get => contents[key];
-            set => contents[key] = value;
-        }
-
-        public object? this[object key]
-        {
-            get => this[(string)key];
-            set => this[(string)key] = (string?)value;
-        }
+        return envDict;
     }
 
     private static string GetEnvironmentVariablesBlock(IDictionary<string, string> sd)

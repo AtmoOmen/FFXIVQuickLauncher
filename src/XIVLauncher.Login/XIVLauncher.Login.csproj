@@ -18,7 +18,6 @@
 
     <ItemGroup>
         <ProjectReference Include="..\XIVLauncher.Accounts\XIVLauncher.Accounts.csproj"/>
-        <ProjectReference Include="..\XIVLauncher.ArgReader\XIVLauncher.ArgReader.csproj"/>
         <ProjectReference Include="..\XIVLauncher.Core\XIVLauncher.Core.csproj"/>
     </ItemGroup>
 

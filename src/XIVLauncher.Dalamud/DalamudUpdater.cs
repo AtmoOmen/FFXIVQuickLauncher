@@ -32,7 +32,6 @@ public class DalamudUpdater
     } = DownloadState.Unknown;
 
     public Exception?                    EnsurementException { get; private set; }
-    public FileInfo?                     RunnerOverride      { get; set; }
     public DirectoryInfo?                AssetDirectory      { get; private set; }
     public DirectoryInfo?                CEFRuntimeDirectory { get; private set; }
     public string                        LoadingDetail       { get; private set; } = string.Empty;
@@ -44,11 +43,7 @@ public class DalamudUpdater
     public static string                 OnlineHash { get; private set; } = string.Empty;
     public static string                 Version    { get; private set; } = string.Empty;
 
-    public FileInfo? Runner
-    {
-        get => RunnerOverride ?? field;
-        private set;
-    }
+    public FileInfo? Runner { get; private set; }
 
     private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTimeUTCTicks, string Hash)> CachedFileHashes =
         new(StringComparer.OrdinalIgnoreCase);
@@ -59,8 +54,6 @@ public class DalamudUpdater
     private readonly string        resourcesPath;
 
     private readonly HttpClient httpClient;
-
-    private string releaseBaseURL = Links.DALAMUD_DISTRIBUTE_R2_BASE_URL;
 
     public DalamudUpdater
     (
@@ -324,23 +317,6 @@ public class DalamudUpdater
 
     #region Dalamud
 
-    private static void RefreshDalamudDevCache
-    (
-        DirectoryInfo addonPath,
-        DirectoryInfo devPath
-    )
-    {
-        try
-        {
-            PlatformHelpers.DeleteAndRecreateDirectory(devPath);
-            PlatformHelpers.CopyFilesRecursively(addonPath, devPath);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "[DUPDATE] 复制到 dev 目录失败");
-        }
-    }
-
     public static bool CheckDalamudIntegrity
     (
         DirectoryInfo addonPath
@@ -394,12 +370,10 @@ public class DalamudUpdater
 
     public async Task GetDalamudVersionInfoAsync()
     {
-        releaseBaseURL = Links.DALAMUD_DISTRIBUTE_R2_BASE_URL;
-
         Log.Information
         (
             "[DUPDATE] 使用 Dalamud 发行源 {ReleaseBaseUrl}",
-            releaseBaseURL
+            Links.DALAMUD_DISTRIBUTE_R2_BASE_URL
         );
 
         var releaseText = await httpClient.GetStringAsync(Links.DALAMUD_DISTRIBUTE_R2_VERSION_URL).ConfigureAwait(false);
@@ -441,8 +415,6 @@ public class DalamudUpdater
     {
         try
         {
-            var devPath = new DirectoryInfo(Path.Combine(addonPath.FullName, "..", "dev"));
-
             if (!addonPath.Exists)
                 addonPath.Create();
 
@@ -451,7 +423,6 @@ public class DalamudUpdater
             await DownloadDalamudPackage(addonPath, downloadURL).ConfigureAwait(false);
 
             CachedFileHashes.Clear();
-            RefreshDalamudDevCache(addonPath, devPath);
         }
         catch (Exception ex)
         {
@@ -464,11 +435,11 @@ public class DalamudUpdater
 
     #region Utility
 
-    private string GetReleaseAssetURL
+    private static string GetReleaseAssetURL
     (
         string fileName
     ) =>
-        $"{releaseBaseURL}/{Version}/{fileName}";
+        $"{Links.DALAMUD_DISTRIBUTE_R2_BASE_URL}/{Version}/{fileName}";
 
     private async Task DownloadDalamudPackage
     (
@@ -599,7 +570,7 @@ public class DalamudUpdater
 
         foreach (var directory in addonPath.GetDirectories())
         {
-            if (directory.Name == "dev" || directory.Name == currentVer) continue;
+            if (directory.Name == currentVer) continue;
 
             try
             {
@@ -611,13 +582,6 @@ public class DalamudUpdater
             }
         }
     }
-
-    public async Task DownloadFile
-    (
-        string url,
-        string path
-    ) =>
-        await DownloadFiles([(url, path)]).ConfigureAwait(false);
 
     internal async Task DownloadFiles
     (

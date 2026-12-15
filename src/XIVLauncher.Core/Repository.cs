@@ -1,4 +1,3 @@
-using System.Text;
 using XIVLauncher.Core.Constants;
 
 namespace XIVLauncher.Core;
@@ -116,19 +115,6 @@ public static class RepoExtensions
             return string.IsNullOrWhiteSpace(ver) ?
                        FFXIV.BASE_GAME_VERSION :
                        ver;
-        }
-
-        public void SetVer(DirectoryInfo gamePath, string newVer, bool isBck = false)
-        {
-            var verFile = repo.GetVerFile(gamePath, isBck);
-
-            if (verFile.Directory is { Exists: false })
-                verFile.Directory.Create();
-
-            using var fileStream = verFile.Open(FileMode.Create, FileAccess.Write, FileShare.None);
-            var       buffer     = Encoding.ASCII.GetBytes(newVer);
-            fileStream.Write(buffer, 0, buffer.Length);
-            fileStream.Flush();
         }
 
         public bool IsBaseVer(DirectoryInfo? gamePath)

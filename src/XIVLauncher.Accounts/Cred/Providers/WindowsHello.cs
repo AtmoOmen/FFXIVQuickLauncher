@@ -13,10 +13,6 @@ public partial class WindowsHello
 {
     private string CredName => $"{cred.PackageName}-{cred.Account}";
 
-    public string GetName() => "WindowsHello";
-
-    public string GetDescription() => "使用生物识别身份验证加密, 可以使用面部、虹膜、指纹或 PIN 码";
-
     private EncryptionHelper? encryptionHelper;
 
     public async Task<string?> Decrypt(string? text) =>
@@ -40,9 +36,6 @@ public partial class WindowsHello
             return false;
         }
     }
-
-    public async Task Unregister() =>
-        await KeyCredentialManager.DeleteAsync(CredName);
 
     public Task ClearCache()
     {

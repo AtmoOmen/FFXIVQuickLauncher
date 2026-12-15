@@ -128,13 +128,6 @@ public sealed class LoginChannelContext : IDisposable
         return GetJSONAsSdoClient("/authen/v2/safePhoneSmsLogin/init", paras, cancellationToken: cancellationToken);
     }
 
-    public Task<LoginResponse> VerifySafePhoneCaptchaAsync
-    (
-        string flowID,
-        string captchaInfo
-    ) =>
-        GetJSONAsSdoClient("/authen/v2/safePhoneSmsLogin/verifyCaptcha", [$"captchaInfo={captchaInfo}", $"flowID={flowID}"]);
-
     public Task<LoginResponse> ConfirmSafePhoneSendAsync
     (
         string            flowID,

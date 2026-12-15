@@ -10,10 +10,6 @@ public class CredentialManager
 {
     private EncryptionHelper? encryptionHelper;
 
-    public string GetName() => "凭据管理器";
-
-    public string GetDescription() => "系统自带的凭据管理器";
-
     public Task ClearCache()
     {
         encryptionHelper = null;
@@ -75,10 +71,4 @@ public class CredentialManager
 
     public Task<bool> IsSupported() =>
         Task.FromResult(true);
-
-    public Task Unregister()
-    {
-        AdysTech.CredentialManager.CredentialManager.RemoveCredentials($"{cred.PackageName}-{cred.Account}");
-        return Task.CompletedTask;
-    }
 }
