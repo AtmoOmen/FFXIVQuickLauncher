@@ -5,7 +5,6 @@
         <BuildType Name="ReleaseNoUpdate" />
         <Platform Name="x64" />
     </Configurations>
-    <Project Path="XIVLauncher.ArgReader/XIVLauncher.ArgReader.csproj" />
     <Project Path="XIVLauncher.Core/XIVLauncher.Core.csproj" />
     <Project Path="XIVLauncher.Game/XIVLauncher.Game.csproj" />
     <Project Path="XIVLauncher.GamePatch/XIVLauncher.GamePatch.csproj" />
