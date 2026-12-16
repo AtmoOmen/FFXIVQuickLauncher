@@ -1,11 +1,12 @@
+using System.Buffers.Binary;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Drawing;
-using System.Drawing.Imaging;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Windows;
 using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -312,61 +313,97 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         !string.IsNullOrWhiteSpace(account.WeGameQuickLoginSecret) ||
         !string.IsNullOrWhiteSpace(account.SdoQuickLoginSecret);
 
-    private static Bitmap BitmapSourceToBitmap
+    private const int MAX_ICON_SIZE   = 256;
+    private const int ICO_HEADER_SIZE = 22;
+
+    private static BitmapSource NormalizeIconBitmap
     (
         BitmapSource bitmapSource
     )
     {
-        using var outputStream = new MemoryStream();
+        var width  = bitmapSource.PixelWidth;
+        var height = bitmapSource.PixelHeight;
+        var side   = Math.Min(width, height);
+        BitmapSource square = bitmapSource;
 
-        BitmapEncoder encoder = new BmpBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmapSource));
-        encoder.Save(outputStream);
+        if (width != height)
+        {
+            var cropRect = new Int32Rect((width - side) / 2, (height - side) / 2, side, side);
+            square = new CroppedBitmap(bitmapSource, cropRect);
+            square.Freeze();
+        }
 
-        using var bitmap = new Bitmap(outputStream);
-        return new Bitmap(bitmap);
+        if (side <= MAX_ICON_SIZE)
+            return square;
+
+        var visual = new DrawingVisual();
+        RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.HighQuality);
+
+        using (var context = visual.RenderOpen())
+            context.DrawImage(square, new Rect(0, 0, MAX_ICON_SIZE, MAX_ICON_SIZE));
+
+        var resized = new RenderTargetBitmap(MAX_ICON_SIZE, MAX_ICON_SIZE, 96, 96, PixelFormats.Pbgra32);
+        resized.Render(visual);
+        resized.Freeze();
+        return resized;
     }
 
-    private static void SaveAsIcon
+    private static string SaveAsIcon
     (
-        Bitmap sourceBitmap,
-        string filePath
+        BitmapSource bitmapSource,
+        string       iconDirectory,
+        string       accountKey
     )
     {
-        using var stream = new FileStream(filePath, FileMode.Create);
+        var normalized = NormalizeIconBitmap(bitmapSource);
+        var dimension  = normalized.PixelWidth;
 
-        stream.WriteByte(0);
-        stream.WriteByte(0);
-        stream.WriteByte(1);
-        stream.WriteByte(0);
-        stream.WriteByte(1);
-        stream.WriteByte(0);
+        byte[] pngBytes;
 
-        stream.WriteByte((byte)sourceBitmap.Width);
-        stream.WriteByte((byte)sourceBitmap.Height);
-        stream.WriteByte(0);
-        stream.WriteByte(0);
-        stream.WriteByte(0);
-        stream.WriteByte(0);
-        stream.WriteByte(32);
-        stream.WriteByte(0);
+        using (var pngStream = new MemoryStream())
+        {
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(normalized));
+            encoder.Save(pngStream);
+            pngBytes = pngStream.ToArray();
+        }
 
-        stream.WriteByte(0);
-        stream.WriteByte(0);
-        stream.WriteByte(0);
-        stream.WriteByte(0);
+        var contentHash = Convert.ToHexString(SHA256.HashData(pngBytes))[..8];
+        var iconPath    = Path.Combine(iconDirectory, $"{accountKey}-{contentHash}.ico");
 
-        stream.WriteByte(22);
-        stream.WriteByte(0);
-        stream.WriteByte(0);
-        stream.WriteByte(0);
+        foreach (var existingFile in Directory.GetFiles(iconDirectory, $"{accountKey}*.ico"))
+        {
+            if (string.Equals(existingFile, iconPath, StringComparison.OrdinalIgnoreCase))
+                continue;
 
-        sourceBitmap.Save(stream, ImageFormat.Png);
+            try
+            {
+                File.Delete(existingFile);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // ignored
+            }
+        }
 
-        var dataLength = stream.Length - 22;
-        stream.Seek(14, SeekOrigin.Begin);
-        stream.WriteByte((byte)dataLength);
-        stream.WriteByte((byte)(dataLength >> 8));
+        var sizeByte = dimension >= MAX_ICON_SIZE ? (byte)0 : (byte)dimension;
+        var header   = new byte[ICO_HEADER_SIZE];
+        header[2]  = 1;
+        header[4]  = 1;
+        header[6]  = sizeByte;
+        header[7]  = sizeByte;
+        header[10] = 1;
+        header[12] = 32;
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(14, 4), checked((uint)pngBytes.Length));
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(18, 4), ICO_HEADER_SIZE);
+
+        using (var stream = File.Create(iconPath))
+        {
+            stream.Write(header);
+            stream.Write(pngBytes);
+        }
+
+        return iconPath;
     }
 
     private string ResolveShortcutIconPath
@@ -388,10 +425,8 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         var iconDirectory = Path.Combine(appPaths.RoamingPath, "profileIcons");
         Directory.CreateDirectory(iconDirectory);
 
-        var iconFileName = $"{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(entry.Account.ID)))}.ico";
-        var iconPath     = Path.Combine(iconDirectory, iconFileName);
-        SaveAsIcon(BitmapSourceToBitmap(bitmapSource), iconPath);
-        return iconPath;
+        var accountKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(entry.Account.ID)));
+        return SaveAsIcon(bitmapSource, iconDirectory, accountKey);
     }
 
     private XIVAccount FindTrackedAccount
