@@ -201,15 +201,24 @@ public sealed class AccountService
         if (string.Equals(setting.CurrentAccountID, account.ID, StringComparison.Ordinal))
             setting.CurrentAccountID = string.Empty;
 
-        var profileIconPath = Path.Combine
-        (
-            appPaths.RoamingPath,
-            "profileIcons",
-            $"{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(account.ID)))}.ico"
-        );
+        var profileIconsDirectory = Path.Combine(appPaths.RoamingPath, "profileIcons");
 
-        if (File.Exists(profileIconPath))
-            File.Delete(profileIconPath);
+        if (Directory.Exists(profileIconsDirectory))
+        {
+            var iconPrefix = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(account.ID)));
+
+            foreach (var profileIconPath in Directory.GetFiles(profileIconsDirectory, $"{iconPrefix}*.ico"))
+            {
+                try
+                {
+                    File.Delete(profileIconPath);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // ignored
+                }
+            }
+        }
 
         if (!string.IsNullOrWhiteSpace(account.DeviceProfilePresetID))
             deviceProfileService.CleanupUnusedPreset(account.DeviceProfilePresetID, accounts);

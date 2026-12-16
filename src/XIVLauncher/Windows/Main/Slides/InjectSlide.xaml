@@ -82,22 +82,20 @@
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Button x:Name="InjectButton"
+                <Button x:Name="BringUp"
                         Grid.Column="0"
                         Style="{StaticResource MaterialDesignOutlinedButton}"
                         materialDesign:ButtonAssist.CornerRadius="16"
                         Height="32"
                         Content="带回前台"
-                        Command="{Binding InjectPage.BringProcessForegroundCommand}"
-                        IsEnabled="{Binding InjectPage.CanOperateOnSelectedProcess}" />
-                <Button x:Name="BringUp"
+                        Command="{Binding InjectPage.BringProcessForegroundCommand}" />
+                <Button x:Name="InjectButton"
                         Grid.Column="2"
                         Style="{StaticResource MaterialDesignRaisedButton}"
                         materialDesign:ButtonAssist.CornerRadius="16"
                         Height="32"
                         Content="注  入"
-                        Command="{Binding InjectPage.InjectGameCommand}"
-                        IsEnabled="{Binding InjectPage.CanOperateOnSelectedProcess}" />
+                        Command="{Binding InjectPage.InjectGameCommand}" />
             </Grid>
         </StackPanel>
     </Grid>
