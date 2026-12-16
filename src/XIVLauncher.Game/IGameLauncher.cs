@@ -2,8 +2,6 @@ namespace XIVLauncher.Game;
 
 public interface IGameLauncher
 {
-    RestartMonitor RestartMonitor { get; }
-
     FFXIVProcess? LaunchGame
     (
         GameLauncher.GameStarter startGame,

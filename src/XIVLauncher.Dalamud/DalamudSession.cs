@@ -120,7 +120,6 @@ public class DalamudSession
 
     public enum DalamudInstallState
     {
-        Ok,
-        OutOfDate
+        Ok
     }
 }

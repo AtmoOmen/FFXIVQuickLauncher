@@ -130,9 +130,6 @@ public sealed partial class LoginPageViewModel : ObservableObject
     public partial bool IsUsernameVisible { get; private set; } = true;
 
     [ObservableProperty]
-    public partial bool IsUsernameEnabled { get; private set; } = true;
-
-    [ObservableProperty]
     public partial bool IsPasswordVisible { get; private set; }
 
     [ObservableProperty]
@@ -179,7 +176,6 @@ public sealed partial class LoginPageViewModel : ObservableObject
         LoginRepairCommand.NotifyCanExecuteChanged();
         RunIntegrityCheckCommand.NotifyCanExecuteChanged();
         LoginCancelCommand.NotifyCanExecuteChanged();
-        LoginForceQRCommand.NotifyCanExecuteChanged();
         RefreshQrCodeCommand.NotifyCanExecuteChanged();
         InjectModeSwitchCommand.NotifyCanExecuteChanged();
         BackToMainPageCommand.NotifyCanExecuteChanged();
@@ -211,10 +207,6 @@ public sealed partial class LoginPageViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanExecuteWhenNotBusy))]
     private Task RunIntegrityCheck() =>
         requestGameClientFileTaskAction(GameClientFileTaskKind.IntegrityCheck);
-
-    [RelayCommand(CanExecute = nameof(CanExecuteWhenNotBusy))]
-    private void LoginForceQR() =>
-        requestLoginAction(this, LoginAfterAction.ForceQR);
 
     [RelayCommand]
     private void LoginCancel() =>
@@ -252,7 +244,6 @@ public sealed partial class LoginPageViewModel : ObservableObject
         try
         {
             IsUsernameVisible       = true;
-            IsUsernameEnabled       = true;
             IsPasswordVisible       = false;
             IsFastLoginVisible      = true;
             IsReadWegameInfoVisible = false;

@@ -55,8 +55,6 @@ internal sealed partial class AccountDeviceProfileWindowViewModel : ObservableOb
 
     public bool IsSharedMode { get; private set; }
 
-    public bool IsAccountMode => !IsSharedMode;
-
     public string WindowTitle =>
         IsSharedMode ?
             "共享设备信息设置" :
@@ -483,7 +481,6 @@ internal sealed partial class AccountDeviceProfileWindowViewModel : ObservableOb
         IsSharedMode = sharedMode;
 
         OnPropertyChanged(nameof(IsSharedMode));
-        OnPropertyChanged(nameof(IsAccountMode));
         OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(ProfileKindText));
         OnPropertyChanged(nameof(DescriptionText));

@@ -18,7 +18,5 @@ public interface INewsService : IDisposable
 
     void RefreshOnActivate();
 
-    IReadOnlyList<Banner> GetBanners();
-
     string? GetBannerURL(int index);
 }

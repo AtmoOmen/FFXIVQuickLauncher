@@ -143,22 +143,6 @@ internal sealed class WPFGameLaunchPresenter
             $"{DialogMessages.GENERIC_ERROR_EXPLANATION}\n\n这可能由杀毒软件引起，请检查日志并添加必要的排除项。"
         );
 
-    public void SetBusy
-    (
-        bool isBusy
-    ) =>
-        dispatcher.Invoke
-        (() =>
-            {
-                var host = Host;
-
-                if (host == null)
-                    return;
-
-                host.IsEnabled = !isBusy;
-            }
-        );
-
     public void SetLoggingIn
     (
         bool isLoggingIn
@@ -177,9 +161,6 @@ internal sealed class WPFGameLaunchPresenter
 
     public void HideLauncher() =>
         dispatcher.Invoke(() => Host?.HideLauncher());
-
-    public void ActivateLauncher() =>
-        dispatcher.Invoke(() => Host?.ActivateLauncher());
 
     public void RefreshGameVersion() =>
         dispatcher.Invoke(() => Host?.RefreshGameVersion());

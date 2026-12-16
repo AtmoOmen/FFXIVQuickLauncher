@@ -126,8 +126,7 @@ internal partial class MainWindowViewModel : ObservableObject
             accountService,
             dialogService,
             shortcutService,
-            appPaths,
-            CloseAccountSwitcher
+            appPaths
         );
         AccountSwitcher.AccountRemoved += OnAccountRemoved;
 
@@ -330,9 +329,6 @@ internal partial class MainWindowViewModel : ObservableObject
         string message
     ) =>
         SnackbarRequested?.Invoke(message);
-
-    public void CloseAccountSwitcher() =>
-        IsAccountSwitcherOpen = false;
 
     [RelayCommand]
     private void AccountSwitcherButton() =>
@@ -923,9 +919,6 @@ internal partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool IsLoadingDialogOpen { get; set; }
-
-    [ObservableProperty]
-    public partial bool IsAccountSwitcherOpen { get; set; }
 
     [ObservableProperty]
     public partial string LoadingDialogMessage { get; set; } = string.Empty;

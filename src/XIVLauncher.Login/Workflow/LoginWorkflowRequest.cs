@@ -16,8 +16,6 @@ public sealed class LoginWorkflowRequest
 
     public required bool ForceWeGameTokenRecapture { get; init; }
 
-    public required LoginAfterAction Action { get; init; }
-
     public required CancellationTokenSource LoginCancellationTokenSource { get; init; }
 
     public required ILoginWorkflowUI Interaction { get; init; }

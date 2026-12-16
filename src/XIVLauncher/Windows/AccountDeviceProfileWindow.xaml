@@ -23,10 +23,6 @@
 
     <components:ChromeWindow.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/Xaml/Components/WindowAnimations.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-
             <Style x:Key="CardButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignOutlinedButton}">
                 <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="6" />
                 <Setter Property="Height" Value="36" />

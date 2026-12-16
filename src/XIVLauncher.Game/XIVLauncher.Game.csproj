@@ -23,14 +23,11 @@
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Downloader"/>
         <PackageReference Include="Iced"/>
-        <PackageReference Include="PInvoke.Kernel32"/>
         <PackageReference Include="Reloaded.Memory"/>
         <PackageReference Include="Reloaded.Memory.Buffers"/>
         <PackageReference Include="Reloaded.Memory.Sigscan"/>
         <PackageReference Include="Serilog"/>
-        <PackageReference Include="SharpCompress"/>
         <PackageReference Include="System.Management"/>
     </ItemGroup>
 </Project>

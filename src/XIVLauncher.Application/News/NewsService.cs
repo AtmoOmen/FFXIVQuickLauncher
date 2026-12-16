@@ -145,9 +145,6 @@ public sealed class NewsService
             await RefreshHeadlinesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public IReadOnlyList<Banner> GetBanners() =>
-        Volatile.Read(ref banners);
-
     public string? GetBannerURL
     (
         int index

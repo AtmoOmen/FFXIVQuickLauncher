@@ -102,22 +102,19 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
     private readonly AppPaths         appPaths;
     private readonly IDialogService   dialogService;
     private readonly IShortcutService shortcutService;
-    private readonly Action?          requestClose;
 
     public AccountSwitcherViewModel
     (
         IAccountService  accountService,
         IDialogService   dialogService,
         IShortcutService shortcutService,
-        AppPaths         appPaths,
-        Action?          requestClose = null
+        AppPaths         appPaths
     )
     {
         this.accountService  = accountService;
         this.dialogService   = dialogService;
         this.shortcutService = shortcutService;
         this.appPaths        = appPaths;
-        this.requestClose    = requestClose;
 
         RefreshEntries();
     }
@@ -178,8 +175,6 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         if (selectedEntry == null)
             return;
 
-        requestClose?.Invoke();
-
         if (!dialogService.ShowProfilePictureInput(selectedEntry.Account, out var profileImagePath))
             return;
 
@@ -203,7 +198,6 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
             return;
 
         var account = FindTrackedAccount(selectedEntry.Account);
-        requestClose?.Invoke();
         var changed = dialogService.ShowAccountDeviceProfileSettings(account);
         if (changed)
             RefreshEntries(SelectedEntry?.Account.ID);

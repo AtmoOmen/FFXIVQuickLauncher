@@ -31,19 +31,12 @@ public interface IGameLaunchPresenter
         Exception exception
     );
 
-    void SetBusy
-    (
-        bool isBusy
-    );
-
     void SetLoggingIn
     (
         bool isLoggingIn
     );
 
     void HideLauncher();
-
-    void ActivateLauncher();
 
     void RefreshGameVersion();
 }

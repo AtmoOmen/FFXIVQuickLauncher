@@ -22,10 +22,6 @@
 
     <components:ChromeWindow.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/Xaml/Components/WindowAnimations.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-
             <Style x:Key="PrimaryActionButton" BasedOn="{StaticResource MaterialDesignRaisedButton}" TargetType="Button">
                 <Setter Property="Height" Value="42" />
                 <Setter Property="MinWidth" Value="112" />

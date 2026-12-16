@@ -5,7 +5,5 @@ public enum LoginAfterAction
     Start,
     StartWithoutDalamud,
     StartWithoutPlugins,
-    StartWithoutThird,
-    CancelLogin,
-    ForceQR
+    StartWithoutThird
 }

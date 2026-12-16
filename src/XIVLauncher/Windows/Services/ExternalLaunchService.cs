@@ -9,17 +9,4 @@ internal sealed class ExternalLaunchService : IExternalLaunchService
 
     public void OpenPath(string path) =>
         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-
-    public void OpenExecutable(string path, string? arguments = null)
-    {
-        var startInfo = new ProcessStartInfo(path)
-        {
-            UseShellExecute = true
-        };
-
-        if (!string.IsNullOrWhiteSpace(arguments))
-            startInfo.Arguments = arguments;
-
-        Process.Start(startInfo);
-    }
 }

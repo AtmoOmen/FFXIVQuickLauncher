@@ -17,9 +17,6 @@
         Loaded="LoadingDialog_OnLoaded" d:DataContext="{d:DesignInstance viewModel:LoadingDialogViewModel}">
     <Window.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/Xaml/Components/WindowAnimations.xaml" />
-            </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         </ResourceDictionary>
     </Window.Resources>
@@ -42,7 +39,6 @@
 
                 <ProgressBar IsIndeterminate="{Binding IsProgressIndeterminate}"
                              Value="{Binding ProgressValue}"
-                             Visibility="{Binding IsProgressBarVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
                              Margin="0,0,0,16" />
 
                 <TextBlock Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}" TextAlignment="Center"

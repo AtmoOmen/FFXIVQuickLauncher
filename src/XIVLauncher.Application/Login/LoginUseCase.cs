@@ -352,7 +352,6 @@ public sealed class LoginUseCase
             Password                                = resolvedPassword,
             QuickLoginEnabled                       = request.QuickLoginEnabled,
             ForceWeGameTokenRecapture               = request is { LoginType: LoginType.WeGame, ReadWeGameInfo: true },
-            Action                                  = request.Action,
             LoginCancellationTokenSource            = cancellationSource,
             Interaction                             = presenter.CreateWorkflowInteraction(),
             RequireDeviceProfileSetupForNewLogin    = loginSettings.RequireDeviceProfileSetupForNewLogin,
@@ -602,50 +601,6 @@ public sealed class LoginUseCase
     )
     {
         var loginResult = gameLaunchContext.LoginResult;
-
-        switch (loginResult.State)
-        {
-            case LoginState.NoService:
-                await presenter.ShowMessageAsync
-                (
-                    new LoginPresentationRequest(AppBranding.LAUNCHER_TITLE, "该账号无游戏游玩权限, 请检查当前账号状态"),
-                    LoginMessageKind.Error,
-                    LoginFailureSeverity.Informational
-                ).ConfigureAwait(false);
-
-                return false;
-
-            case LoginState.NoTerms:
-                await presenter.ShowMessageAsync
-                (
-                    new LoginPresentationRequest(AppBranding.LAUNCHER_TITLE, "该账号尚未接受游玩使用条款, 请前往官方启动器进行相关操作"),
-                    LoginMessageKind.Error,
-                    LoginFailureSeverity.Recoverable
-                ).ConfigureAwait(false);
-
-                return false;
-
-            case LoginState.NeedsPatchBoot:
-                await presenter.ShowMessageAsync
-                (
-                    new LoginPresentationRequest(AppBranding.LAUNCHER_TITLE, "部分游戏文件损坏, 当前无法更新与启动游戏, 请重新安装游戏"),
-                    LoginMessageKind.Error,
-                    LoginFailureSeverity.Recoverable
-                ).ConfigureAwait(false);
-
-                return false;
-
-            case LoginState.NeedRetry:
-                Log.Error("loginResult.State == NeedRetry");
-                await presenter.ShowMessageAsync
-                (
-                    new LoginPresentationRequest(AppBranding.LAUNCHER_TITLE, "登录失败, 建议尝试重新扫码登录"),
-                    LoginMessageKind.Information,
-                    LoginFailureSeverity.Informational
-                ).ConfigureAwait(false);
-
-                return false;
-        }
 
         if (loginResult.State != LoginState.Ok)
         {

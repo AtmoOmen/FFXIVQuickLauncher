@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace XIVLauncher.Game.CompanionApp;
 
 public sealed class CompanionAppEntry
@@ -6,6 +8,7 @@ public sealed class CompanionAppEntry
 
     public CompanionAppConfiguration CompanionApp { get; set; } = new();
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public CompanionAppConfiguration? Addon
     {
         get => null;

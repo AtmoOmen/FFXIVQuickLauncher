@@ -15,11 +15,6 @@ public partial class MainLoginSlide
     public PasswordBox PasswordBox => LoginPassword;
 
     /// <summary>
-    ///     暴露用户名输入框供父窗口检查文本
-    /// </summary>
-    public TextBox UsernameBox => LoginUsername;
-
-    /// <summary>
     ///     请求清除当前账号 (由用户名输入或登录方式变更触发)
     /// </summary>
     public event EventHandler? ClearCurrentAccountRequested;

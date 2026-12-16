@@ -1,8 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Net;
-using System.Net.Sockets;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
@@ -15,8 +12,6 @@ namespace XIVLauncher.Core.Utilities;
 
 public static partial class PlatformHelpers
 {
-    private static readonly IPEndPoint DefaultLoopbackEndpoint = new(IPAddress.Loopback, 0);
-
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 
     public static void BringProcessForeground(int pid)
@@ -138,44 +133,5 @@ public static partial class PlatformHelpers
         using (var archive = ArchiveFactory.OpenArchive(path))
             archive.WriteToDirectory(output, new ExtractionOptions { ExtractFullPath = true, Overwrite = true });
         Log.Information("[DUPDATE] 托管解压完成。");
-    }
-
-    public static int GetAvailablePort()
-    {
-        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-
-        socket.Bind(DefaultLoopbackEndpoint);
-        return ((IPEndPoint)socket.LocalEndPoint!).Port;
-    }
-
-    [LibraryImport("kernel32.dll", EntryPoint = "GetDiskFreeSpaceExW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool GetDiskFreeSpaceEx
-    (
-        string    lpDirectoryName,
-        out ulong lpFreeBytesAvailable,
-        out ulong lpTotalNumberOfBytes,
-        out ulong lpTotalNumberOfFreeBytes
-    );
-
-    public static long GetDiskFreeSpace(DirectoryInfo info)
-    {
-        ArgumentNullException.ThrowIfNull(info);
-
-        ulong dummy = 0;
-
-        if (!GetDiskFreeSpaceEx(info.Root.FullName, out var freeSpace, out dummy, out dummy))
-            throw new Win32Exception(Marshal.GetLastWin32Error());
-
-        return (long)freeSpace;
-    }
-
-    public static string GetVersion()
-    {
-        var assembly  = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
-        var attribute = (AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(assembly, typeof(AssemblyInformationalVersionAttribute))!;
-        var name      = (AssemblyProductAttribute)Attribute.GetCustomAttribute(assembly,              typeof(AssemblyProductAttribute))!;
-        Console.WriteLine(name.Product + " v" + attribute.InformationalVersion);
-        return name.Product + " v" + attribute.InformationalVersion;
     }
 }

@@ -2,10 +2,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows.Media.Imaging;
-using XIVLauncher.Core.Utilities;
-using XIVLauncher.GamePatch.Repair;
-using XIVLauncher.Windows.Dialogs;
-using XIVLauncher.Windows.Services;
 
 namespace XIVLauncher;
 
@@ -51,18 +47,5 @@ public static class AppUtil
         var assembly = Assembly.GetExecutingAssembly();
         var fvi      = FileVersionInfo.GetVersionInfo(assembly.Location);
         return fvi.FileVersion;
-    }
-
-    public static string GetFromResources(string resourceName)
-    {
-        var asm = typeof(AppUtil).Assembly;
-
-        using var stream = asm.GetManifestResourceStream(resourceName);
-        if (stream == null)
-            return string.Empty;
-
-        using var reader = new StreamReader(stream);
-
-        return reader.ReadToEnd();
     }
 }

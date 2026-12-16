@@ -48,10 +48,7 @@ internal sealed class StartupHost
 
     private CommandLineOptions commandLineOptions = new();
 
-    public StartupContext Context { get; } = new()
-    {
-        Dispatcher = dispatcher
-    };
+    public StartupContext Context { get; } = new();
 
     public IServiceProvider Services { get; private set; } = null!;
 
