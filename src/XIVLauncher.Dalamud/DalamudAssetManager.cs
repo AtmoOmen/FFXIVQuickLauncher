@@ -18,21 +18,18 @@ internal static class DalamudAssetManager
     {
         Log.Verbose("[DASSET] 开始检查 Dalamud 资源文件更新");
 
-        // 1. 根据网络区域获取远端版本号与清单
-
+        // 1. 获取远端资源清单
         Log.Information
         (
             "[DASSET] 使用 Dalamud 资源发行源 {AssetBaseUrl}",
             Links.DALAMUD_ASSET_DISTRIBUTE_R2_BASE_URL
         );
 
-        var versionText = await client.GetStringAsync(Links.DALAMUD_ASSET_DISTRIBUTE_R2_VERSION_URL).ConfigureAwait(false);
-        var version     = int.Parse(versionText.Trim());
+        var manifestJSON = await client.GetStringAsync(Links.DALAMUD_ASSET_DISTRIBUTE_R2_MANIFEST_URL).ConfigureAwait(false);
+        var manifest     = JsonSerializer.Deserialize<AssetInfo>(manifestJSON)!;
+        var version      = manifest.Version;
 
         Log.Information("[DASSET] 远端资源版本: {Version}", version);
-
-        var manifestURL = $"{Links.DALAMUD_ASSET_DISTRIBUTE_R2_BASE_URL}/{version}/assetCN.json";
-        var manifest    = JsonSerializer.Deserialize<AssetInfo>(await client.GetStringAsync(manifestURL).ConfigureAwait(false))!;
 
         var currentDir = new DirectoryInfo(Path.Combine(baseDir.FullName, version.ToString()));
         var devDir     = new DirectoryInfo(Path.Combine(baseDir.FullName, "dev"));
@@ -62,7 +59,7 @@ internal static class DalamudAssetManager
                 try
                 {
                     await using var file     = File.OpenRead(filePath);
-                    var             fileHash = Convert.ToHexString(await SHA1.HashDataAsync(file).ConfigureAwait(false));
+                    var             fileHash = Convert.ToHexString(await SHA256.HashDataAsync(file).ConfigureAwait(false));
                     if (string.Equals(fileHash, entry.Hash, StringComparison.OrdinalIgnoreCase))
                         continue;
                 }
@@ -80,7 +77,7 @@ internal static class DalamudAssetManager
                 try
                 {
                     await using var devFile = File.OpenRead(devPath);
-                    var             devHash = Convert.ToHexString(await SHA1.HashDataAsync(devFile).ConfigureAwait(false));
+                    var             devHash = Convert.ToHexString(await SHA256.HashDataAsync(devFile).ConfigureAwait(false));
 
                     if (string.Equals(devHash, entry.Hash, StringComparison.OrdinalIgnoreCase))
                     {
@@ -96,9 +93,8 @@ internal static class DalamudAssetManager
                 }
             }
 
-            // 入列并行下载
-            var assetName   = $"files/{entry.FileName}";
-            var downloadURL = $"{Links.DALAMUD_ASSET_DISTRIBUTE_R2_BASE_URL}/{version}/{assetName}";
+            // 入列并行下载（按内容哈希拉取）
+            var downloadURL = $"{Links.DALAMUD_ASSET_DISTRIBUTE_R2_BLOBS_URL}/{entry.Hash}";
             Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
             downloads.Add((downloadURL, filePath));
         }
@@ -117,8 +113,9 @@ internal static class DalamudAssetManager
             {
                 if (string.IsNullOrEmpty(entry.Hash))
                     continue;
+
                 await using var file = File.OpenRead(Path.Combine(currentDir.FullName, entry.FileName));
-                var             hash = Convert.ToHexString(await SHA1.HashDataAsync(file).ConfigureAwait(false));
+                var             hash = Convert.ToHexString(await SHA256.HashDataAsync(file).ConfigureAwait(false));
                 if (!string.Equals(hash, entry.Hash, StringComparison.OrdinalIgnoreCase))
                     throw new IOException($"Dalamud 资源校验失败: {entry.FileName}");
             }
@@ -245,6 +242,9 @@ internal static class DalamudAssetManager
 
             [JsonPropertyName("Hash")]
             public string Hash { get; set; } = null!;
+
+            [JsonPropertyName("Size")]
+            public long Size { get; set; }
         }
     }
 }

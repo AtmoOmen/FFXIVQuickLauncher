@@ -48,8 +48,11 @@ public static class Links
     /// <remarks>资源 (Cloudflare R2)</remarks>
     public const string DALAMUD_ASSET_DISTRIBUTE_R2_BASE_URL = $"{DALAMUD_DISTRIBUTE_R2_BASE_URL}/assets";
 
-    /// <remarks>资源版本 (Cloudflare R2)</remarks>
-    public const string DALAMUD_ASSET_DISTRIBUTE_R2_VERSION_URL = $"{DALAMUD_ASSET_DISTRIBUTE_R2_BASE_URL}/RELEASE";
+    /// <remarks>资源清单 (Cloudflare R2)</remarks>
+    public const string DALAMUD_ASSET_DISTRIBUTE_R2_MANIFEST_URL = $"{DALAMUD_ASSET_DISTRIBUTE_R2_BASE_URL}/manifest.json";
+
+    /// <remarks>资源内容寻址对象前缀 (Cloudflare R2)</remarks>
+    public const string DALAMUD_ASSET_DISTRIBUTE_R2_BLOBS_URL = $"{DALAMUD_ASSET_DISTRIBUTE_R2_BASE_URL}/blobs";
 
     #endregion
 
