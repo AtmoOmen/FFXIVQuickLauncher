@@ -26,9 +26,7 @@ public sealed class DiagnosticsService
         "patcher.log",
         "dalamud.log",
         "dalamud.injector.log",
-        "dalamud.boot.log",
-        "aria.log",
-        "argReader.log"
+        "dalamud.boot.log"
     ];
 
     public void LogException
