@@ -91,8 +91,9 @@ public static class CEFRuntimeManager
                 cancellationToken
             );
 
-            if (!HasRequiredFiles(stagingDir))
-                throw new IOException($"CEF 运行时解压结果不完整: {stagingDir}");
+            var missingFiles = GetMissingRequiredFiles(stagingDir);
+            if (missingFiles.Count > 0)
+                throw new IOException($"CEF 运行时解压结果不完整 ({stagingDir})，缺少文件: {string.Join(", ", missingFiles)}");
 
             var markerPath = Path.Combine(stagingDir, LOCAL_VERSION_FILE_NAME);
             await File.WriteAllTextAsync(markerPath, version, cancellationToken).ConfigureAwait(false);
@@ -133,7 +134,7 @@ public static class CEFRuntimeManager
             return false;
 
         var localVer = ReadLocalVersion(new FileInfo(Path.Combine(versionDir.FullName, LOCAL_VERSION_FILE_NAME)));
-        return string.Equals(localVer, expectedVersion, StringComparison.Ordinal) && HasRequiredFiles(versionDir.FullName);
+        return string.Equals(localVer, expectedVersion, StringComparison.Ordinal) && GetMissingRequiredFiles(versionDir.FullName).Count == 0;
     }
 
     private static string ReadLocalVersion
@@ -154,18 +155,20 @@ public static class CEFRuntimeManager
         return string.Empty;
     }
 
-    private static bool HasRequiredFiles
+    private static List<string> GetMissingRequiredFiles
     (
         string rootDir
     )
     {
+        var missingFiles = new List<string>();
+
         foreach (var relativePath in RequiredFiles)
         {
             if (!File.Exists(Path.Combine(rootDir, relativePath)))
-                return false;
+                missingFiles.Add(relativePath);
         }
 
-        return true;
+        return missingFiles;
     }
 
     private static void CleanUpOldVersions
@@ -208,9 +211,6 @@ public static class CEFRuntimeManager
     [
         "libcef.dll",
         "chrome_elf.dll",
-        "libEGL.dll",
-        "libGLESv2.dll",
-        "d3dcompiler_47.dll",
         "icudtl.dat",
         "v8_context_snapshot.bin",
         "resources.pak",
