@@ -317,6 +317,23 @@ public class DalamudUpdater
 
     #region Dalamud
 
+    private static void RefreshDalamudDevCache
+    (
+        DirectoryInfo addonPath,
+        DirectoryInfo devPath
+    )
+    {
+        try
+        {
+            PlatformHelpers.DeleteAndRecreateDirectory(devPath);
+            PlatformHelpers.CopyFilesRecursively(addonPath, devPath);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "[DUPDATE] 复制到 dev 目录失败");
+        }
+    }
+
     public static bool CheckDalamudIntegrity
     (
         DirectoryInfo addonPath
@@ -415,6 +432,8 @@ public class DalamudUpdater
     {
         try
         {
+            var devPath = new DirectoryInfo(Path.Combine(addonPath.FullName, "..", "dev"));
+
             if (!addonPath.Exists)
                 addonPath.Create();
 
@@ -423,6 +442,7 @@ public class DalamudUpdater
             await DownloadDalamudPackage(addonPath, downloadURL).ConfigureAwait(false);
 
             CachedFileHashes.Clear();
+            RefreshDalamudDevCache(addonPath, devPath);
         }
         catch (Exception ex)
         {
@@ -570,7 +590,7 @@ public class DalamudUpdater
 
         foreach (var directory in addonPath.GetDirectories())
         {
-            if (directory.Name == currentVer) continue;
+            if (directory.Name == "dev" || directory.Name == currentVer) continue;
 
             try
             {
