@@ -24,11 +24,13 @@
         </EventTrigger>
     </Window.Triggers>
 
-    <Grid Margin="16" x:Name="WindowAnimationLayer" Opacity="0">
+    <Grid Margin="20,16,20,24" x:Name="WindowAnimationLayer" Opacity="0">
         <Grid.RenderTransform>
             <TranslateTransform x:Name="WindowAnimationLayerTransform" Y="20" />
         </Grid.RenderTransform>
         <materialDesign:Card Background="{DynamicResource MaterialDesign.Brush.Background}"
+                             BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                             BorderThickness="1"
                              UniformCornerRadius="{StaticResource App.RadiusValue.Dialog}"
                              materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Dialog}"
                              Margin="0">
@@ -82,7 +84,7 @@
                     <Border Grid.Row="1"
                             Margin="0,0,0,20"
                             Padding="8"
-                            Background="{DynamicResource MaterialDesignTextFieldBoxBackground}"
+                            Background="{DynamicResource App.Brush.Surface}"
                             CornerRadius="{StaticResource App.Radius.Control}"
                             BorderBrush="{DynamicResource App.Brush.Border}"
                             BorderThickness="1">

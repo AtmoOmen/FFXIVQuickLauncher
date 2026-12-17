@@ -37,7 +37,7 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentPurple), nameof(IsAccentCustom), nameof(HasColorCodeError), nameof(ColorCodeErrorMessage), nameof(HasLowContrastWarning), nameof(LowContrastWarningMessage), nameof(HasChanges), nameof(CanSave))]
+    [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentGreen), nameof(IsAccentCustom), nameof(HasColorCodeError), nameof(ColorCodeErrorMessage), nameof(HasLowContrastWarning), nameof(LowContrastWarningMessage), nameof(HasChanges), nameof(CanSave))]
     public partial ThemeAccent SelectedThemeAccent { get; set; } = ThemeAccent.Orange;
 
     partial void OnSelectedThemeAccentChanged(ThemeAccent value)
@@ -174,13 +174,13 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
         }
     }
 
-    public bool IsAccentPurple
+    public bool IsAccentGreen
     {
-        get => SelectedThemeAccent == ThemeAccent.Purple;
+        get => SelectedThemeAccent == ThemeAccent.Green;
         set
         {
             if (value)
-                SelectedThemeAccent = ThemeAccent.Purple;
+                SelectedThemeAccent = ThemeAccent.Green;
         }
     }
 

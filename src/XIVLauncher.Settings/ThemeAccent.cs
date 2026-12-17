@@ -3,15 +3,15 @@ namespace XIVLauncher.Settings;
 /// <summary>启动器主题色预设</summary>
 public enum ThemeAccent
 {
-    /// <summary>原版橙</summary>
+    /// <summary>橙色</summary>
     Orange = 0,
 
-    /// <summary>深海蓝</summary>
+    /// <summary>蓝色</summary>
     Blue = 1,
 
-    /// <summary>星辰紫</summary>
-    Purple = 2,
+    /// <summary>绿色</summary>
+    Green = 2,
 
-    /// <summary>自定义颜色</summary>
+    /// <summary>自定义</summary>
     Custom = 3
 }

@@ -130,22 +130,24 @@
                            AllowsTransparency="True"
                            Placement="Bottom"
                            PlacementTarget="{Binding ElementName=AppearanceButton}"
-                           HorizontalOffset="-212"
-                           VerticalOffset="6"
+                           HorizontalOffset="-228"
+                           VerticalOffset="-6"
                            PopupAnimation="Fade"
                            StaysOpen="False"
                            Opened="AppearancePopup_OnOpened"
                            PreviewKeyDown="AppearancePopup_OnPreviewKeyDown"
                            Closed="AppearancePopup_OnClosed">
-                        <materialDesign:Card x:Name="AppearancePopupCard"
-                                             Width="276"
-                                             Focusable="True"
-                                             FocusVisualStyle="{x:Null}"
-                                             Background="{DynamicResource MaterialDesign.Brush.Background}"
-                                             BorderBrush="{DynamicResource App.Brush.BorderStrong}"
-                                             BorderThickness="1"
-                                             UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
-                                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Popup}">
+                        <Grid>
+                            <materialDesign:Card x:Name="AppearancePopupCard"
+                                                 Width="276"
+                                                 Margin="16,12,16,20"
+                                                 Focusable="True"
+                                                 FocusVisualStyle="{x:Null}"
+                                                 Background="{DynamicResource MaterialDesign.Brush.Background}"
+                                                 BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                                                 BorderThickness="1"
+                                                 UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
+                                                 materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Popup}">
                             <materialDesign:Card.Resources>
                                 <Style x:Key="AppearanceOptionFocusVisualStyle">
                                     <Setter Property="Control.Template">
@@ -316,7 +318,7 @@
                                             <TextBlock Margin="0,4,0,0" FontSize="11" FontWeight="Medium"
                                                        HorizontalAlignment="Center"
                                                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                                                       Text="原版橙" />
+                                                       Text="橙色" />
                                         </StackPanel>
                                     </RadioButton>
 
@@ -331,22 +333,22 @@
                                             <TextBlock Margin="0,4,0,0" FontSize="11" FontWeight="Medium"
                                                        HorizontalAlignment="Center"
                                                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                                                       Text="深海蓝" />
+                                                       Text="蓝色" />
                                         </StackPanel>
                                     </RadioButton>
 
                                     <RadioButton Grid.Column="4"
                                                  GroupName="QuickThemeAccentGroup"
-                                                 IsChecked="{Binding Appearance.IsAccentPurple, Mode=TwoWay}"
+                                                 IsChecked="{Binding Appearance.IsAccentGreen, Mode=TwoWay}"
                                                  Style="{StaticResource AppearanceOptionCardStyle}">
                                         <StackPanel HorizontalAlignment="Center">
                                             <Ellipse Width="14" Height="14"
                                                      HorizontalAlignment="Center"
-                                                     Fill="{DynamicResource App.Brush.AccentSwatch.Purple}" />
+                                                     Fill="{DynamicResource App.Brush.AccentSwatch.Green}" />
                                             <TextBlock Margin="0,4,0,0" FontSize="11" FontWeight="Medium"
                                                        HorizontalAlignment="Center"
                                                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                                                       Text="星辰紫" />
+                                                       Text="绿色" />
                                         </StackPanel>
                                     </RadioButton>
 
@@ -472,7 +474,8 @@
                                             Click="AppearanceSaveButton_OnClick" />
                                 </StackPanel>
                             </StackPanel>
-                        </materialDesign:Card>
+                            </materialDesign:Card>
+                        </Grid>
                     </Popup>
 
                     <Button Style="{StaticResource HeaderUtilityButtonStyle}"

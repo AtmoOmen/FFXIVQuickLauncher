@@ -311,8 +311,8 @@ public static class ThemeManager
             (false, ThemeAccent.Orange) => Color.FromRgb(0xB8, 0x3D, 0x0A),
             (true, ThemeAccent.Blue)    => Color.FromRgb(0x42, 0xA5, 0xF5),
             (false, ThemeAccent.Blue)   => Color.FromRgb(0x15, 0x65, 0xC0),
-            (true, ThemeAccent.Purple)  => Color.FromRgb(0xBA, 0x68, 0xC8),
-            (false, ThemeAccent.Purple) => Color.FromRgb(0x6D, 0x28, 0xD9),
+            (true, ThemeAccent.Green)  => Color.FromRgb(0x66, 0xBB, 0x6A),
+            (false, ThemeAccent.Green) => Color.FromRgb(0x2E, 0x7D, 0x32),
             _                           => Color.FromRgb(0xFF, 0x98, 0x00)
         };
     }
@@ -387,7 +387,7 @@ public static class ThemeManager
             ["App.Brush.Accent.Border"]       = FreezeBrush(Color.FromArgb(borderAlpha, primaryColor.R, primaryColor.G, primaryColor.B)),
             ["App.Brush.AccentSwatch.Orange"] = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Orange)),
             ["App.Brush.AccentSwatch.Blue"]   = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Blue)),
-            ["App.Brush.AccentSwatch.Purple"] = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Purple)),
+            ["App.Brush.AccentSwatch.Green"]  = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Green)),
             ["App.Brush.AccentSwatch.Custom"] = FreezeBrush(customSwatchColor),
             ["App.Image.Logo"]                = logo
         };

@@ -28,9 +28,11 @@
         </EventTrigger>
     </Window.Triggers>
 
-    <Grid Margin="16">
+    <Grid Margin="20,16,20,24">
         <materialDesign:Card x:Name="WindowAnimationLayer"
                              Background="{DynamicResource MaterialDesign.Brush.Background}"
+                             BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                             BorderThickness="1"
                              UniformCornerRadius="{StaticResource App.RadiusValue.Dialog}"
                              Opacity="0"
                              materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Dialog}">

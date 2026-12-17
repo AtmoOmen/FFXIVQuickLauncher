@@ -612,17 +612,19 @@
                        AllowsTransparency="True"
                        Placement="Top"
                        PlacementTarget="{Binding ElementName=OfficialAccountsButton}"
-                       HorizontalOffset="-57"
-                       VerticalOffset="-6"
+                       HorizontalOffset="-73"
+                       VerticalOffset="14"
                        PopupAnimation="Fade"
                        StaysOpen="False"
                        Closed="OfficialAccountsPopup_OnClosed">
-                    <materialDesign:Card Width="140"
-                                         Background="{DynamicResource MaterialDesign.Brush.Background}"
-                                         BorderBrush="{DynamicResource App.Brush.BorderStrong}"
-                                         BorderThickness="1"
-                                         UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
-                                         materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Popup}">
+                    <Grid>
+                        <materialDesign:Card Width="140"
+                                             Margin="16,12,16,20"
+                                             Background="{DynamicResource MaterialDesign.Brush.Background}"
+                                             BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                                             BorderThickness="1"
+                                             UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
+                                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Popup}">
                         <StackPanel Margin="6">
                             <TextBlock Text="官方账号"
                                        Style="{StaticResource DashboardSectionLabelStyle}"
@@ -736,7 +738,8 @@
                                 </Grid>
                             </Button>
                         </StackPanel>
-                    </materialDesign:Card>
+                        </materialDesign:Card>
+                    </Grid>
                 </Popup>
             </Grid>
         </StackPanel>
