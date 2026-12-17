@@ -11,7 +11,6 @@ using XIVLauncher.Game.CompanionApp;
 using XIVLauncher.Dalamud;
 using XIVLauncher.Login.WeGame;
 using XIVLauncher.Settings;
-using XIVLauncher.Themes;
 using XIVLauncher.Windows.Dialogs;
 using XIVLauncher.Windows.Services;
 
@@ -130,92 +129,6 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     [ObservableProperty]
     public partial string CommitLabelText { get; set; } = string.Empty;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAppearanceSystem), nameof(IsAppearanceLight), nameof(IsAppearanceDark))]
-    public partial AppearanceMode SelectedAppearanceMode { get; set; } = AppearanceMode.Dark;
-
-    partial void OnSelectedAppearanceModeChanged
-    (
-        AppearanceMode value
-    )
-    {
-        if (!isReloading)
-            ThemeManager.Apply(value, SelectedThemeAccent);
-    }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentPurple))]
-    public partial ThemeAccent SelectedThemeAccent { get; set; } = ThemeAccent.Orange;
-
-    partial void OnSelectedThemeAccentChanged
-    (
-        ThemeAccent value
-    )
-    {
-        if (!isReloading)
-            ThemeManager.Apply(SelectedAppearanceMode, value);
-    }
-
-    public bool IsAppearanceSystem
-    {
-        get => SelectedAppearanceMode == AppearanceMode.System;
-        set
-        {
-            if (value)
-                SelectedAppearanceMode = AppearanceMode.System;
-        }
-    }
-
-    public bool IsAppearanceLight
-    {
-        get => SelectedAppearanceMode == AppearanceMode.Light;
-        set
-        {
-            if (value)
-                SelectedAppearanceMode = AppearanceMode.Light;
-        }
-    }
-
-    public bool IsAppearanceDark
-    {
-        get => SelectedAppearanceMode == AppearanceMode.Dark;
-        set
-        {
-            if (value)
-                SelectedAppearanceMode = AppearanceMode.Dark;
-        }
-    }
-
-    public bool IsAccentOrange
-    {
-        get => SelectedThemeAccent == ThemeAccent.Orange;
-        set
-        {
-            if (value)
-                SelectedThemeAccent = ThemeAccent.Orange;
-        }
-    }
-
-    public bool IsAccentBlue
-    {
-        get => SelectedThemeAccent == ThemeAccent.Blue;
-        set
-        {
-            if (value)
-                SelectedThemeAccent = ThemeAccent.Blue;
-        }
-    }
-
-    public bool IsAccentPurple
-    {
-        get => SelectedThemeAccent == ThemeAccent.Purple;
-        set
-        {
-            if (value)
-                SelectedThemeAccent = ThemeAccent.Purple;
-        }
-    }
-
     private const int BYTES_TO_MB = 1048576;
 
     private readonly IAccountService        accountService;
@@ -224,8 +137,6 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     private readonly IDialogService         dialogService;
     private readonly IExternalLaunchService externalLaunchService;
     private readonly ISettingsStore         settingsStore;
-
-    private bool isReloading;
 
     internal SettingsWindowViewModel
     (
@@ -340,7 +251,6 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
             return;
 
         ReloadFromSettings();
-        ThemeManager.Apply(SelectedAppearanceMode, SelectedThemeAccent);
     }
 
     public void ReloadFromSettings()
@@ -348,64 +258,33 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         var settings  = settingsStore.Settings;
         var patchPath = AppPaths.ResolvePatchPath(settings.Game.PatchPath, appPaths.RoamingPath);
 
-        isReloading = true;
-        try
-        {
-            GamePath   = settings.Game.GamePath?.FullName ?? string.Empty;
-            PatchPath  = patchPath.FullName;
-            WeGamePath = settings.Game.WeGamePath?.FullName ?? string.Empty;
+        GamePath   = settings.Game.GamePath?.FullName ?? string.Empty;
+        PatchPath  = patchPath.FullName;
+        WeGamePath = settings.Game.WeGamePath?.FullName ?? string.Empty;
 
-            AskBeforePatching                           = settings.Patch.AskBeforePatchInstall;
-            ExitLauncherAfterGameExit                   = settings.Game.ExitLauncherWhenGameExit;
-            KeepPatches                                 = settings.Patch.KeepPatches;
-            AutoLoginToLastAccount                      = settings.Login.AutoLoginToLastAccount;
-            RequireDeviceProfileSetupForNewAccountLogin = settings.Login.RequireDeviceProfileSetupForNewLogin;
-            RequireDeviceProfileSetupForQRCodeLogin     = settings.Login.RequireDeviceProfileSetupForQRCodeLogin;
-            DalamudInjectionDelayMs                     = settings.Dalamud.InjectionDelayMS;
-            ManualInjectDelayMs                         = settings.Dalamud.ManualInjectDelayMs;
-            EnableHooks                                 = settings.Dalamud.Enabled;
-            LaunchArgs                                  = settings.Game.AdditionalLaunchArgs ?? string.Empty;
-            DpiAwarenessIndex                           = (int)settings.Game.DPIAwareness;
-            VersionLabelText                            = $"XIVLauncher - v{AppUtil.GetAssemblyVersion()}";
-            CommitLabelText                             = $"{AppUtil.GetGitHash()}";
-            SpeedLimitMb                                = (decimal)settings.Patch.SpeedLimitBytes / BYTES_TO_MB;
-            SelectedCredType                            = credentialService.CurrentCredType;
-            SelectedAppearanceMode                      = settings.UI.AppearanceMode;
-            SelectedThemeAccent                         = settings.UI.Accent;
-        }
-        finally
-        {
-            isReloading = false;
-        }
+        AskBeforePatching                           = settings.Patch.AskBeforePatchInstall;
+        ExitLauncherAfterGameExit                   = settings.Game.ExitLauncherWhenGameExit;
+        KeepPatches                                 = settings.Patch.KeepPatches;
+        AutoLoginToLastAccount                      = settings.Login.AutoLoginToLastAccount;
+        RequireDeviceProfileSetupForNewAccountLogin = settings.Login.RequireDeviceProfileSetupForNewLogin;
+        RequireDeviceProfileSetupForQRCodeLogin     = settings.Login.RequireDeviceProfileSetupForQRCodeLogin;
+        DalamudInjectionDelayMs                     = settings.Dalamud.InjectionDelayMS;
+        ManualInjectDelayMs                         = settings.Dalamud.ManualInjectDelayMs;
+        EnableHooks                                 = settings.Dalamud.Enabled;
+        LaunchArgs                                  = settings.Game.AdditionalLaunchArgs ?? string.Empty;
+        DpiAwarenessIndex                           = (int)settings.Game.DPIAwareness;
+        VersionLabelText                            = $"XIVLauncher - v{AppUtil.GetAssemblyVersion()}";
+        CommitLabelText                             = $"{AppUtil.GetGitHash()}";
+        SpeedLimitMb                                = (decimal)settings.Patch.SpeedLimitBytes / BYTES_TO_MB;
+        SelectedCredType                            = credentialService.CurrentCredType;
 
         ReplaceCompanionAppEntries(settings.CompanionApp.CompanionAppList ?? []);
         RefreshGamePathWarning(GamePath);
         _ = RefreshCredTypeOptionsAsync();
     }
 
-    public void RevertThemePreview()
-    {
-        var ui = settingsStore.Settings.UI;
-
-        isReloading = true;
-        try
-        {
-            SelectedAppearanceMode = ui.AppearanceMode;
-            SelectedThemeAccent    = ui.Accent;
-        }
-        finally
-        {
-            isReloading = false;
-        }
-
-        ThemeManager.Apply(ui.AppearanceMode, ui.Accent);
-    }
-
     public async Task<bool> SaveToSettingsAsync()
     {
-        var selectedAppearanceMode = SelectedAppearanceMode;
-        var selectedThemeAccent    = SelectedThemeAccent;
-
         if (string.Equals(GamePath,   PatchPath, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(WeGamePath, PatchPath, StringComparison.OrdinalIgnoreCase))
         {
@@ -468,8 +347,6 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
                                                null :
                                                new DirectoryInfo(WeGamePath);
                 settings.Account.CredType = credTypeApplyResult.AppliedCredType;
-                settings.UI.AppearanceMode = selectedAppearanceMode;
-                settings.UI.Accent         = selectedThemeAccent;
             }
         );
 

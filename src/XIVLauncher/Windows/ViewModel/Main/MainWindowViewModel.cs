@@ -20,6 +20,7 @@ using XIVLauncher.Login.Session;
 using XIVLauncher.Login.Workflow;
 using XIVLauncher.Settings;
 using XIVLauncher.Startup;
+using XIVLauncher.Themes;
 using XIVLauncher.Windows.Dialogs;
 using XIVLauncher.Windows.Presenters;
 using XIVLauncher.Windows.Services;
@@ -49,6 +50,7 @@ internal partial class MainWindowViewModel : ObservableObject
     private readonly StartupContext         startupContext;
 
     private LoginCardType injectModeSourceCard = LoginCardType.MainPage;
+    private bool          isInitializingTheme;
 
     public MainWindowViewModel
     (
@@ -157,6 +159,8 @@ internal partial class MainWindowViewModel : ObservableObject
             DalamudStatus.RefreshCommandState();
         };
         settings.SettingsSaved += (_, _) => News.RefreshNow();
+
+        InitializeThemeSelection();
     }
 
     public SettingsWindowViewModel Settings { get; }
@@ -923,6 +927,92 @@ internal partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     public partial string LoadingDialogMessage { get; set; } = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAppearanceSystem), nameof(IsAppearanceLight), nameof(IsAppearanceDark))]
+    public partial AppearanceMode SelectedAppearanceMode { get; set; } = AppearanceMode.Dark;
+
+    partial void OnSelectedAppearanceModeChanged
+    (
+        AppearanceMode value
+    )
+    {
+        if (!isInitializingTheme)
+            ApplyAndSaveTheme(value, SelectedThemeAccent);
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentPurple))]
+    public partial ThemeAccent SelectedThemeAccent { get; set; } = ThemeAccent.Orange;
+
+    partial void OnSelectedThemeAccentChanged
+    (
+        ThemeAccent value
+    )
+    {
+        if (!isInitializingTheme)
+            ApplyAndSaveTheme(SelectedAppearanceMode, value);
+    }
+
+    public bool IsAppearanceSystem
+    {
+        get => SelectedAppearanceMode == AppearanceMode.System;
+        set
+        {
+            if (value)
+                SelectedAppearanceMode = AppearanceMode.System;
+        }
+    }
+
+    public bool IsAppearanceLight
+    {
+        get => SelectedAppearanceMode == AppearanceMode.Light;
+        set
+        {
+            if (value)
+                SelectedAppearanceMode = AppearanceMode.Light;
+        }
+    }
+
+    public bool IsAppearanceDark
+    {
+        get => SelectedAppearanceMode == AppearanceMode.Dark;
+        set
+        {
+            if (value)
+                SelectedAppearanceMode = AppearanceMode.Dark;
+        }
+    }
+
+    public bool IsAccentOrange
+    {
+        get => SelectedThemeAccent == ThemeAccent.Orange;
+        set
+        {
+            if (value)
+                SelectedThemeAccent = ThemeAccent.Orange;
+        }
+    }
+
+    public bool IsAccentBlue
+    {
+        get => SelectedThemeAccent == ThemeAccent.Blue;
+        set
+        {
+            if (value)
+                SelectedThemeAccent = ThemeAccent.Blue;
+        }
+    }
+
+    public bool IsAccentPurple
+    {
+        get => SelectedThemeAccent == ThemeAccent.Purple;
+        set
+        {
+            if (value)
+                SelectedThemeAccent = ThemeAccent.Purple;
+        }
+    }
+
     #endregion
 
     #region 私有辅助
@@ -938,6 +1028,50 @@ internal partial class MainWindowViewModel : ObservableObject
 
     private void HideLoadingDialog() =>
         IsLoadingDialogOpen = false;
+
+    private void InitializeThemeSelection()
+    {
+        var ui = settingsStore.Settings.UI;
+
+        isInitializingTheme = true;
+        try
+        {
+            SelectedAppearanceMode = ui.AppearanceMode;
+            SelectedThemeAccent    = ui.Accent;
+        }
+        finally
+        {
+            isInitializingTheme = false;
+        }
+    }
+
+    private void ApplyAndSaveTheme
+    (
+        AppearanceMode mode,
+        ThemeAccent    accent
+    )
+    {
+        ThemeManager.Apply(mode, accent);
+
+        try
+        {
+            settingsStore.Update
+            (settings =>
+                {
+                    settings.UI.AppearanceMode = mode;
+                    settings.UI.Accent         = accent;
+                }
+            );
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "保存外观配置失败");
+
+            var saved = settingsStore.Settings.UI;
+            InitializeThemeSelection();
+            ThemeManager.Apply(saved.AppearanceMode, saved.Accent);
+        }
+    }
 
     private XIVAccountType ResolveAccountType() =>
         CurrentGameLaunchContext?.AccountType ?? accountService.CurrentAccount?.AccountType ?? LoginPage.LoginTypeOption.LoginType.ToAccountType(XIVAccountType.Sdo);

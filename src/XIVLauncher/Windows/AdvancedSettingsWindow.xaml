@@ -60,6 +60,7 @@
                 <Button Content="确认"
                         Width="100"
                         HorizontalAlignment="Right"
+                        materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                         Click="CloseButton_OnClick" />
             </StackPanel>
             </Border>

@@ -20,7 +20,6 @@ public partial class SettingsWindow
     private SettingsWindowViewModel ViewModel => (SettingsWindowViewModel)DataContext;
 
     private readonly IDialogService dialogService;
-    private          bool           isSaved;
     private          bool           isSaving;
 
     internal SettingsWindow(SettingsWindowViewModel viewModel, IDialogService dialogService)
@@ -47,7 +46,6 @@ public partial class SettingsWindow
             if (!await ViewModel.SaveToSettingsAsync())
                 return;
 
-            isSaved  = true;
             isSaving = false;
             Close();
         }
@@ -74,14 +72,6 @@ public partial class SettingsWindow
         }
 
         base.OnClosing(e);
-    }
-
-    protected override void OnClosed(EventArgs e)
-    {
-        if (!isSaved)
-            ViewModel.RevertThemePreview();
-
-        base.OnClosed(e);
     }
 
     private void CompanionAppListView_OnMouseUp(object sender, MouseButtonEventArgs e)

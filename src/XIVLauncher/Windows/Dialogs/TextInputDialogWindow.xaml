@@ -80,13 +80,15 @@
                             Command="{Binding CancelCommand}"
                             Content="{Binding CancelText}"
                             IsCancel="True"
-                            Style="{StaticResource MaterialDesignOutlinedButton}" />
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}" />
                     <Button MinWidth="100"
                             Margin="12,0,0,0"
                             Command="{Binding ConfirmCommand}"
                             Content="{Binding ConfirmText}"
                             IsDefault="True"
-                            Style="{StaticResource MaterialDesignRaisedButton}" />
+                            Style="{StaticResource MaterialDesignRaisedButton}"
+                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}" />
                 </StackPanel>
             </Grid>
         </materialDesign:Card>

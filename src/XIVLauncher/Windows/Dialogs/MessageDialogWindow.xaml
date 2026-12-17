@@ -40,6 +40,7 @@
                TargetType="Button">
             <Setter Property="MinWidth" Value="100" />
             <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
         </Style>
 
         <Style x:Key="SecondaryDialogButtonStyle"
@@ -47,6 +48,7 @@
                TargetType="Button">
             <Setter Property="MinWidth" Value="100" />
             <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
         </Style>
 
         <Style x:Key="DestructiveDialogButtonStyle"
@@ -56,6 +58,7 @@
             <Setter Property="Margin" Value="12,0,0,0" />
             <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Status.Danger}" />
             <Setter Property="Foreground" Value="{DynamicResource App.Brush.Status.Danger}" />
+            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
         </Style>
     </Window.Resources>
 
@@ -174,26 +177,31 @@
                                 Command="{Binding CopyDetailsCommand}"
                                 Content="{Binding CopyDetailsText}"
                                 Style="{StaticResource MaterialDesignFlatButton}"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Visibility="{Binding ShowCopyDetails, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <Button Margin="0,0,8,8"
                                 Command="{Binding PackTroubleshootingCommand}"
                                 Content="{Binding PackTroubleshootingText}"
                                 Style="{StaticResource MaterialDesignFlatButton}"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Visibility="{Binding ShowPackTroubleshooting, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <Button Margin="0,0,8,8"
                                 Command="{Binding OpenGitHubIssueCommand}"
                                 Content="GitHub"
                                 Style="{StaticResource MaterialDesignFlatButton}"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Visibility="{Binding ShowGitHubIssue, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <Button Margin="0,0,8,8"
                                 Command="{Binding OpenDiscordCommand}"
                                 Content="Discord"
                                 Style="{StaticResource MaterialDesignFlatButton}"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Visibility="{Binding ShowDiscord, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <Button Margin="0,0,8,8"
                                 Command="{Binding OpenOfficialLauncherCommand}"
                                 Content="官方启动器"
                                 Style="{StaticResource MaterialDesignFlatButton}"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Visibility="{Binding ShowOfficialLauncher, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </WrapPanel>
 

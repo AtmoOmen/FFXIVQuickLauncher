@@ -41,6 +41,8 @@ public partial class LoginCardControl
     /// </summary>
     public event EventHandler? ClearCurrentAccountRequested;
 
+    private DateTime appearancePopupClosedAt;
+
     private MainWindowViewModel? ViewModel => DataContext as MainWindowViewModel;
 
     public LoginCardControl()
@@ -62,6 +64,25 @@ public partial class LoginCardControl
         RoutedEventArgs e
     ) =>
         SettingsRequested?.Invoke(this, e);
+
+    private void AppearanceButton_OnClick
+    (
+        object          sender,
+        RoutedEventArgs e
+    )
+    {
+        if ((DateTime.Now - appearancePopupClosedAt).TotalMilliseconds < 180)
+            return;
+
+        AppearancePopup.IsOpen = !AppearancePopup.IsOpen;
+    }
+
+    private void AppearancePopup_OnClosed
+    (
+        object?   sender,
+        EventArgs e
+    ) =>
+        appearancePopupClosedAt = DateTime.Now;
 
     private void GameMaintenanceButton_OnClick
     (
