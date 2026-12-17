@@ -91,11 +91,12 @@ public sealed class LoadingAnimation : FrameworkElement
         animation.KeyFrames.Add(new LinearDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
         animation.KeyFrames.Add(new EasingDoubleKeyFrame(to,   KeyTime.FromTimeSpan(TimeSpan.FromSeconds(LOOP_SECONDS / 2))) { EasingFunction = easing });
         animation.KeyFrames.Add(new EasingDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(LOOP_SECONDS))) { EasingFunction     = easing });
+        Timeline.SetDesiredFrameRate(animation, 60);
 
         return animation;
     }
 
-    private static Geometry CreateArcGeometry()
+    private static PathGeometry CreateArcGeometry()
     {
         var figure = new PathFigure
         {
@@ -157,10 +158,8 @@ public sealed class LoadingAnimation : FrameworkElement
         return freezable;
     }
 
-    private void ApplyCurrentThemeColor()
-    {
+    private void ApplyCurrentThemeColor() =>
         RenderContent(ThemeManager.CurrentAccentColor);
-    }
 
     private void RenderContent(Color tint)
     {
@@ -213,6 +212,7 @@ public sealed class LoadingAnimation : FrameworkElement
         {
             RepeatBehavior = RepeatBehavior.Forever
         };
+        Timeline.SetDesiredFrameRate(rotation, 60);
 
         return
         [

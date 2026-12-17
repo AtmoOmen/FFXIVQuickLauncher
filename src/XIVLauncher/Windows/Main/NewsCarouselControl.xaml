@@ -25,7 +25,7 @@
                 IsHitTestVisible="False" />
             <Rectangle RadiusX="{StaticResource App.RadiusValue.Card}" RadiusY="{StaticResource App.RadiusValue.Card}"
                        Cursor="Hand"
-                       RenderOptions.BitmapScalingMode="HighQuality"
+                       RenderOptions.BitmapScalingMode="Linear"
                        MouseUp="BannerCard_MouseUp">
                 <Rectangle.Fill>
                     <ImageBrush x:Name="BannerBrush"
@@ -82,7 +82,7 @@
                                                 Value="1" />
                                         <Trigger.EnterActions>
                                             <BeginStoryboard>
-                                                <Storyboard>
+                                                <Storyboard Timeline.DesiredFrameRate="60">
                                                     <DoubleAnimation
                                                         Storyboard.TargetName="DotBorder"
                                                         Storyboard.TargetProperty="Width"
@@ -96,7 +96,7 @@
                                         </Trigger.EnterActions>
                                         <Trigger.ExitActions>
                                             <BeginStoryboard>
-                                                <Storyboard>
+                                                <Storyboard Timeline.DesiredFrameRate="60">
                                                     <DoubleAnimation
                                                         Storyboard.TargetName="DotBorder"
                                                         Storyboard.TargetProperty="Width"

@@ -45,9 +45,10 @@ public partial class NewsListControl
     /// </summary>
     public void ShowLoading()
     {
-        LoadingPanel.Visibility  = Visibility.Visible;
-        ErrorPanel.Visibility    = Visibility.Collapsed;
-        StatusOverlay.Visibility = Visibility.Visible;
+        LoadingProgressBar.IsIndeterminate = true;
+        LoadingPanel.Visibility            = Visibility.Visible;
+        ErrorPanel.Visibility              = Visibility.Collapsed;
+        StatusOverlay.Visibility           = Visibility.Visible;
     }
 
     /// <summary>
@@ -58,10 +59,11 @@ public partial class NewsListControl
         string message
     )
     {
-        ErrorText.Text           = message;
-        LoadingPanel.Visibility  = Visibility.Collapsed;
-        ErrorPanel.Visibility    = Visibility.Visible;
-        StatusOverlay.Visibility = Visibility.Visible;
+        ErrorText.Text                     = message;
+        LoadingProgressBar.IsIndeterminate = false;
+        LoadingPanel.Visibility            = Visibility.Collapsed;
+        ErrorPanel.Visibility              = Visibility.Visible;
+        StatusOverlay.Visibility           = Visibility.Visible;
     }
 
     /// <summary>
@@ -73,9 +75,10 @@ public partial class NewsListControl
         IReadOnlyList<News> topicItems
     )
     {
-        announcements            = announcementItems;
-        topics                   = topicItems;
-        StatusOverlay.Visibility = Visibility.Collapsed;
+        announcements                      = announcementItems;
+        topics                             = topicItems;
+        LoadingProgressBar.IsIndeterminate = false;
+        StatusOverlay.Visibility           = Visibility.Collapsed;
 
         RebuildVisibleItems();
     }

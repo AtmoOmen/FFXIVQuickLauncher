@@ -24,12 +24,15 @@
             <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter TargetName="ButtonBackdrop" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
-                    <Setter TargetName="ButtonIcon" Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                    <Setter TargetName="ButtonIcon" Property="Foreground"
+                            Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                     <Setter TargetName="ButtonIcon" Property="Opacity" Value="1" />
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
-                    <Setter TargetName="ButtonBackdrop" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
-                    <Setter TargetName="ButtonIcon" Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                    <Setter TargetName="ButtonBackdrop" Property="Background"
+                            Value="{DynamicResource App.Brush.Pressed}" />
+                    <Setter TargetName="ButtonIcon" Property="Foreground"
+                            Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                     <Setter TargetName="ButtonIcon" Property="Opacity" Value="1" />
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
@@ -65,7 +68,8 @@
                                     <Condition Property="IsMouseOver" Value="True" />
                                     <Condition Property="IsChecked" Value="False" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="TabBackdrop" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                                <Setter TargetName="TabBackdrop" Property="Background"
+                                        Value="{DynamicResource App.Brush.Hover}" />
                                 <Setter TargetName="TabText" Property="Opacity" Value="0.95" />
                             </MultiTrigger>
                             <MultiTrigger>
@@ -73,11 +77,13 @@
                                     <Condition Property="IsPressed" Value="True" />
                                     <Condition Property="IsChecked" Value="False" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="TabBackdrop" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
+                                <Setter TargetName="TabBackdrop" Property="Background"
+                                        Value="{DynamicResource App.Brush.Pressed}" />
                                 <Setter TargetName="TabText" Property="Opacity" Value="1" />
                             </MultiTrigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="TabBackdrop" Property="Background" Value="{DynamicResource App.Brush.Accent.Subtle}" />
+                                <Setter TargetName="TabBackdrop" Property="Background"
+                                        Value="{DynamicResource App.Brush.Accent.Subtle}" />
                                 <Setter TargetName="TabText" Property="Opacity" Value="1" />
                                 <Setter TargetName="TabText" Property="FontWeight" Value="SemiBold" />
                                 <Setter TargetName="TabText" Property="Foreground"
@@ -133,7 +139,8 @@
                     <Setter TargetName="HeaderRoot" Property="Margin" Value="4,2,4,3" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsAnnouncement}" Value="False">
-                    <Setter TargetName="HeaderBar" Property="Background" Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
+                    <Setter TargetName="HeaderBar" Property="Background"
+                            Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -165,7 +172,8 @@
                 </Grid.ToolTip>
 
                 <!-- 置顶维护底色 -->
-                <Border x:Name="PinnedBackground" CornerRadius="{StaticResource App.Radius.SubItem}" Background="{DynamicResource App.Brush.News.Pinned.Background}" Visibility="Collapsed" />
+                <Border x:Name="PinnedBackground" CornerRadius="{StaticResource App.Radius.SubItem}"
+                        Background="{DynamicResource App.Brush.News.Pinned.Background}" Visibility="Collapsed" />
 
                 <!-- 悬停底色 -->
                 <Border x:Name="HoverBackground" CornerRadius="{StaticResource App.Radius.SubItem}" Opacity="0"
@@ -244,27 +252,40 @@
                     <Setter TargetName="Badge" Property="Visibility" Value="Visible" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding BadgeKind}" Value="Maintenance">
-                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource App.Brush.News.Maintenance.Background}" />
-                    <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource App.Brush.News.Maintenance.Border}" />
-                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="{DynamicResource App.Brush.News.Maintenance.Foreground}" />
+                    <Setter TargetName="Badge" Property="Background"
+                            Value="{DynamicResource App.Brush.News.Maintenance.Background}" />
+                    <Setter TargetName="Badge" Property="BorderBrush"
+                            Value="{DynamicResource App.Brush.News.Maintenance.Border}" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground"
+                            Value="{DynamicResource App.Brush.News.Maintenance.Foreground}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding BadgeKind}" Value="Incident">
-                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource App.Brush.News.Incident.Background}" />
-                    <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource App.Brush.News.Incident.Border}" />
-                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="{DynamicResource App.Brush.News.Incident.Foreground}" />
+                    <Setter TargetName="Badge" Property="Background"
+                            Value="{DynamicResource App.Brush.News.Incident.Background}" />
+                    <Setter TargetName="Badge" Property="BorderBrush"
+                            Value="{DynamicResource App.Brush.News.Incident.Border}" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground"
+                            Value="{DynamicResource App.Brush.News.Incident.Foreground}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding BadgeKind}" Value="Hotfix">
-                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource App.Brush.News.Hotfix.Background}" />
-                    <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource App.Brush.News.Hotfix.Border}" />
-                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="{DynamicResource App.Brush.News.Hotfix.Foreground}" />
+                    <Setter TargetName="Badge" Property="Background"
+                            Value="{DynamicResource App.Brush.News.Hotfix.Background}" />
+                    <Setter TargetName="Badge" Property="BorderBrush"
+                            Value="{DynamicResource App.Brush.News.Hotfix.Border}" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground"
+                            Value="{DynamicResource App.Brush.News.Hotfix.Foreground}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding BadgeKind}" Value="Event">
-                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource App.Brush.News.Event.Background}" />
-                    <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource App.Brush.News.Event.Border}" />
-                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="{DynamicResource App.Brush.News.Event.Foreground}" />
+                    <Setter TargetName="Badge" Property="Background"
+                            Value="{DynamicResource App.Brush.News.Event.Background}" />
+                    <Setter TargetName="Badge" Property="BorderBrush"
+                            Value="{DynamicResource App.Brush.News.Event.Border}" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground"
+                            Value="{DynamicResource App.Brush.News.Event.Foreground}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                    <Setter TargetName="DateLabel" Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                    <Setter TargetName="DateLabel" Property="Foreground"
+                            Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                     <Setter TargetName="DateLabel" Property="Opacity" Value="1" />
                     <Setter TargetName="DateLabel" Property="FontWeight" Value="SemiBold" />
                     <Setter TargetName="TitleLabel" Property="FontWeight" Value="Medium" />
@@ -311,12 +332,15 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <materialDesign:Card
-        Margin="0"
-        HorizontalAlignment="Stretch"
-        VerticalAlignment="Stretch"
-        UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
-        materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}">
+    <Grid>
+        <materialDesign:Card
+            Margin="0"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
+            materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}"
+            IsHitTestVisible="False" />
+
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -401,8 +425,9 @@
                                 Orientation="Horizontal"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center">
-                        <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
-                                     IsIndeterminate="True"
+                        <ProgressBar x:Name="LoadingProgressBar"
+                                     Style="{StaticResource MaterialDesignCircularProgressBar}"
+                                     IsIndeterminate="False"
                                      Width="16" Height="16"
                                      Margin="0,0,8,0" />
                         <TextBlock Text="正在获取官方公告…"
@@ -429,5 +454,5 @@
                 </Grid>
             </Grid>
         </Grid>
-    </materialDesign:Card>
+    </Grid>
 </UserControl>
