@@ -159,20 +159,6 @@
                                                  UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
                                                  materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Popup}">
                             <materialDesign:Card.Resources>
-                                <Style x:Key="AppearanceOptionFocusVisualStyle">
-                                    <Setter Property="Control.Template">
-                                        <Setter.Value>
-                                            <ControlTemplate>
-                                                <Border Margin="-2"
-                                                        BorderBrush="{DynamicResource MaterialDesign.Brush.Primary}"
-                                                        BorderThickness="1.5"
-                                                        CornerRadius="10"
-                                                        SnapsToDevicePixels="True" />
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                </Style>
-
                                 <Style x:Key="AppearanceOptionCardStyle" TargetType="RadioButton">
                                     <Setter Property="Background" Value="{DynamicResource App.Brush.Surface}" />
                                     <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Border}" />
@@ -180,7 +166,7 @@
                                     <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
                                     <Setter Property="Padding" Value="6,8" />
                                     <Setter Property="Cursor" Value="Hand" />
-                                    <Setter Property="FocusVisualStyle" Value="{StaticResource AppearanceOptionFocusVisualStyle}" />
+                                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                                     <Setter Property="HorizontalContentAlignment" Value="Center" />
                                     <Setter Property="VerticalContentAlignment" Value="Center" />
                                     <Setter Property="Template">
@@ -214,6 +200,16 @@
                                                         </MultiTrigger.Conditions>
                                                         <Setter TargetName="CardBorder" Property="Background"
                                                                 Value="{DynamicResource App.Brush.Pressed}" />
+                                                        <Setter TargetName="CardBorder" Property="BorderBrush"
+                                                                Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                    </MultiTrigger>
+                                                    <MultiTrigger>
+                                                        <MultiTrigger.Conditions>
+                                                            <Condition Property="IsKeyboardFocused" Value="True" />
+                                                            <Condition Property="IsChecked" Value="False" />
+                                                        </MultiTrigger.Conditions>
+                                                        <Setter TargetName="CardBorder" Property="Background"
+                                                                Value="{DynamicResource App.Brush.Hover}" />
                                                         <Setter TargetName="CardBorder" Property="BorderBrush"
                                                                 Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                                                     </MultiTrigger>
