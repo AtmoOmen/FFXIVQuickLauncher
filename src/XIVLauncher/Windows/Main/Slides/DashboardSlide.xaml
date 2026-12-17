@@ -26,7 +26,7 @@
 
         <!-- 核心：账号身份 + 启动 -->
         <StackPanel Grid.Row="0" VerticalAlignment="Center">
-            <Border CornerRadius="12"
+            <Border CornerRadius="{StaticResource App.Radius.Card}"
                     Background="{DynamicResource App.Brush.Surface}"
                     BorderBrush="{DynamicResource App.Brush.Border}"
                     BorderThickness="1"
@@ -61,7 +61,7 @@
                                 <ControlTemplate TargetType="{x:Type Button}">
                                     <Border x:Name="Bd"
                                             Background="Transparent"
-                                            CornerRadius="5"
+                                            CornerRadius="{StaticResource App.Radius.Badge}"
                                             Padding="6,2">
                                         <ContentPresenter HorizontalAlignment="Center"
                                                           VerticalAlignment="Center" />
@@ -99,7 +99,7 @@
                                 <ControlTemplate TargetType="{x:Type Button}">
                                     <Border x:Name="Bd"
                                             Background="Transparent"
-                                            CornerRadius="5"
+                                            CornerRadius="{StaticResource App.Radius.Badge}"
                                             Padding="6,1">
                                         <ContentPresenter HorizontalAlignment="Center"
                                                           VerticalAlignment="Center" />
@@ -300,8 +300,8 @@
 
             <materialDesign:Card x:Name="LaunchSplitCard"
                                  Height="56"
-                                 UniformCornerRadius="12"
-                                 materialDesign:ElevationAssist.Elevation="Dp2"
+                                 UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
+                                 materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}"
                                  Background="{DynamicResource MaterialDesign.Brush.Primary}"
                                  Margin="0,0,0,8">
                 <materialDesign:Card.ContextMenu>
@@ -621,8 +621,8 @@
                                          Background="{DynamicResource MaterialDesign.Brush.Background}"
                                          BorderBrush="{DynamicResource App.Brush.BorderStrong}"
                                          BorderThickness="1"
-                                         UniformCornerRadius="10"
-                                         materialDesign:ElevationAssist.Elevation="Dp6">
+                                         UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
+                                         materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Popup}">
                         <StackPanel Margin="5">
                             <TextBlock Text="官方账号"
                                        Style="{StaticResource DashboardSectionLabelStyle}"

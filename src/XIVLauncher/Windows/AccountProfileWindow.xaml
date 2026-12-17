@@ -102,11 +102,11 @@
 
                     <TextBlock Text="基本信息" FontSize="14" FontWeight="Bold" Margin="0,0,0,8" />
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                        <Border Background="{DynamicResource MaterialDesign.Brush.Card.Border}" CornerRadius="4"
+                        <Border Background="{DynamicResource App.Brush.SurfaceSubtle}" CornerRadius="{StaticResource App.Radius.Badge}"
                                 Padding="8,4" Margin="0,0,8,0">
                             <TextBlock Text="{Binding OriginalUserName}" FontSize="12" Opacity="0.8" />
                         </Border>
-                        <Border Background="{DynamicResource MaterialDesign.Brush.Card.Border}" CornerRadius="4"
+                        <Border Background="{DynamicResource App.Brush.SurfaceSubtle}" CornerRadius="{StaticResource App.Radius.Badge}"
                                 Padding="8,4">
                             <TextBlock Text="{Binding AccountType}" FontSize="12" Opacity="0.8" />
                         </Border>
@@ -119,8 +119,8 @@
                              Margin="0,0,0,24" />
 
                     <TextBlock Text="头像" FontSize="14" FontWeight="Bold" Margin="0,0,0,8" />
-                    <Border BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1"
-                            CornerRadius="6" Padding="12,10" Margin="0,0,0,12">
+                    <Border BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1"
+                            CornerRadius="{StaticResource App.Radius.Control}" Padding="12,10" Margin="0,0,0,12">
                         <TextBlock TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -140,7 +140,7 @@
 
                     <StackPanel Orientation="Horizontal">
                         <Button Style="{StaticResource MaterialDesignOutlinedButton}"
-                                materialDesign:ButtonAssist.CornerRadius="6"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Click="BrowseButton_OnClick"
                                 Margin="0,0,12,0"
                                 Padding="16,0"
@@ -151,7 +151,7 @@
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource MaterialDesignFlatButton}"
-                                materialDesign:ButtonAssist.CornerRadius="6"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Click="ClearButton_OnClick"
                                 Foreground="{DynamicResource App.Brush.Status.Danger}"
                                 IsEnabled="{Binding HasSelectedFile}"
@@ -169,20 +169,20 @@
 
             <!-- 底部操作按钮 -->
             <Grid Grid.Row="2" Margin="0,32,0,0">
-                <Border Height="1" Background="{DynamicResource MaterialDesign.Brush.Card.Border}"
-                        VerticalAlignment="Top" Margin="-28,0,-28,0" Opacity="0.5" />
+                <Border Height="1" Background="{DynamicResource App.Brush.Divider}"
+                        VerticalAlignment="Top" Margin="-28,0,-28,0" />
 
                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Margin="0,20,0,0">
                     <Button Content="取消"
                             Style="{StaticResource MaterialDesignOutlinedButton}"
-                            materialDesign:ButtonAssist.CornerRadius="6"
+                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                             Margin="0,0,12,0"
                             Width="96"
                             Height="36"
                             IsCancel="True" />
                     <Button Content="保存并应用"
                             Style="{StaticResource MaterialDesignRaisedButton}"
-                            materialDesign:ButtonAssist.CornerRadius="6"
+                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                             Width="128"
                             Height="36"
                             IsDefault="True"

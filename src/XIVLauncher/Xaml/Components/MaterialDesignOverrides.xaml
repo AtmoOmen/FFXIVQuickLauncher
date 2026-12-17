@@ -84,7 +84,7 @@
                         <Trigger Property="FrameworkContentElement.Tag" Value="CodeBlock">
                             <Setter Property="FontFamily" Value="Consolas, Courier New, monospace" />
                             <Setter Property="FontSize" Value="13" />
-                            <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Card.Border}" />
+                            <Setter Property="Background" Value="{DynamicResource App.Brush.SurfaceSubtle}" />
                             <Setter Property="Padding" Value="12,10" />
                             <Setter Property="Margin" Value="0,0,0,12" />
                         </Trigger>
@@ -146,7 +146,7 @@
                 <Style TargetType="{x:Type Table}">
                     <Setter Property="CellSpacing" Value="0" />
                     <Setter Property="BorderThickness" Value="0.5" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesign.Brush.Card.Border}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Border}" />
                     <Setter Property="Margin" Value="0,0,0,12" />
                 </Style>
 
@@ -154,19 +154,19 @@
                     <Style.Triggers>
                         <Trigger Property="FrameworkContentElement.Tag" Value="TableHeader">
                             <Setter Property="FontWeight" Value="SemiBold" />
-                            <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Card.Border}" />
+                            <Setter Property="Background" Value="{DynamicResource App.Brush.SurfaceSubtle}" />
                         </Trigger>
                     </Style.Triggers>
                 </Style>
 
                 <Style TargetType="{x:Type TableCell}">
                     <Setter Property="BorderThickness" Value="0.5" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesign.Brush.Card.Border}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Divider}" />
                     <Setter Property="Padding" Value="8,6" />
                     <Style.Triggers>
                         <DataTrigger Value="EvenTableRow"
                                      Binding="{Binding Path=Tag, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type TableRow}}}">
-                            <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Card.Border}" />
+                            <Setter Property="Background" Value="{DynamicResource App.Brush.Surface}" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>

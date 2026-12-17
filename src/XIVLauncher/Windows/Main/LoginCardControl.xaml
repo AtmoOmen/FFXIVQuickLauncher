@@ -23,8 +23,8 @@
             Margin="0"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
-            UniformCornerRadius="12"
-            materialDesign:ElevationAssist.Elevation="Dp4"
+            UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
+            materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.CardProminent}"
             IsHitTestVisible="False" />
 
         <Grid>

@@ -38,7 +38,7 @@
                                FontWeight="SemiBold" />
                 </StackPanel>
 
-                <materialDesign:Card UniformCornerRadius="8" Margin="0,0,0,24">
+                <materialDesign:Card UniformCornerRadius="{StaticResource App.RadiusValue.Card}" Margin="0,0,0,24">
                     <StackPanel Margin="16">
                         <CheckBox x:Name="TreatNonZeroExitCodeAsFailureCheckbox"
                                   Content="将非零退出码视为崩溃"

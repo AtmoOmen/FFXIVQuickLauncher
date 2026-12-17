@@ -30,7 +30,7 @@
                     Margin="0,0,0,12">
             <ComboBox x:Name="LoginTypeSelection"
                       Style="{StaticResource MaterialDesignOutlinedComboBox}"
-                      materialDesign:TextFieldAssist.TextFieldCornerRadius="10"
+                      materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                       materialDesign:HintAssist.Hint="登录方式"
                       Padding="12,12"
                       SelectionChanged="LoginTypeSelection_OnSelectionChanged"
@@ -65,7 +65,7 @@
                                                VerticalAlignment="Center" />
                                     <Separator Grid.Column="1"
                                                Margin="0,0,8,0"
-                                               Background="{DynamicResource MaterialDesign.Brush.Card.Border}"
+                                               Background="{DynamicResource App.Brush.Divider}"
                                                VerticalAlignment="Center" />
                                 </Grid>
                             </DataTemplate>
@@ -122,7 +122,7 @@
 
                                 <Border Background="{DynamicResource MaterialDesign.Brush.Primary}"
                                         Opacity="0.12"
-                                        CornerRadius="4" />
+                                        CornerRadius="{StaticResource App.Radius.Badge}" />
                                 <TextBlock HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
@@ -140,7 +140,7 @@
                   Visibility="{Binding LoginPage.IsUsernameVisible, Converter={StaticResource BoolToVis}}">
                 <TextBox x:Name="LoginUsername"
                          Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                         materialDesign:TextFieldAssist.TextFieldCornerRadius="10"
+                         materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                          materialDesign:HintAssist.Hint="{Binding LoginPage.UsernameHint}"
                          Padding="12,12"
                          TextChanged="LoginUsername_OnTextChanged"
@@ -152,7 +152,7 @@
                 <Border VerticalAlignment="Center"
                         HorizontalAlignment="Right"
                         Margin="0,0,10,0"
-                        CornerRadius="4"
+                        CornerRadius="{StaticResource App.Radius.Badge}"
                         Padding="6,2"
                         Background="{DynamicResource App.Brush.Accent.Subtle}"
                         Visibility="{Binding LoginPage.IsNewAccountBadgeVisible, Converter={StaticResource BoolToVis}}">
@@ -165,7 +165,7 @@
 
             <PasswordBox x:Name="LoginPassword"
                          Style="{StaticResource MaterialDesignOutlinedPasswordBox}"
-                         materialDesign:TextFieldAssist.TextFieldCornerRadius="10"
+                         materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                          materialDesign:HintAssist.Hint="{Binding LoginPage.PasswordHint}"
                          Padding="12,12"
                          PasswordChanged="LoginPassword_OnPasswordChanged"
@@ -199,8 +199,8 @@
                     Command="{Binding LoginPage.StartLoginCommand}"
                     IsEnabled="{Binding LoginPage.CanStartLogin}"
                     Style="{StaticResource MaterialDesignRaisedButton}"
-                    materialDesign:ButtonAssist.CornerRadius="12"
-                    materialDesign:ElevationAssist.Elevation="Dp2"
+                    materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Card}"
+                    materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}"
                     Height="44"
                     FontSize="15"
                     FontWeight="Bold">
@@ -246,7 +246,7 @@
                                Opacity="0.88"
                                VerticalAlignment="Center" />
                     <Border Grid.Column="2"
-                            CornerRadius="7"
+                            CornerRadius="{StaticResource App.Radius.Control}"
                             Padding="6,1"
                             Margin="0,0,4,0"
                             Background="{DynamicResource App.Brush.SurfaceSubtle}"

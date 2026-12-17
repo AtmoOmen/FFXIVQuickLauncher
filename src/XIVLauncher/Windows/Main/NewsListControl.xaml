@@ -12,7 +12,7 @@
 
         <ControlTemplate x:Key="NewsActionButtonTemplate" TargetType="Button">
             <Border x:Name="ButtonBackdrop"
-                    CornerRadius="6"
+                    CornerRadius="{StaticResource App.Radius.Control}"
                     Background="Transparent">
                 <materialDesign:PackIcon x:Name="ButtonIcon"
                                          Kind="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
@@ -60,7 +60,7 @@
                     <ControlTemplate TargetType="RadioButton">
                         <Grid>
                             <Border x:Name="TabBackdrop"
-                                    CornerRadius="6"
+                                    CornerRadius="{StaticResource App.Radius.Control}"
                                     Background="{DynamicResource MaterialDesign.Brush.Primary}"
                                     Opacity="0" />
                             <Border Padding="9,3">
@@ -165,10 +165,10 @@
                 </Grid.ToolTip>
 
                 <!-- 置顶维护底色 -->
-                <Border x:Name="PinnedBackground" CornerRadius="7" Background="{DynamicResource App.Brush.News.Pinned.Background}" Visibility="Collapsed" />
+                <Border x:Name="PinnedBackground" CornerRadius="{StaticResource App.Radius.Item}" Background="{DynamicResource App.Brush.News.Pinned.Background}" Visibility="Collapsed" />
 
                 <!-- 悬停底色 -->
-                <Border x:Name="HoverBackground" CornerRadius="7" Opacity="0"
+                <Border x:Name="HoverBackground" CornerRadius="{StaticResource App.Radius.Item}" Opacity="0"
                         Background="{DynamicResource MaterialDesign.Brush.Foreground}" />
 
                 <Border x:Name="PinnedBar"
@@ -210,7 +210,7 @@
                             Grid.Column="2"
                             Margin="0,0,5,0"
                             Padding="4,1"
-                            CornerRadius="4"
+                            CornerRadius="{StaticResource App.Radius.Badge}"
                             BorderThickness="1"
                             VerticalAlignment="Center"
                             Visibility="Collapsed">
@@ -315,8 +315,8 @@
         Margin="0"
         HorizontalAlignment="Stretch"
         VerticalAlignment="Stretch"
-        UniformCornerRadius="12"
-        materialDesign:ElevationAssist.Elevation="Dp2">
+        UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
+        materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />

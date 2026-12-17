@@ -18,7 +18,6 @@
     <SolidColorBrush x:Key="App.Brush.ScrollThumbHover" Color="#88FFFFFF" po:Freeze="True" />
 
     <!-- 强调色衍生默认兜底（运行时由 ThemeManager 按当前强调色动态覆盖） -->
-    <Color x:Key="App.Color.Accent.Primary">#FFFF9800</Color>
     <SolidColorBrush x:Key="App.Brush.Accent.Subtle" Color="#1EFF9800" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.Accent.Border" Color="#70FF9800" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.AccentSwatch.Orange" Color="#FF9800" po:Freeze="True" />

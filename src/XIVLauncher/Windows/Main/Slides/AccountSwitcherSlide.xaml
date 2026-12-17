@@ -29,7 +29,7 @@
                         <ControlTemplate TargetType="{x:Type Button}">
                             <Border x:Name="Bd"
                                     Background="{TemplateBinding Background}"
-                                    CornerRadius="6">
+                                    CornerRadius="{StaticResource App.Radius.Control}">
                                 <ContentPresenter HorizontalAlignment="Center"
                                                   VerticalAlignment="Center" />
                             </Border>
@@ -117,7 +117,7 @@
                                FontSize="14.5"
                                FontWeight="SemiBold"
                                VerticalAlignment="Center" />
-                    <Border CornerRadius="8"
+                    <Border CornerRadius="{StaticResource App.Radius.Control}"
                             Padding="6,1"
                             Margin="6,0,0,0"
                             Background="{DynamicResource App.Brush.SurfaceSubtle}"
@@ -139,7 +139,7 @@
             </Grid>
 
             <!-- 搜索模式: 圆角搜索胶囊 -->
-            <Border CornerRadius="8"
+            <Border CornerRadius="{StaticResource App.Radius.Control}"
                     Background="{DynamicResource App.Brush.Surface}"
                     BorderThickness="1"
                     Padding="8,0,2,0">
@@ -371,18 +371,18 @@
                                                 Background="{DynamicResource App.Brush.Surface}"
                                                 BorderBrush="{DynamicResource App.Brush.Border}"
                                                 BorderThickness="1"
-                                                CornerRadius="10" />
+                                                CornerRadius="{StaticResource App.Radius.Item}" />
                                         <Border x:Name="HoverBorder"
                                                 Background="{DynamicResource App.Brush.Hover}"
                                                 BorderBrush="{DynamicResource App.Brush.Accent.Border}"
                                                 BorderThickness="1"
-                                                CornerRadius="10"
+                                                CornerRadius="{StaticResource App.Radius.Item}"
                                                 Opacity="0" />
                                         <Border x:Name="SelectedBorder"
                                                 Background="{DynamicResource App.Brush.Accent.Subtle}"
                                                 BorderBrush="{DynamicResource MaterialDesign.Brush.Primary}"
                                                 BorderThickness="1"
-                                                CornerRadius="10"
+                                                CornerRadius="{StaticResource App.Radius.Item}"
                                                 Opacity="0" />
                                         <Border x:Name="SelectedIndicator"
                                                 Width="3"
@@ -560,7 +560,7 @@
                                 <!-- 状态微标行 -->
                                 <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
                                     <!-- WeGame 渠道微标 -->
-                                    <Border CornerRadius="4"
+                                    <Border CornerRadius="{StaticResource App.Radius.Badge}"
                                             Padding="5,1"
                                             Margin="0,0,4,0"
                                             Background="{DynamicResource App.Brush.Channel.WeGame.Background}"
@@ -572,7 +572,7 @@
                                     </Border>
 
                                     <!-- 免密快速登录微标 -->
-                                    <Border CornerRadius="4"
+                                    <Border CornerRadius="{StaticResource App.Radius.Badge}"
                                             Padding="5,1"
                                             Background="{DynamicResource App.Brush.Accent.Subtle}"
                                             Visibility="{Binding Account.QuickLoginEnabled, Converter={StaticResource BoolToVis}}">

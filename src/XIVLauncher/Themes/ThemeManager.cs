@@ -259,7 +259,6 @@ public static class ThemeManager
 
         var nextDictionary = new ResourceDictionary
         {
-            ["App.Color.Accent.Primary"]     = primaryColor,
             ["App.Brush.Accent.Subtle"]      = FreezeBrush(Color.FromArgb(subtleAlpha, primaryColor.R, primaryColor.G, primaryColor.B)),
             ["App.Brush.Accent.Border"]      = FreezeBrush(Color.FromArgb(borderAlpha, primaryColor.R, primaryColor.G, primaryColor.B)),
             ["App.Brush.AccentSwatch.Orange"] = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Orange)),

@@ -31,8 +31,8 @@
         <Grid.RenderTransform>
             <TranslateTransform x:Name="WindowAnimationLayerTransform" Y="20" />
         </Grid.RenderTransform>
-        <materialDesign:Card Background="{DynamicResource MaterialDesign.Brush.Background}" UniformCornerRadius="12"
-                             materialDesign:ElevationAssist.Elevation="Dp8">
+        <materialDesign:Card Background="{DynamicResource MaterialDesign.Brush.Background}" UniformCornerRadius="{StaticResource App.RadiusValue.Dialog}"
+                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Dialog}">
             <StackPanel Margin="24">
                 <TextBlock Style="{StaticResource MaterialDesignSubtitle1TextBlock}" FontWeight="SemiBold"
                            HorizontalAlignment="Center" Text="{Binding HeaderText}" Margin="0,0,0,24" />

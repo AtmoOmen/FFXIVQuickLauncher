@@ -106,7 +106,7 @@
                         Width="100"
                         HorizontalAlignment="Right"
                         Style="{StaticResource AnimatedRaisedButton}"
-                        materialDesign:ButtonAssist.CornerRadius="8" />
+                        materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}" />
             </Grid>
             </Grid>
         </Grid>

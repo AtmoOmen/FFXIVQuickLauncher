@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+                    xmlns:system="clr-namespace:System;assembly=mscorlib">
+
+    <!-- 圆角阶梯（按组件角色分，仅给实际用到 Double 的档位配双类型） -->
+    <CornerRadius x:Key="App.Radius.Badge">4</CornerRadius>
+    <CornerRadius x:Key="App.Radius.Control">8</CornerRadius>
+    <CornerRadius x:Key="App.Radius.Item">8</CornerRadius>
+    <CornerRadius x:Key="App.Radius.Card">12</CornerRadius>
+    <system:Double x:Key="App.RadiusValue.Card">12</system:Double>
+    <system:Double x:Key="App.RadiusValue.Dialog">16</system:Double>
+
+    <!-- 阴影层级（保留主登录卡 Dp4 主次区分） -->
+    <materialDesign:Elevation x:Key="App.Elevation.Card">Dp2</materialDesign:Elevation>
+    <materialDesign:Elevation x:Key="App.Elevation.CardProminent">Dp4</materialDesign:Elevation>
+    <materialDesign:Elevation x:Key="App.Elevation.Popup">Dp6</materialDesign:Elevation>
+    <materialDesign:Elevation x:Key="App.Elevation.Dialog">Dp8</materialDesign:Elevation>
+
+</ResourceDictionary>

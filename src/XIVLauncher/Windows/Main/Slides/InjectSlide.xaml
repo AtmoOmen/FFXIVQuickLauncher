@@ -18,7 +18,7 @@
         <StackPanel>
             <ComboBox x:Name="ProcessSelection"
                       Style="{StaticResource MaterialDesignOutlinedComboBox}"
-                      materialDesign:TextFieldAssist.TextFieldCornerRadius="8"
+                      materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                       materialDesign:HintAssist.Hint="{Binding InjectPage.ProcessSelectionHint}"
                       ItemsSource="{Binding InjectPage.FFXIVProcesses}"
                       SelectedItem="{Binding InjectPage.SelectedProcess}"

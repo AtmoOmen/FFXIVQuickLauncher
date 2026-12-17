@@ -24,13 +24,13 @@
     <components:ChromeWindow.Resources>
         <ResourceDictionary>
             <Style x:Key="CardButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignOutlinedButton}">
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="6" />
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
                 <Setter Property="Height" Value="36" />
                 <Setter Property="Padding" Value="14,0" />
             </Style>
 
             <Style x:Key="ToolButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignFlatButton}">
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="6" />
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
                 <Setter Property="Height" Value="36" />
                 <Setter Property="Padding" Value="14,0" />
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
@@ -38,7 +38,7 @@
 
             <Style x:Key="RefreshButtonStyle" TargetType="Button"
                    BasedOn="{StaticResource MaterialDesignOutlinedButton}">
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="6" />
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
                 <Setter Property="Height" Value="36" />
                 <Setter Property="Padding" Value="12,0" />
                 <Setter Property="MinWidth" Value="72" />
@@ -125,9 +125,9 @@
 
                     <!-- 标题 -->
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
-                        <Border Width="40" Height="40" CornerRadius="10" VerticalAlignment="Center"
+                        <Border Width="40" Height="40" CornerRadius="{StaticResource App.Radius.Control}" VerticalAlignment="Center"
                                 Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                                BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1">
+                                BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1">
                             <materialDesign:PackIcon Kind="MonitorDashboard" Width="20" Height="20"
                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
                                                      Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
@@ -141,9 +141,9 @@
 
                     <!-- 卡片 1：账号独立设置 -->
                     <Grid Margin="0,0,0,16" Visibility="{Binding AccountModeSectionVisibility}">
-                        <materialDesign:Card UniformCornerRadius="12" ClipContent="True"
+                        <materialDesign:Card UniformCornerRadius="{StaticResource App.RadiusValue.Card}" ClipContent="True"
                                              Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                                             materialDesign:ElevationAssist.Elevation="Dp2">
+                                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}">
                             <StackPanel Margin="24,20">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
                                     <materialDesign:PackIcon Kind="AccountCogOutline"
@@ -175,15 +175,15 @@
                                 </StackPanel>
                             </StackPanel>
                         </materialDesign:Card>
-                        <Border IsHitTestVisible="False" CornerRadius="12" Opacity="0.5"
-                                BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1" />
+                        <Border IsHitTestVisible="False" CornerRadius="{StaticResource App.Radius.Card}"
+                                BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1" />
                     </Grid>
 
                     <!-- 卡片 2：设备信息预设 -->
                     <Grid Margin="0,0,0,16">
-                        <materialDesign:Card UniformCornerRadius="12" ClipContent="True"
+                        <materialDesign:Card UniformCornerRadius="{StaticResource App.RadiusValue.Card}" ClipContent="True"
                                              Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                                             materialDesign:ElevationAssist.Elevation="Dp2">
+                                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}">
                             <StackPanel Margin="24,20">
                                 <Grid Margin="0,0,0,20">
                                     <Grid.ColumnDefinitions>
@@ -244,15 +244,15 @@
                                 </Grid>
                             </StackPanel>
                         </materialDesign:Card>
-                        <Border IsHitTestVisible="False" CornerRadius="12" Opacity="0.5"
-                                BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1" />
+                        <Border IsHitTestVisible="False" CornerRadius="{StaticResource App.Radius.Card}"
+                                BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1" />
                     </Grid>
 
                     <!-- 卡片 3：设备信息详情 -->
                     <Grid Margin="0,0,0,0">
-                        <materialDesign:Card UniformCornerRadius="12" ClipContent="True"
+                        <materialDesign:Card UniformCornerRadius="{StaticResource App.RadiusValue.Card}" ClipContent="True"
                                              Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                                             materialDesign:ElevationAssist.Elevation="Dp2">
+                                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}">
                             <StackPanel Margin="24,20" IsEnabled="{Binding CanEditDeviceDetails}">
                                 <Grid Margin="0,0,0,20">
                                     <Grid.ColumnDefinitions>
@@ -384,8 +384,8 @@
 
                             </StackPanel>
                         </materialDesign:Card>
-                        <Border IsHitTestVisible="False" CornerRadius="12" Opacity="0.5"
-                                BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1" />
+                        <Border IsHitTestVisible="False" CornerRadius="{StaticResource App.Radius.Card}"
+                                BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1" />
                     </Grid>
 
                 </StackPanel>
@@ -393,7 +393,7 @@
 
             <!-- 底部操作栏 -->
             <Border Grid.Row="1" Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                    BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="0,1,0,0"
+                    BorderBrush="{DynamicResource App.Brush.Divider}" BorderThickness="0,1,0,0"
                     Padding="28,16">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -422,12 +422,12 @@
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button Content="取消"
                                 Style="{StaticResource MaterialDesignOutlinedButton}"
-                                materialDesign:ButtonAssist.CornerRadius="6"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Width="96" Height="36" Margin="0,0,12,0"
                                 IsCancel="True" />
                         <Button Click="ConfirmButton_OnClick"
                                 Style="{StaticResource MaterialDesignRaisedButton}"
-                                materialDesign:ButtonAssist.CornerRadius="6"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Width="128" Height="36" IsDefault="True">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="Check" Width="16" Height="16"
