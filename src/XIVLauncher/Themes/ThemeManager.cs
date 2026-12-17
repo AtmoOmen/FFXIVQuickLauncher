@@ -354,10 +354,18 @@ public static class ThemeManager
     private static Color GetContrastingForeground
     (
         Color background
-    ) =>
-        GetContrastRatio(background, DarkOnAccentForeground) >= GetContrastRatio(background, Colors.White) ?
-            DarkOnAccentForeground :
-            Colors.White;
+    )
+    {
+        var darkRatio  = GetContrastRatio(background, DarkOnAccentForeground);
+        var whiteRatio = GetContrastRatio(background, Colors.White);
+
+        if (darkRatio < 4.5 && whiteRatio < 4.5)
+            return Colors.Black;
+
+        return darkRatio >= whiteRatio ?
+                   DarkOnAccentForeground :
+                   Colors.White;
+    }
 
     private static double GetContrastRatio
     (

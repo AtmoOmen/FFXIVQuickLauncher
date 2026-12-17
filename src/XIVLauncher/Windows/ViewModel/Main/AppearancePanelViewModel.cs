@@ -264,10 +264,6 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
                         settings.UI.CustomAccentColor = targetCustomHex;
                 }
             );
-
-            ThemeManager.Apply(targetMode, targetAccent, settingsStore.Settings.UI.CustomAccentColor);
-            NotifyValidationAndSaveState();
-            return true;
         }
         catch (Exception ex)
         {
@@ -275,6 +271,10 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
             SaveErrorMessage = $"保存失败：{ex.Message}";
             return false;
         }
+
+        ThemeManager.Apply(targetMode, targetAccent, settingsStore.Settings.UI.CustomAccentColor);
+        NotifyValidationAndSaveState();
+        return true;
     }
 
     public void DiscardAndRestore()
