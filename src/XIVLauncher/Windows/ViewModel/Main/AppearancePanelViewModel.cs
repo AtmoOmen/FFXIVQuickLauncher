@@ -9,7 +9,7 @@ namespace XIVLauncher.Windows.ViewModel.Main;
 internal sealed partial class AppearancePanelViewModel : ObservableObject
 {
     private const string INVALID_COLOR_CODE_MESSAGE   = "请输入 6 位色值，如 #FF9800";
-    private const string LOW_CONTRAST_WARNING_MESSAGE = "对比度偏低，文字可能不易看清";
+    private const string LOW_CONTRAST_WARNING_MESSAGE = "主题色与界面底色接近";
 
     private readonly ISettingsStore settingsStore;
     private          bool           isSyncing;
@@ -213,8 +213,12 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
         }
     }
 
-    public void BeginEdit() =>
+    public void BeginEdit()
+    {
+        ThemeManager.ThemeChanged -= OnThemeChanged;
+        ThemeManager.ThemeChanged += OnThemeChanged;
         SyncFromSettings();
+    }
 
     public bool TrySave()
     {
@@ -275,10 +279,24 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
 
     public void DiscardAndRestore()
     {
+        ThemeManager.ThemeChanged -= OnThemeChanged;
         SyncFromSettings();
 
         var saved = settingsStore.Settings.UI;
         ThemeManager.Apply(saved.AppearanceMode, saved.Accent, saved.CustomAccentColor);
+    }
+
+    private void OnThemeChanged
+    (
+        object?   sender,
+        EventArgs e
+    )
+    {
+        if (SelectedAppearanceMode != AppearanceMode.System || SelectedThemeAccent != ThemeAccent.Custom)
+            return;
+
+        OnPropertyChanged(nameof(HasLowContrastWarning));
+        OnPropertyChanged(nameof(LowContrastWarningMessage));
     }
 
     private void SyncFromSettings()

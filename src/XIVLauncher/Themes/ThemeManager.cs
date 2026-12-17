@@ -28,6 +28,7 @@ public static class ThemeManager
 
     private static readonly Color DarkBackgroundReference  = Color.FromRgb(0x30, 0x30, 0x30);
     private static readonly Color LightBackgroundReference = Color.FromRgb(0xFA, 0xFA, 0xFA);
+    private static readonly Color DarkOnAccentForeground   = Color.FromRgb(0x1F, 0x1F, 0x1F);
 
     public static Color DefaultCustomAccentColor { get; } = Color.FromRgb(0x26, 0xA6, 0x9A);
 
@@ -325,10 +326,7 @@ public static class ThemeManager
         var background = ResolveIsDark(mode) ?
                              DarkBackgroundReference :
                              LightBackgroundReference;
-        var l1    = GetRelativeLuminance(accentColor);
-        var l2    = GetRelativeLuminance(background);
-        var ratio = (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
-        return ratio < LOW_CONTRAST_THRESHOLD;
+        return GetContrastRatio(accentColor, background) < LOW_CONTRAST_THRESHOLD;
     }
 
     private static Color ResolveAccentColor
@@ -357,9 +355,20 @@ public static class ThemeManager
     (
         Color background
     ) =>
-        GetRelativeLuminance(background) > 0.35 ?
-            Color.FromRgb(0x1F, 0x1F, 0x1F) :
+        GetContrastRatio(background, DarkOnAccentForeground) >= GetContrastRatio(background, Colors.White) ?
+            DarkOnAccentForeground :
             Colors.White;
+
+    private static double GetContrastRatio
+    (
+        Color first,
+        Color second
+    )
+    {
+        var l1 = GetRelativeLuminance(first);
+        var l2 = GetRelativeLuminance(second);
+        return (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
+    }
 
     private static double GetRelativeLuminance
     (
