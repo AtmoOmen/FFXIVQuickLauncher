@@ -8,7 +8,7 @@
         mc:Ignorable="d"
         Title="客户端文件任务"
         WindowStartupLocation="CenterOwner"
-        Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+        Icon="{DynamicResource App.Image.Logo}"
         ResizeMode="NoResize"
         TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
         AllowsTransparency="True"
@@ -28,12 +28,14 @@
         </EventTrigger>
     </Window.Triggers>
 
-    <Grid Margin="16">
+    <Grid Margin="20,16,20,24">
         <materialDesign:Card x:Name="WindowAnimationLayer"
                              Background="{DynamicResource MaterialDesign.Brush.Background}"
-                             UniformCornerRadius="16"
+                             BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                             BorderThickness="1"
+                             UniformCornerRadius="{StaticResource App.RadiusValue.Dialog}"
                              Opacity="0"
-                             materialDesign:ElevationAssist.Elevation="Dp8">
+                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Dialog}">
             <materialDesign:Card.RenderTransform>
                 <TranslateTransform x:Name="WindowAnimationLayerTransform" Y="20" />
             </materialDesign:Card.RenderTransform>
@@ -213,7 +215,7 @@
                             IsEnabled="{Binding IsSecondaryButtonEnabled, Mode=OneWay}"
                             Visibility="{Binding IsSecondaryButtonVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
                             Style="{StaticResource MaterialDesignOutlinedButton}"
-                            materialDesign:ButtonAssist.CornerRadius="6"
+                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                             MinWidth="96"
                             Height="36"
                             Padding="16,0"
@@ -224,7 +226,7 @@
                             IsEnabled="{Binding IsCloseButtonEnabled, Mode=OneWay}"
                             Visibility="{Binding IsCloseButtonVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
                             Style="{StaticResource MaterialDesignFlatButton}"
-                            materialDesign:ButtonAssist.CornerRadius="6"
+                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                             MinWidth="96"
                             Height="36"
                             Padding="16,0"
@@ -235,7 +237,7 @@
                             IsEnabled="{Binding IsPrimaryButtonEnabled, Mode=OneWay}"
                             Visibility="{Binding IsPrimaryButtonVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
                             Style="{StaticResource MaterialDesignRaisedButton}"
-                            materialDesign:ButtonAssist.CornerRadius="6"
+                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                             MinWidth="96"
                             Height="36"
                             Padding="16,0"

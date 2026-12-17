@@ -15,6 +15,7 @@
     MinWidth="860"
     MinHeight="600"
     WindowStartupLocation="CenterOwner"
+    Icon="{DynamicResource App.Image.Logo}"
     Background="{DynamicResource MaterialDesign.Brush.Background}"
     d:DataContext="{d:DesignInstance viewModel:SettingsWindowViewModel}"
     TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
@@ -43,12 +44,12 @@
                         <Grid>
                             <!-- 整行可点击区域: 悬停/选中背景铺满整行, 圆角与视觉一致 -->
                             <Border x:Name="HoverBg"
-                                    Background="{DynamicResource MaterialDesign.Brush.Primary}"
-                                    CornerRadius="10"
+                                    Background="{DynamicResource App.Brush.Hover}"
+                                    CornerRadius="{StaticResource App.Radius.Item}"
                                     Opacity="0" />
                             <Border x:Name="SelectedBg"
-                                    Background="{DynamicResource MaterialDesign.Brush.Primary}"
-                                    CornerRadius="10"
+                                    Background="{DynamicResource App.Brush.Accent.Subtle}"
+                                    CornerRadius="{StaticResource App.Radius.Item}"
                                     Opacity="0" />
                             <ContentPresenter
                                 Margin="{TemplateBinding Padding}"
@@ -57,22 +58,26 @@
                                 TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Grid>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Trigger.EnterActions>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsSelected" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <MultiTrigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
                                             <DoubleAnimation
                                                 Storyboard.TargetName="HoverBg"
                                                 Storyboard.TargetProperty="Opacity"
-                                                To="0.08" Duration="0:0:0.15">
+                                                To="1" Duration="0:0:0.15">
                                                 <DoubleAnimation.EasingFunction>
                                                     <CubicEase EasingMode="EaseOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                         </Storyboard>
                                     </BeginStoryboard>
-                                </Trigger.EnterActions>
-                                <Trigger.ExitActions>
+                                </MultiTrigger.EnterActions>
+                                <MultiTrigger.ExitActions>
                                     <BeginStoryboard>
                                         <Storyboard>
                                             <DoubleAnimation
@@ -85,8 +90,8 @@
                                             </DoubleAnimation>
                                         </Storyboard>
                                     </BeginStoryboard>
-                                </Trigger.ExitActions>
-                            </Trigger>
+                                </MultiTrigger.ExitActions>
+                            </MultiTrigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
@@ -94,7 +99,7 @@
                                             <DoubleAnimation
                                                 Storyboard.TargetName="SelectedBg"
                                                 Storyboard.TargetProperty="Opacity"
-                                                To="0.14" Duration="0:0:0.15">
+                                                To="1" Duration="0:0:0.15">
                                                 <DoubleAnimation.EasingFunction>
                                                     <CubicEase EasingMode="EaseOut" />
                                                 </DoubleAnimation.EasingFunction>
@@ -126,7 +131,7 @@
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="32" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesign.Brush.Card.Border}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Border}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="16" />
             <Setter Property="HorizontalAlignment" Value="Center" />
@@ -181,7 +186,7 @@
             <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Surface}" />
             <Setter Property="Margin" Value="0,0,0,24" />
             <Setter Property="Padding" Value="18" />
-            <Setter Property="UniformCornerRadius" Value="8" />
+            <Setter Property="UniformCornerRadius" Value="{StaticResource App.RadiusValue.Card}" />
             <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp0" />
         </Style>
         <Style x:Key="PageTitleStyle" TargetType="TextBlock"
@@ -229,39 +234,26 @@
         <Style x:Key="ThemeComboBoxStyle" TargetType="ComboBox"
                BasedOn="{StaticResource MaterialDesignComboBox}">
             <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource AppComboBoxItemStyle}" />
             <Setter Property="materialDesign:TextFieldAssist.UnderlineBrush"
                     Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
         </Style>
         <Style x:Key="ThemeFlatButtonStyle" TargetType="Button"
                BasedOn="{StaticResource MaterialDesignFlatButton}">
             <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
+            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
         </Style>
         <Style x:Key="ThemeOutlinedButtonStyle" TargetType="Button"
                BasedOn="{StaticResource MaterialDesignOutlinedButton}">
             <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
+            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
         </Style>
         <Style x:Key="ThemeRaisedButtonStyle" TargetType="Button"
                BasedOn="{StaticResource MaterialDesignRaisedButton}">
             <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary.Foreground}" />
-        </Style>
-        <Style x:Key="SlimScrollBarStyle" TargetType="ScrollBar"
-               BasedOn="{StaticResource MaterialDesignScrollBarMinimal}">
-            <Setter Property="Width" Value="8" />
-            <Setter Property="MinWidth" Value="8" />
-            <Setter Property="Margin" Value="0,4,2,4" />
-            <Setter Property="Opacity" Value="0.55" />
-            <Setter Property="materialDesign:ScrollBarAssist.ThumbWidth" Value="4" />
-            <Setter Property="materialDesign:ScrollBarAssist.ThumbCornerRadius" Value="2" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Opacity" Value="0.9" />
-                </Trigger>
-            </Style.Triggers>
+            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
         </Style>
         <Style x:Key="PageScrollViewerStyle" TargetType="ScrollViewer">
-            <Style.Resources>
-                <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimScrollBarStyle}" />
-            </Style.Resources>
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
             <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
             <Setter Property="Padding" Value="0,0,12,0" />
@@ -283,7 +275,7 @@
 
         <Border Grid.Row="1" Grid.Column="0"
                 Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="0,0,1,0">
+                BorderBrush="{DynamicResource App.Brush.Divider}" BorderThickness="0,0,1,0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -292,7 +284,7 @@
                 <StackPanel Margin="28,30,24,0">
                     <Image Width="72" Height="64" HorizontalAlignment="Left"
                            RenderOptions.BitmapScalingMode="HighQuality"
-                           Source="pack://application:,,,/Resources/logo.png" Stretch="Uniform" />
+                           Source="{DynamicResource App.Image.Logo}" Stretch="Uniform" />
                     <TextBlock Margin="0,16,0,0" FontSize="18" FontWeight="SemiBold" Text="XIVLauncherCN" />
                     <TextBlock Margin="0,3,0,0" Opacity="0.62" Text="软件设置" />
                 </StackPanel>
@@ -385,12 +377,12 @@
                                                Text="应该包含 game 与 boot 文件夹。如果希望从零下载完整游戏，请仅配置该目录，并指定为任一空文件夹即可。" />
                                     <components:FolderEntry Margin="0,12,0,0" Description="盛趣版本游戏目录"
                                                             Text="{Binding GamePath, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Border Margin="0,10,0,0" Padding="10,8" Background="#14D32F2F" CornerRadius="4"
+                                    <Border Margin="0,10,0,0" Padding="10,8" Background="{DynamicResource App.Brush.Status.DangerSubtle}" CornerRadius="{StaticResource App.Radius.Control}"
                                             Visibility="{Binding GamePathWarningVisibility, Converter={StaticResource BoolToVis}}">
                                         <StackPanel Orientation="Horizontal">
                                             <materialDesign:PackIcon Width="18" Height="18" Margin="0,1,8,0"
-                                                                     Foreground="#D32F2F" Kind="AlertCircleOutline" />
-                                            <TextBlock Foreground="#D32F2F" Text="{Binding GamePathWarningMessage}"
+                                                                     Foreground="{DynamicResource App.Brush.Status.Danger}" Kind="AlertCircleOutline" />
+                                            <TextBlock Foreground="{DynamicResource App.Brush.Status.Danger}" Text="{Binding GamePathWarningMessage}"
                                                        TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Border>
@@ -561,7 +553,7 @@
                                                   SelectedItem="{Binding SelectedCredTypeOption}">
                                             <ComboBox.ItemContainerStyle>
                                                 <Style TargetType="ComboBoxItem"
-                                                       BasedOn="{StaticResource MaterialDesignComboBoxItemStyle}">
+                                                       BasedOn="{StaticResource AppComboBoxItemStyle}">
                                                     <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
                                                 </Style>
                                             </ComboBox.ItemContainerStyle>
@@ -635,7 +627,7 @@
                                     </Grid>
                                     <Border MinHeight="104"
                                             Background="{DynamicResource MaterialDesign.Brush.Background}"
-                                            CornerRadius="6">
+                                            CornerRadius="{StaticResource App.Radius.Control}">
                                         <Grid>
                                             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
@@ -661,12 +653,7 @@
                                                       PreviewMouseRightButtonDown="CompanionAppListView_OnPreviewMouseRightButtonDown"
                                                       SelectedItem="{Binding SelectedCompanionAppEntry}">
                                                 <ListView.ContextMenu>
-                                                    <ContextMenu StaysOpen="True"
-                                                                 Style="{StaticResource MaterialDesignContextMenu}">
-                                                        <ContextMenu.Resources>
-                                                            <Style TargetType="{x:Type MenuItem}"
-                                                                   BasedOn="{StaticResource MaterialDesignMenuItem}" />
-                                                        </ContextMenu.Resources>
+                                                    <ContextMenu StaysOpen="True">
                                                         <MenuItem Command="{Binding RemoveSelectedCompanionAppCommand}"
                                                                   Header="移除" />
                                                     </ContextMenu>
@@ -715,7 +702,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Border Width="42" Height="42" Margin="0,0,16,0" VerticalAlignment="Center"
-                                            Background="#142196F3" CornerRadius="6">
+                                            Background="{DynamicResource App.Brush.Accent.Subtle}" CornerRadius="{StaticResource App.Radius.Control}">
                                         <materialDesign:PackIcon Width="22" Height="22" HorizontalAlignment="Center"
                                                                  VerticalAlignment="Center"
                                                                  Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
@@ -794,7 +781,7 @@
                                     </Grid.ColumnDefinitions>
                                     <Image Width="88" Height="88" Margin="2,0,24,0" VerticalAlignment="Top"
                                            RenderOptions.BitmapScalingMode="HighQuality"
-                                           Source="pack://application:,,,/Resources/logo.png" />
+                                           Source="{DynamicResource App.Image.Logo}" />
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock x:Name="VersionLabel" Cursor="Hand" FontSize="22"
                                                    FontWeight="SemiBold"

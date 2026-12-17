@@ -157,9 +157,13 @@ internal partial class MainWindowViewModel : ObservableObject
             DalamudStatus.RefreshCommandState();
         };
         settings.SettingsSaved += (_, _) => News.RefreshNow();
+
+        Appearance = new AppearancePanelViewModel(settingsStore);
     }
 
     public SettingsWindowViewModel Settings { get; }
+
+    public AppearancePanelViewModel Appearance { get; }
 
     public LoginPageViewModel LoginPage { get; }
 

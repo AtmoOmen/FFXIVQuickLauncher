@@ -7,7 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:XIVLauncher.Windows.ViewModel.Dialogs"
     Title="{Binding Title}"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     MinWidth="520"
     MaxWidth="720"
     Background="Transparent"
@@ -26,12 +26,14 @@
         </EventTrigger>
     </Window.Triggers>
 
-    <Grid Margin="16">
+    <Grid Margin="20,16,20,24">
         <materialDesign:Card x:Name="WindowAnimationLayer"
                              Background="{DynamicResource MaterialDesign.Brush.Background}"
-                             UniformCornerRadius="16"
+                             BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                             BorderThickness="1"
+                             UniformCornerRadius="{StaticResource App.RadiusValue.Dialog}"
                              Opacity="0"
-                             materialDesign:ElevationAssist.Elevation="Dp8">
+                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Dialog}">
             <materialDesign:Card.RenderTransform>
                 <TranslateTransform x:Name="WindowAnimationLayerTransform" Y="20" />
             </materialDesign:Card.RenderTransform>
@@ -53,8 +55,10 @@
                     <Button Grid.Column="1"
                             Width="36"
                             Height="36"
+                            Padding="0"
                             Command="{Binding CancelCommand}"
-                            Style="{StaticResource MaterialDesignIconButton}">
+                            Style="{StaticResource MaterialDesignIconForegroundButton}"
+                            ToolTip="关闭">
                         <materialDesign:PackIcon Width="18" Height="18" Kind="Close" />
                     </Button>
                 </Grid>
@@ -69,7 +73,7 @@
                          Grid.Row="2"
                          Margin="0,16,0,0"
                          materialDesign:HintAssist.Hint="{Binding Placeholder}"
-                         Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                         Style="{StaticResource AppOutlinedTextBoxStyle}"
                          Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}" />
 
                 <StackPanel Grid.Row="3"
@@ -80,13 +84,15 @@
                             Command="{Binding CancelCommand}"
                             Content="{Binding CancelText}"
                             IsCancel="True"
-                            Style="{StaticResource MaterialDesignOutlinedButton}" />
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}" />
                     <Button MinWidth="100"
                             Margin="12,0,0,0"
                             Command="{Binding ConfirmCommand}"
                             Content="{Binding ConfirmText}"
                             IsDefault="True"
-                            Style="{StaticResource MaterialDesignRaisedButton}" />
+                            Style="{StaticResource MaterialDesignRaisedButton}"
+                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}" />
                 </StackPanel>
             </Grid>
         </materialDesign:Card>

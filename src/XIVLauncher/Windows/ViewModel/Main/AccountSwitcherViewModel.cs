@@ -1,17 +1,15 @@
-using System.Buffers.Binary;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
-using System.Windows;
 using System.Windows.Data;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using XIVLauncher.Accounts;
 using XIVLauncher.Core;
+using XIVLauncher.Themes;
 using XIVLauncher.Windows.Dialogs;
 using XIVLauncher.Windows.Services;
 using XIVLauncher.Windows.ViewModel.Main.Models;
@@ -307,99 +305,6 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         !string.IsNullOrWhiteSpace(account.WeGameQuickLoginSecret) ||
         !string.IsNullOrWhiteSpace(account.SdoQuickLoginSecret);
 
-    private const int MAX_ICON_SIZE   = 256;
-    private const int ICO_HEADER_SIZE = 22;
-
-    private static BitmapSource NormalizeIconBitmap
-    (
-        BitmapSource bitmapSource
-    )
-    {
-        var width  = bitmapSource.PixelWidth;
-        var height = bitmapSource.PixelHeight;
-        var side   = Math.Min(width, height);
-        BitmapSource square = bitmapSource;
-
-        if (width != height)
-        {
-            var cropRect = new Int32Rect((width - side) / 2, (height - side) / 2, side, side);
-            square = new CroppedBitmap(bitmapSource, cropRect);
-            square.Freeze();
-        }
-
-        if (side <= MAX_ICON_SIZE)
-            return square;
-
-        var visual = new DrawingVisual();
-        RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.HighQuality);
-
-        using (var context = visual.RenderOpen())
-            context.DrawImage(square, new Rect(0, 0, MAX_ICON_SIZE, MAX_ICON_SIZE));
-
-        var resized = new RenderTargetBitmap(MAX_ICON_SIZE, MAX_ICON_SIZE, 96, 96, PixelFormats.Pbgra32);
-        resized.Render(visual);
-        resized.Freeze();
-        return resized;
-    }
-
-    private static string SaveAsIcon
-    (
-        BitmapSource bitmapSource,
-        string       iconDirectory,
-        string       accountKey
-    )
-    {
-        var normalized = NormalizeIconBitmap(bitmapSource);
-        var dimension  = normalized.PixelWidth;
-
-        byte[] pngBytes;
-
-        using (var pngStream = new MemoryStream())
-        {
-            var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(normalized));
-            encoder.Save(pngStream);
-            pngBytes = pngStream.ToArray();
-        }
-
-        var contentHash = Convert.ToHexString(SHA256.HashData(pngBytes))[..8];
-        var iconPath    = Path.Combine(iconDirectory, $"{accountKey}-{contentHash}.ico");
-
-        foreach (var existingFile in Directory.GetFiles(iconDirectory, $"{accountKey}*.ico"))
-        {
-            if (string.Equals(existingFile, iconPath, StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            try
-            {
-                File.Delete(existingFile);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // ignored
-            }
-        }
-
-        var sizeByte = dimension >= MAX_ICON_SIZE ? (byte)0 : (byte)dimension;
-        var header   = new byte[ICO_HEADER_SIZE];
-        header[2]  = 1;
-        header[4]  = 1;
-        header[6]  = sizeByte;
-        header[7]  = sizeByte;
-        header[10] = 1;
-        header[12] = 32;
-        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(14, 4), checked((uint)pngBytes.Length));
-        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(18, 4), ICO_HEADER_SIZE);
-
-        using (var stream = File.Create(iconPath))
-        {
-            stream.Write(header);
-            stream.Write(pngBytes);
-        }
-
-        return iconPath;
-    }
-
     private string ResolveShortcutIconPath
     (
         AccountSwitcherEntry entry
@@ -408,19 +313,17 @@ internal sealed partial class AccountSwitcherViewModel : ObservableObject
         var launcherPath = AppPaths.ResolveExecutablePath();
 
         if (!AccountSwitcherEntry.TryGetCustomProfileImagePath(entry.Account, out var customProfileImagePath))
-            return launcherPath;
+            return ThemeManager.ResolveShortcutIconPath(appPaths.RoamingPath, launcherPath);
 
         if (string.Equals(Path.GetExtension(customProfileImagePath), ".ico", StringComparison.OrdinalIgnoreCase))
             return customProfileImagePath;
 
         if (entry.ProfileImage is not BitmapSource bitmapSource)
-            return launcherPath;
+            return ThemeManager.ResolveShortcutIconPath(appPaths.RoamingPath, launcherPath);
 
         var iconDirectory = Path.Combine(appPaths.RoamingPath, "profileIcons");
-        Directory.CreateDirectory(iconDirectory);
-
-        var accountKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(entry.Account.ID)));
-        return SaveAsIcon(bitmapSource, iconDirectory, accountKey);
+        var accountKey    = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(entry.Account.ID)));
+        return IconFileHelper.SaveIconFile(bitmapSource, iconDirectory, accountKey, cleanupOldFiles: true);
     }
 
     private XIVAccount FindTrackedAccount

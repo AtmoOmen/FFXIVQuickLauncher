@@ -31,7 +31,7 @@
             Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
             Style="{StaticResource MaterialDesignOutlinedButton}"
             ToolTip="浏览文件夹"
-            materialDesign:ButtonAssist.CornerRadius="6">
+            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}">
             <materialDesign:PackIcon Width="20" Height="20" Kind="FolderOpenOutline" />
         </Button>
     </Grid>

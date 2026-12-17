@@ -7,7 +7,7 @@
         xmlns:viewModel="clr-namespace:XIVLauncher.Windows.ViewModel"
         mc:Ignorable="d"
         Title="XIVLauncher Update" WindowStartupLocation="CenterScreen"
-        Icon="pack://application:,,,/Resources/dalamud_icon.ico" ResizeMode="NoResize"
+        Icon="{DynamicResource App.Image.Logo}" ResizeMode="NoResize"
         TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
         AllowsTransparency="True"
         Background="Transparent"
@@ -27,12 +27,15 @@
         </EventTrigger>
     </Window.Triggers>
 
-    <Grid Margin="16" x:Name="WindowAnimationLayer" Opacity="0">
+    <Grid Margin="20,16,20,24" x:Name="WindowAnimationLayer" Opacity="0">
         <Grid.RenderTransform>
             <TranslateTransform x:Name="WindowAnimationLayerTransform" Y="20" />
         </Grid.RenderTransform>
-        <materialDesign:Card Background="{DynamicResource MaterialDesign.Brush.Background}" UniformCornerRadius="12"
-                             materialDesign:ElevationAssist.Elevation="Dp8">
+        <materialDesign:Card Background="{DynamicResource MaterialDesign.Brush.Background}"
+                             BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                             BorderThickness="1"
+                             UniformCornerRadius="{StaticResource App.RadiusValue.Dialog}"
+                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Dialog}">
             <StackPanel Margin="24">
                 <TextBlock Style="{StaticResource MaterialDesignSubtitle1TextBlock}" FontWeight="SemiBold"
                            HorizontalAlignment="Center" Text="{Binding HeaderText}" Margin="0,0,0,24" />

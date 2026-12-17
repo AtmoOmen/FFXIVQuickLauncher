@@ -9,7 +9,7 @@
         SizeToContent="Height"
         AllowsTransparency="True"
         Background="Transparent"
-        Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+        Icon="{DynamicResource App.Image.Logo}"
         ResizeMode="NoResize"
         TextElement.FontWeight="Regular"
         TextElement.FontSize="14"
@@ -24,13 +24,15 @@
         </EventTrigger>
     </Window.Triggers>
 
-    <Grid Margin="16" x:Name="WindowAnimationLayer" Opacity="0">
+    <Grid Margin="20,16,20,24" x:Name="WindowAnimationLayer" Opacity="0">
         <Grid.RenderTransform>
             <TranslateTransform x:Name="WindowAnimationLayerTransform" Y="20" />
         </Grid.RenderTransform>
         <materialDesign:Card Background="{DynamicResource MaterialDesign.Brush.Background}"
-                             UniformCornerRadius="14"
-                             materialDesign:ElevationAssist.Elevation="Dp8"
+                             BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                             BorderThickness="1"
+                             UniformCornerRadius="{StaticResource App.RadiusValue.Dialog}"
+                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Dialog}"
                              Margin="0">
             <Grid>
                 <Grid.RowDefinitions>
@@ -82,9 +84,9 @@
                     <Border Grid.Row="1"
                             Margin="0,0,0,20"
                             Padding="8"
-                            Background="{DynamicResource MaterialDesignTextFieldBoxBackground}"
-                            CornerRadius="8"
-                            BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}"
+                            Background="{DynamicResource App.Brush.Surface}"
+                            CornerRadius="{StaticResource App.Radius.Control}"
+                            BorderBrush="{DynamicResource App.Brush.Border}"
                             BorderThickness="1">
                         <Image x:Name="CaptchaImage"
                                Height="110"
@@ -104,16 +106,15 @@
                                  Margin="0,0,12,0"
                                  Padding="16,14"
                                  FontSize="16"
-                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                 Style="{StaticResource AppOutlinedTextBoxStyle}"
                                  materialDesign:HintAssist.Hint="输入验证码"
-                                 materialDesign:TextFieldAssist.TextFieldCornerRadius="8"
                                  VerticalContentAlignment="Center" />
 
                         <Button x:Name="RefreshButton"
                                 Grid.Column="1"
                                 Style="{StaticResource MaterialDesignOutlinedButton}"
                                 Height="52" Padding="12,0"
-                                materialDesign:ButtonAssist.CornerRadius="8"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Click="RefreshButton_OnClick"
                                 ToolTip="刷新验证码">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -138,7 +139,7 @@
                                 Style="{StaticResource MaterialDesignFlatButton}"
                                 Height="40"
                                 Padding="16,0"
-                                materialDesign:ButtonAssist.CornerRadius="8"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Click="CancelButton_OnClick"
                                 Content="取消" />
 
@@ -147,7 +148,7 @@
                                 Style="{StaticResource MaterialDesignRaisedButton}"
                                 Height="40"
                                 Width="120"
-                                materialDesign:ButtonAssist.CornerRadius="8"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Click="ConfirmButton_OnClick"
                                 Content="确认验证"
                                 FontWeight="Bold" />

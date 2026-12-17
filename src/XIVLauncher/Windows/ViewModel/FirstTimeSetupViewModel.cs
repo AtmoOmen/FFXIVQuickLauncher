@@ -6,6 +6,7 @@ using XIVLauncher.Core.Constants;
 using XIVLauncher.Core.Utilities;
 using XIVLauncher.Login.WeGame;
 using XIVLauncher.Settings;
+using XIVLauncher.Themes;
 using XIVLauncher.Windows.Dialogs;
 using XIVLauncher.Windows.Services;
 
@@ -30,6 +31,7 @@ internal sealed partial class FirstTimeSetupViewModel : ObservableObject
 
     public bool WasCompleted { get; private set; }
 
+    private readonly AppPaths         appPaths;
     private readonly IDialogService   dialogService;
     private readonly ISettingsStore   settingsStore;
     private readonly IShortcutService shortcutService;
@@ -42,6 +44,7 @@ internal sealed partial class FirstTimeSetupViewModel : ObservableObject
         AppPaths         appPaths
     )
     {
+        this.appPaths        = appPaths;
         this.dialogService   = dialogService;
         this.shortcutService = shortcutService;
         this.settingsStore   = settingsStore;
@@ -107,8 +110,9 @@ internal sealed partial class FirstTimeSetupViewModel : ObservableObject
         {
             var desktop      = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             var launcherPath = AppPaths.ResolveExecutablePath();
+            var iconPath     = ThemeManager.ResolveShortcutIconPath(appPaths.RoamingPath, launcherPath);
 
-            shortcutService.CreateShortcut(desktop, AppBranding.LAUNCHER_TITLE, launcherPath);
+            shortcutService.CreateShortcut(desktop, AppBranding.LAUNCHER_TITLE, launcherPath, iconLocation: iconPath);
         }
         catch (Exception)
         {

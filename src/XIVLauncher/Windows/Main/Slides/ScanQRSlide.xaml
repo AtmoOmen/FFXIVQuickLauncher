@@ -38,7 +38,7 @@
 
         <Border Grid.Row="2"
                 Background="White"
-                CornerRadius="8"
+                CornerRadius="{StaticResource App.Radius.Control}"
                 ClipToBounds="True"
                 HorizontalAlignment="Center"
                 Margin="0,0,0,16">
@@ -59,7 +59,7 @@
                         <MouseBinding MouseAction="LeftClick"
                                       Command="{Binding LoginPage.RefreshQrCodeCommand}" />
                     </Grid.InputBindings>
-                    <Border x:Name="OverlayBorder" CornerRadius="8">
+                    <Border x:Name="OverlayBorder" CornerRadius="{StaticResource App.Radius.Control}">
                         <Border.Background>
                             <SolidColorBrush Color="#99000000" />
                         </Border.Background>

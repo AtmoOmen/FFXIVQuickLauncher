@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
+using XIVLauncher.Settings;
 using XIVLauncher.Windows.ViewModel.Main;
 using XIVLauncher.Windows.ViewModel.Main.Models;
 
@@ -41,6 +43,9 @@ public partial class LoginCardControl
     /// </summary>
     public event EventHandler? ClearCurrentAccountRequested;
 
+    private DateTime appearancePopupClosedAt;
+    private bool     appearanceOpenedByKeyboard;
+
     private MainWindowViewModel? ViewModel => DataContext as MainWindowViewModel;
 
     public LoginCardControl()
@@ -63,6 +68,123 @@ public partial class LoginCardControl
     ) =>
         SettingsRequested?.Invoke(this, e);
 
+    private void AppearanceButton_OnPreviewMouseDown
+    (
+        object               sender,
+        MouseButtonEventArgs e
+    ) =>
+        appearanceOpenedByKeyboard = false;
+
+    private void AppearanceButton_OnPreviewKeyDown
+    (
+        object       sender,
+        KeyEventArgs e
+    )
+    {
+        if (e.Key is Key.Space or Key.Enter or Key.Return)
+            appearanceOpenedByKeyboard = true;
+    }
+
+    private void AppearanceButton_OnClick
+    (
+        object          sender,
+        RoutedEventArgs e
+    )
+    {
+        if ((DateTime.Now - appearancePopupClosedAt).TotalMilliseconds < 180)
+        {
+            if (!appearanceOpenedByKeyboard)
+                Keyboard.ClearFocus();
+
+            return;
+        }
+
+        AppearancePopup.IsOpen = !AppearancePopup.IsOpen;
+    }
+
+    private void AppearancePopup_OnOpened
+    (
+        object?   sender,
+        EventArgs e
+    )
+    {
+        ViewModel?.Appearance.BeginEdit();
+
+        if (appearanceOpenedByKeyboard)
+        {
+            var target = ViewModel?.Appearance.SelectedAppearanceMode switch
+            {
+                AppearanceMode.System => AppearanceSystemRadio,
+                AppearanceMode.Light  => AppearanceLightRadio,
+                _                     => AppearanceDarkRadio
+            };
+
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => target.Focus());
+        }
+        else
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => AppearancePopupCard.Focus());
+        }
+    }
+
+    private void AppearancePopup_OnPreviewKeyDown
+    (
+        object       sender,
+        KeyEventArgs e
+    )
+    {
+        if (e.Key != Key.Escape)
+            return;
+
+        AppearancePopup.IsOpen = false;
+        RestoreFocusAfterAppearancePopupClosed();
+        e.Handled = true;
+    }
+
+    private void AppearancePopup_OnClosed
+    (
+        object?   sender,
+        EventArgs e
+    )
+    {
+        appearancePopupClosedAt = DateTime.Now;
+        ViewModel?.Appearance.DiscardAndRestore();
+
+        if (!appearanceOpenedByKeyboard && AppearanceButton.IsKeyboardFocused)
+            Keyboard.ClearFocus();
+    }
+
+    private void AppearanceSaveButton_OnClick
+    (
+        object          sender,
+        RoutedEventArgs e
+    )
+    {
+        if (ViewModel?.Appearance.TrySave() != true)
+            return;
+
+        AppearancePopup.IsOpen = false;
+        RestoreFocusAfterAppearancePopupClosed();
+    }
+
+    private void AppearanceCancelButton_OnClick
+    (
+        object          sender,
+        RoutedEventArgs e
+    )
+    {
+        AppearancePopup.IsOpen = false;
+        RestoreFocusAfterAppearancePopupClosed();
+    }
+
+    private void RestoreFocusAfterAppearancePopupClosed()
+    {
+        if (appearanceOpenedByKeyboard)
+            AppearanceButton.Focus();
+        else
+            Keyboard.ClearFocus();
+    }
+
     private void GameMaintenanceButton_OnClick
     (
         object          sender,
@@ -84,6 +206,9 @@ public partial class LoginCardControl
         KeyEventArgs e
     )
     {
+        if (AppearancePopup.IsOpen)
+            return;
+
         if (e.Key != Key.Enter && e.Key != Key.Return)
             return;
 

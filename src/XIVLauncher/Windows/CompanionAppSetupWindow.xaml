@@ -10,7 +10,7 @@
         Title="配置伴随程序" Width="550"
         SizeToContent="Height"
         WindowStartupLocation="CenterScreen"
-        Icon="pack://application:,,,/Resources/dalamud_icon.ico" ResizeMode="NoResize"
+        Icon="{DynamicResource App.Image.Logo}" ResizeMode="NoResize"
         TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
         Background="{DynamicResource MaterialDesign.Brush.Background}"
         d:DataContext="{d:DesignInstance viewModel:CompanionAppSetupWindowViewModel}">
@@ -106,7 +106,7 @@
                         Width="100"
                         HorizontalAlignment="Right"
                         Style="{StaticResource AnimatedRaisedButton}"
-                        materialDesign:ButtonAssist.CornerRadius="8" />
+                        materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}" />
             </Grid>
             </Grid>
         </Grid>

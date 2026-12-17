@@ -13,7 +13,7 @@
     Title="更新日志"
     Width="640"
     WindowStartupLocation="CenterScreen"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     ResizeMode="NoResize"
     SizeToContent="Height"
     TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
@@ -45,10 +45,10 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <Border Width="48" Height="48" CornerRadius="12" VerticalAlignment="Center"
+                <Border Width="48" Height="48" CornerRadius="{StaticResource App.Radius.Card}" VerticalAlignment="Center"
                         Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                        BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1">
-                    <Image Source="pack://application:,,,/Resources/logo.png" Width="28" Height="28"
+                        BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1">
+                    <Image Source="{DynamicResource App.Image.Logo}" Width="28" Height="28"
                            RenderOptions.BitmapScalingMode="HighQuality" />
                 </Border>
 
@@ -60,7 +60,7 @@
 
                 <!-- 版本徽标：圆角矩形，右对齐，占两行高度 -->
                 <Border Grid.Column="2" VerticalAlignment="Stretch" Margin="0,6,0,6"
-                        CornerRadius="8" Padding="14,0"
+                        CornerRadius="{StaticResource App.Radius.Control}" Padding="14,0"
                         Background="{DynamicResource MaterialDesign.Brush.Primary}">
                     <TextBlock Text="{Binding VersionText}" FontSize="12.5" FontWeight="SemiBold"
                                Foreground="{DynamicResource MaterialDesign.Brush.Primary.Foreground}"
@@ -70,9 +70,9 @@
 
             <!-- 日志内容卡片 -->
             <Grid Grid.Row="1">
-                <materialDesign:Card UniformCornerRadius="12" ClipContent="True"
+                <materialDesign:Card UniformCornerRadius="{StaticResource App.RadiusValue.Card}" ClipContent="True"
                                      Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                                     materialDesign:ElevationAssist.Elevation="Dp2">
+                                     materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}">
                     <mdxaml:MarkdownScrollViewer x:Name="ChangeLogText"
                                                  MaxHeight="420"
                                                  Padding="24,20"
@@ -83,8 +83,8 @@
                                                  ClickAction="SafetyOpenBrowser"
                                                  VerticalScrollBarVisibility="Auto" />
                 </materialDesign:Card>
-                <Border IsHitTestVisible="False" CornerRadius="12" Opacity="0.5"
-                        BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1" />
+                <Border IsHitTestVisible="False" CornerRadius="{StaticResource App.Radius.Card}"
+                        BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1" />
             </Grid>
 
             <!-- 底部操作区 -->
@@ -97,7 +97,7 @@
 
                 <Button Grid.Column="0" x:Name="DiscordButton"
                         Style="{StaticResource MaterialDesignOutlinedButton}"
-                        materialDesign:ButtonAssist.CornerRadius="6"
+                        materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                         Height="36" Padding="16,0">
                     <StackPanel Orientation="Horizontal">
                         <mahIcon:PackIconSimpleIcons Kind="Discord" Width="16" Height="16"
@@ -108,7 +108,7 @@
 
                 <Button Grid.Column="2" Click="CloseButton_Click" Content="确定"
                         Style="{StaticResource MaterialDesignRaisedButton}"
-                        materialDesign:ButtonAssist.CornerRadius="6"
+                        materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                         Width="112" Height="36" IsDefault="True" />
             </Grid>
         </Grid>

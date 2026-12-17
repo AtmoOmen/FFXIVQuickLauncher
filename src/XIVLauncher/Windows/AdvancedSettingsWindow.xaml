@@ -9,7 +9,7 @@
         mc:Ignorable="d"
         Title="高级设置" SizeToContent="Height" Width="450"
         WindowStartupLocation="CenterScreen"
-        Icon="pack://application:,,,/Resources/dalamud_icon.ico" ResizeMode="NoResize"
+        Icon="{DynamicResource App.Image.Logo}" ResizeMode="NoResize"
         TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
         Background="{DynamicResource MaterialDesign.Brush.Background}"
         TextElement.FontWeight="Regular"
@@ -38,7 +38,11 @@
                                FontWeight="SemiBold" />
                 </StackPanel>
 
-                <materialDesign:Card UniformCornerRadius="8" Margin="0,0,0,24">
+                <materialDesign:Card UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
+                                     BorderBrush="{DynamicResource App.Brush.Border}"
+                                     BorderThickness="1"
+                                     materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}"
+                                     Margin="0,0,0,24">
                     <StackPanel Margin="16">
                         <CheckBox x:Name="TreatNonZeroExitCodeAsFailureCheckbox"
                                   Content="将非零退出码视为崩溃"
@@ -60,6 +64,7 @@
                 <Button Content="确认"
                         Width="100"
                         HorizontalAlignment="Right"
+                        materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                         Click="CloseButton_OnClick" />
             </StackPanel>
             </Border>

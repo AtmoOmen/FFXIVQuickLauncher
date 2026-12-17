@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Shell;
+using XIVLauncher.Themes;
 
 namespace XIVLauncher.Xaml.Components;
 
@@ -177,15 +178,24 @@ public class ChromeWindow : Window
         Marshal.StructureToPtr(mmi, lParam, false);
     }
 
+    public void ApplyImmersiveDarkMode(bool isDark)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == nint.Zero)
+            return;
+
+        // Keep the system context menu and frame dark or light to match the launcher theme.
+        var useDarkMode = isDark ? 1 : 0;
+        DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref useDarkMode, sizeof(int));
+    }
+
     private void ApplyImmersiveChrome()
     {
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == nint.Zero)
             return;
 
-        // Keep the system context menu and frame dark to match the launcher theme.
-        var useDarkMode = 1;
-        DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref useDarkMode, sizeof(int));
+        ApplyImmersiveDarkMode(ThemeManager.IsDarkTheme);
 
         // Request rounded corners on Windows 11; harmless no-op on older systems.
         var cornerPreference = DwmwcpRound;

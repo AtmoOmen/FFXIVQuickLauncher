@@ -11,7 +11,7 @@
     Width="780"
     Height="690"
     Background="{DynamicResource MaterialDesign.Brush.Background}"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     ResizeMode="NoResize"
     TextElement.FontSize="14"
     TextElement.FontWeight="Regular"
@@ -27,22 +27,22 @@
                 <Setter Property="MinWidth" Value="112" />
                 <Setter Property="Padding" Value="20,0" />
                 <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="6" />
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
             </Style>
 
             <Style x:Key="SecondaryActionButton" BasedOn="{StaticResource MaterialDesignOutlinedButton}" TargetType="Button">
                 <Setter Property="Height" Value="42" />
                 <Setter Property="MinWidth" Value="104" />
                 <Setter Property="Padding" Value="18,0" />
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="6" />
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
             </Style>
 
             <Style x:Key="SetupPanel" TargetType="Border">
                 <Setter Property="Padding" Value="22" />
                 <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Surface}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesign.Brush.Card.Border}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Border}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="CornerRadius" Value="{StaticResource App.Radius.Card}" />
             </Style>
         </ResourceDictionary>
     </components:ChromeWindow.Resources>
@@ -63,7 +63,7 @@
 
         <Border
             Background="{DynamicResource MaterialDesign.Brush.Surface}"
-            BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}"
+            BorderBrush="{DynamicResource App.Brush.Divider}"
             BorderThickness="0,0,1,0">
             <Grid Margin="28,30,24,26">
                 <Grid.RowDefinitions>
@@ -78,7 +78,7 @@
                         Height="64"
                         HorizontalAlignment="Left"
                         RenderOptions.BitmapScalingMode="HighQuality"
-                        Source="pack://application:,,,/Resources/logo.png"
+                        Source="{DynamicResource App.Image.Logo}"
                         Stretch="Uniform" />
                     <TextBlock
                         Margin="0,16,0,0"
@@ -149,7 +149,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <Border Width="1" Height="28" Margin="15,4,0,4" HorizontalAlignment="Left" Background="{DynamicResource MaterialDesign.Brush.Card.Border}" />
+                    <Border Width="1" Height="28" Margin="15,4,0,4" HorizontalAlignment="Left" Background="{DynamicResource App.Brush.Divider}" />
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -160,7 +160,7 @@
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="Background" Value="Transparent" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesign.Brush.Card.Border}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Border}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding CurrentStepIndex}" Value="1">
                                             <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
@@ -260,7 +260,7 @@
                                         Description="WeGame (可选)"
                                         Text="{Binding WeGamePath, UpdateSourceTrigger=PropertyChanged}" />
 
-                                    <Separator Margin="0,30,0,30" Background="{DynamicResource MaterialDesign.Brush.Card.Border}" />
+                                    <Separator Margin="0,30,0,30" Background="{DynamicResource App.Brush.Divider}" />
 
                                     <TextBlock FontSize="15" FontWeight="SemiBold" Text="下载目录" />
                                     <TextBlock Margin="0,3,0,10" FontSize="12" Opacity="0.58" Text="用于暂存游戏下载与更新补丁, 请预留足够空间" />
@@ -292,7 +292,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Border Width="40" Height="40" HorizontalAlignment="Left" Background="{DynamicResource MaterialDesign.Brush.Background}" CornerRadius="6">
+                                <Border Width="40" Height="40" HorizontalAlignment="Left" Background="{DynamicResource MaterialDesign.Brush.Background}" CornerRadius="{StaticResource App.Radius.Control}">
                                     <materialDesign:PackIcon Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesign.Brush.Primary}" Kind="PuzzleOutline" />
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="4,0,20,0" VerticalAlignment="Center">
@@ -336,7 +336,7 @@
             <Border
                 Grid.Row="1"
                 Padding="40,12,40,16"
-                BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}"
+                BorderBrush="{DynamicResource App.Brush.Divider}"
                 BorderThickness="0,1,0,0">
                 <Grid>
                     <Button

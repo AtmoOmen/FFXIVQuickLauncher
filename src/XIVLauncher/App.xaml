@@ -12,6 +12,8 @@
 
                 <ResourceDictionary
                     Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.defaults.xaml" />
+                <ResourceDictionary Source="Themes/Dark.xaml" />
+                <ResourceDictionary Source="Themes/Shape.xaml" />
                 <ResourceDictionary Source="Xaml/Components/MaterialDesignOverrides.xaml" />
                 <ResourceDictionary Source="Xaml/Components/WindowAnimations.xaml" />
 

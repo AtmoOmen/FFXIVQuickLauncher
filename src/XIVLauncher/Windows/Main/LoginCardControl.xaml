@@ -23,8 +23,8 @@
             Margin="0"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
-            UniformCornerRadius="12"
-            materialDesign:ElevationAssist.Elevation="Dp4"
+            UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
+            materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.CardProminent}"
             IsHitTestVisible="False" />
 
         <Grid>
@@ -99,6 +99,390 @@
                             Visibility="{Binding Settings.EnableHooks, Converter={StaticResource BoolToVis}}">
                         <materialDesign:PackIcon Kind="Injection" Width="19" Height="19" />
                     </Button>
+
+                    <Button x:Name="AppearanceButton"
+                            Margin="2,0,0,0"
+                            Focusable="True"
+                            ToolTip="外观"
+                            PreviewMouseDown="AppearanceButton_OnPreviewMouseDown"
+                            PreviewKeyDown="AppearanceButton_OnPreviewKeyDown"
+                            Click="AppearanceButton_OnClick">
+                        <Button.Style>
+                            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource HeaderUtilityButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOpen, ElementName=AppearancePopup}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource App.Brush.Accent.Subtle}" />
+                                        <Setter Property="Opacity" Value="1" />
+                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <Button.FocusVisualStyle>
+                            <Style>
+                                <Setter Property="Control.Template">
+                                    <Setter.Value>
+                                        <ControlTemplate>
+                                            <Border Margin="-2"
+                                                    BorderBrush="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                    BorderThickness="1.5"
+                                                    CornerRadius="{StaticResource App.Radius.Control}"
+                                                    SnapsToDevicePixels="True" />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Button.FocusVisualStyle>
+                        <materialDesign:PackIcon Kind="PaletteOutline" Width="19" Height="19" />
+                    </Button>
+
+                    <Popup x:Name="AppearancePopup"
+                           AllowsTransparency="True"
+                           Placement="Bottom"
+                           PlacementTarget="{Binding ElementName=AppearanceButton}"
+                           HorizontalOffset="-228"
+                           VerticalOffset="-6"
+                           PopupAnimation="Fade"
+                           StaysOpen="False"
+                           Opened="AppearancePopup_OnOpened"
+                           PreviewKeyDown="AppearancePopup_OnPreviewKeyDown"
+                           Closed="AppearancePopup_OnClosed">
+                        <Grid>
+                            <materialDesign:Card x:Name="AppearancePopupCard"
+                                                 Width="276"
+                                                 Margin="16,12,16,20"
+                                                 Focusable="True"
+                                                 FocusVisualStyle="{x:Null}"
+                                                 Background="{DynamicResource MaterialDesign.Brush.Background}"
+                                                 BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                                                 BorderThickness="1"
+                                                 UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
+                                                 materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Popup}">
+                            <materialDesign:Card.Resources>
+                                <Style x:Key="AppearanceOptionCardStyle" TargetType="RadioButton">
+                                    <Setter Property="Background" Value="{DynamicResource App.Brush.Surface}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Border}" />
+                                    <Setter Property="BorderThickness" Value="1" />
+                                    <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
+                                    <Setter Property="Padding" Value="6,8" />
+                                    <Setter Property="Cursor" Value="Hand" />
+                                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="RadioButton">
+                                                <Border x:Name="CardBorder"
+                                                        Padding="{TemplateBinding Padding}"
+                                                        Background="{TemplateBinding Background}"
+                                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                                        CornerRadius="{StaticResource App.Radius.Item}">
+                                                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                                      TextElement.Foreground="{TemplateBinding Foreground}" />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <MultiTrigger>
+                                                        <MultiTrigger.Conditions>
+                                                            <Condition Property="IsMouseOver" Value="True" />
+                                                            <Condition Property="IsChecked" Value="False" />
+                                                        </MultiTrigger.Conditions>
+                                                        <Setter TargetName="CardBorder" Property="Background"
+                                                                Value="{DynamicResource App.Brush.Hover}" />
+                                                        <Setter TargetName="CardBorder" Property="BorderBrush"
+                                                                Value="{DynamicResource App.Brush.Accent.Border}" />
+                                                    </MultiTrigger>
+                                                    <MultiTrigger>
+                                                        <MultiTrigger.Conditions>
+                                                            <Condition Property="IsPressed" Value="True" />
+                                                            <Condition Property="IsChecked" Value="False" />
+                                                        </MultiTrigger.Conditions>
+                                                        <Setter TargetName="CardBorder" Property="Background"
+                                                                Value="{DynamicResource App.Brush.Pressed}" />
+                                                        <Setter TargetName="CardBorder" Property="BorderBrush"
+                                                                Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                    </MultiTrigger>
+                                                    <MultiTrigger>
+                                                        <MultiTrigger.Conditions>
+                                                            <Condition Property="IsKeyboardFocused" Value="True" />
+                                                            <Condition Property="IsChecked" Value="False" />
+                                                        </MultiTrigger.Conditions>
+                                                        <Setter TargetName="CardBorder" Property="Background"
+                                                                Value="{DynamicResource App.Brush.Hover}" />
+                                                        <Setter TargetName="CardBorder" Property="BorderBrush"
+                                                                Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                    </MultiTrigger>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter Property="Foreground"
+                                                                Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                        <Setter TargetName="CardBorder" Property="Background"
+                                                                Value="{DynamicResource App.Brush.Accent.Subtle}" />
+                                                        <Setter TargetName="CardBorder" Property="BorderBrush"
+                                                                Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </materialDesign:Card.Resources>
+
+                            <StackPanel Margin="12">
+                                <TextBlock Text="外观"
+                                           Style="{StaticResource DashboardSectionLabelStyle}"
+                                           Margin="2,0,0,8" />
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <RadioButton x:Name="AppearanceSystemRadio"
+                                                 Grid.Column="0"
+                                                 GroupName="QuickAppearanceModeGroup"
+                                                 IsChecked="{Binding Appearance.IsAppearanceSystem, Mode=TwoWay}"
+                                                 Style="{StaticResource AppearanceOptionCardStyle}">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon Width="16" Height="16"
+                                                                     HorizontalAlignment="Center"
+                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                                     Kind="Monitor" />
+                                            <TextBlock Margin="0,4,0,0" FontSize="11" FontWeight="Medium"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                       Text="跟随系统" />
+                                        </StackPanel>
+                                    </RadioButton>
+
+                                    <RadioButton x:Name="AppearanceLightRadio"
+                                                 Grid.Column="2"
+                                                 GroupName="QuickAppearanceModeGroup"
+                                                 IsChecked="{Binding Appearance.IsAppearanceLight, Mode=TwoWay}"
+                                                 Style="{StaticResource AppearanceOptionCardStyle}">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon Width="16" Height="16"
+                                                                     HorizontalAlignment="Center"
+                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                                     Kind="WhiteBalanceSunny" />
+                                            <TextBlock Margin="0,4,0,0" FontSize="11" FontWeight="Medium"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                       Text="浅色" />
+                                        </StackPanel>
+                                    </RadioButton>
+
+                                    <RadioButton x:Name="AppearanceDarkRadio"
+                                                 Grid.Column="4"
+                                                 GroupName="QuickAppearanceModeGroup"
+                                                 IsChecked="{Binding Appearance.IsAppearanceDark, Mode=TwoWay}"
+                                                 Style="{StaticResource AppearanceOptionCardStyle}">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <materialDesign:PackIcon Width="16" Height="16"
+                                                                     HorizontalAlignment="Center"
+                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                                     Kind="WeatherNight" />
+                                            <TextBlock Margin="0,4,0,0" FontSize="11" FontWeight="Medium"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                       Text="深色" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </Grid>
+
+                                <Border Height="1"
+                                        Margin="0,12,0,10"
+                                        Background="{DynamicResource App.Brush.Divider}" />
+
+                                <TextBlock Text="主题色"
+                                           Style="{StaticResource DashboardSectionLabelStyle}"
+                                           Margin="2,0,0,8" />
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <RadioButton Grid.Column="0"
+                                                 GroupName="QuickThemeAccentGroup"
+                                                 IsChecked="{Binding Appearance.IsAccentOrange, Mode=TwoWay}"
+                                                 Style="{StaticResource AppearanceOptionCardStyle}">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Ellipse Width="14" Height="14"
+                                                     HorizontalAlignment="Center"
+                                                     Fill="{DynamicResource App.Brush.AccentSwatch.Orange}" />
+                                            <TextBlock Margin="0,4,0,0" FontSize="11" FontWeight="Medium"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                       Text="橙色" />
+                                        </StackPanel>
+                                    </RadioButton>
+
+                                    <RadioButton Grid.Column="2"
+                                                 GroupName="QuickThemeAccentGroup"
+                                                 IsChecked="{Binding Appearance.IsAccentBlue, Mode=TwoWay}"
+                                                 Style="{StaticResource AppearanceOptionCardStyle}">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Ellipse Width="14" Height="14"
+                                                     HorizontalAlignment="Center"
+                                                     Fill="{DynamicResource App.Brush.AccentSwatch.Blue}" />
+                                            <TextBlock Margin="0,4,0,0" FontSize="11" FontWeight="Medium"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                       Text="蓝色" />
+                                        </StackPanel>
+                                    </RadioButton>
+
+                                    <RadioButton Grid.Column="4"
+                                                 GroupName="QuickThemeAccentGroup"
+                                                 IsChecked="{Binding Appearance.IsAccentGreen, Mode=TwoWay}"
+                                                 Style="{StaticResource AppearanceOptionCardStyle}">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Ellipse Width="14" Height="14"
+                                                     HorizontalAlignment="Center"
+                                                     Fill="{DynamicResource App.Brush.AccentSwatch.Green}" />
+                                            <TextBlock Margin="0,4,0,0" FontSize="11" FontWeight="Medium"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                       Text="绿色" />
+                                        </StackPanel>
+                                    </RadioButton>
+
+                                    <RadioButton Grid.Column="6"
+                                                 GroupName="QuickThemeAccentGroup"
+                                                 IsChecked="{Binding Appearance.IsAccentCustom, Mode=TwoWay}"
+                                                 Style="{StaticResource AppearanceOptionCardStyle}">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Ellipse Width="14" Height="14"
+                                                     HorizontalAlignment="Center"
+                                                     Stroke="{DynamicResource App.Brush.BorderStrong}"
+                                                     StrokeThickness="1"
+                                                     Fill="{DynamicResource App.Brush.AccentSwatch.Custom}" />
+                                            <TextBlock Margin="0,4,0,0" FontSize="11" FontWeight="Medium"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                       Text="自定义" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </Grid>
+
+                                <Border Margin="0,10,0,0"
+                                        Padding="8"
+                                        Background="{DynamicResource App.Brush.Surface}"
+                                        BorderBrush="{DynamicResource App.Brush.Border}"
+                                        BorderThickness="1"
+                                        CornerRadius="{StaticResource App.Radius.Item}"
+                                        Visibility="{Binding Appearance.IsAccentCustom, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel>
+                                        <materialDesign:ColorPicker x:Name="CustomAccentColorPicker"
+                                                                    Height="148"
+                                                                    HueSliderPosition="Bottom"
+                                                                    Color="{Binding Appearance.CustomAccentColorValue, Mode=TwoWay}" />
+
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0"
+                                                    Width="28"
+                                                    Height="28"
+                                                    Margin="0,0,8,0"
+                                                    Background="{DynamicResource App.Brush.AccentSwatch.Custom}"
+                                                    BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="{StaticResource App.Radius.Badge}" />
+
+                                            <Border Grid.Column="1"
+                                                    Height="28"
+                                                    Background="{DynamicResource MaterialDesign.Brush.Background}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="{StaticResource App.Radius.Badge}">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.BorderStrong}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Appearance.HasColorCodeError}" Value="True">
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Status.Danger}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBox x:Name="CustomAccentHexTextBox"
+                                                         Padding="8,0"
+                                                         VerticalContentAlignment="Center"
+                                                         Background="Transparent"
+                                                         BorderThickness="0"
+                                                         FontFamily="Consolas"
+                                                         FontSize="12"
+                                                         Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                                                         Text="{Binding Appearance.CustomAccentHexText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            </Border>
+                                        </Grid>
+
+                                        <Grid Margin="2,4,0,0" Height="16">
+                                            <TextBlock VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource App.Brush.Status.Danger}"
+                                                       Text="{Binding Appearance.ColorCodeErrorMessage}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Visibility="{Binding Appearance.HasColorCodeError, Converter={StaticResource BoolToVis}}" />
+
+                                            <TextBlock VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource App.Brush.Status.Warning}"
+                                                       Text="{Binding Appearance.LowContrastWarningMessage}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Visibility="{Binding Appearance.HasLowContrastWarning, Converter={StaticResource BoolToVis}}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Margin="2,8,2,0"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource App.Brush.Status.Danger}"
+                                           Text="{Binding Appearance.SaveErrorMessage}"
+                                           TextWrapping="Wrap"
+                                           Visibility="{Binding Appearance.HasSaveError, Converter={StaticResource BoolToVis}}" />
+
+                                <Border Height="1"
+                                        Margin="0,12,0,10"
+                                        Background="{DynamicResource App.Brush.Divider}" />
+
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Right">
+                                    <Button Height="30"
+                                            Margin="0,0,6,0"
+                                            Padding="12,0"
+                                            Content="取消"
+                                            FontSize="12"
+                                            Style="{StaticResource MaterialDesignFlatButton}"
+                                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
+                                            Click="AppearanceCancelButton_OnClick" />
+                                    <Button Height="30"
+                                            Padding="14,0"
+                                            Content="保存"
+                                            FontSize="12"
+                                            IsEnabled="{Binding Appearance.CanSave}"
+                                            Style="{StaticResource MaterialDesignRaisedButton}"
+                                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
+                                            Click="AppearanceSaveButton_OnClick" />
+                                </StackPanel>
+                            </StackPanel>
+                            </materialDesign:Card>
+                        </Grid>
+                    </Popup>
 
                     <Button Style="{StaticResource HeaderUtilityButtonStyle}"
                             Margin="2,0,0,0"

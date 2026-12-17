@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using XIVLauncher.Themes;
 
 namespace XIVLauncher.Xaml.Components;
 
@@ -23,20 +24,16 @@ public sealed class LoadingAnimation : FrameworkElement
     private const double RIPPLE_MIN_OPACITY = 13d / 255d;
 
     private static readonly Point CENTER = new(DESIGN_SIZE / 2, DESIGN_SIZE / 2);
-    private static readonly Color TINT   = Color.FromRgb(0xFF, 0x97, 0x00);
 
     private static readonly Geometry RIPPLE_GEOMETRY = Freeze(new EllipseGeometry(CENTER, RIPPLE_RADIUS, RIPPLE_RADIUS));
     private static readonly Geometry TRACK_GEOMETRY  = Freeze(new EllipseGeometry(CENTER, RING_RADIUS,   RING_RADIUS));
     private static readonly Geometry ARC_GEOMETRY    = Freeze(CreateArcGeometry());
 
-    private static readonly Pen TRACK_PEN = CreatePen(TRACK_OPACITY);
-    private static readonly Pen ARC_PEN   = CreatePen(1);
-
     private readonly DrawingVisual   contentVisual = new();
     private readonly ScaleTransform  sizeTransform = new();
     private readonly ScaleTransform  rippleScale   = new(1, 1, CENTER.X, CENTER.Y);
     private readonly RotateTransform arcRotation   = new(0, CENTER.X, CENTER.Y);
-    private readonly SolidColorBrush rippleBrush   = new(TINT) { Opacity = RIPPLE_OPACITY };
+    private readonly SolidColorBrush rippleBrush   = new(ThemeManager.CurrentAccentColor) { Opacity = RIPPLE_OPACITY };
 
     private List<AnimationClock>? clocks;
     private Window?               hostWindow;
@@ -47,8 +44,7 @@ public sealed class LoadingAnimation : FrameworkElement
         IsHitTestVisible = false;
 
         contentVisual.Transform = sizeTransform;
-        using (var drawingContext = contentVisual.RenderOpen())
-            drawingContext.DrawDrawing(CreateContent());
+        ApplyCurrentThemeColor();
 
         AddVisualChild(contentVisual);
 
@@ -138,13 +134,14 @@ public sealed class LoadingAnimation : FrameworkElement
 
     private static Pen CreatePen
     (
+        Color  tint,
         double opacity
     ) =>
         Freeze
         (
             new Pen
             (
-                Freeze(new SolidColorBrush(TINT) { Opacity = opacity }),
+                Freeze(new SolidColorBrush(tint) { Opacity = opacity }),
                 RING_THICKNESS
             )
         );
@@ -160,17 +157,37 @@ public sealed class LoadingAnimation : FrameworkElement
         return freezable;
     }
 
-    private DrawingGroup CreateContent()
+    private void ApplyCurrentThemeColor()
+    {
+        RenderContent(ThemeManager.CurrentAccentColor);
+    }
+
+    private void RenderContent(Color tint)
+    {
+        rippleBrush.Color = tint;
+
+        var trackPen = CreatePen(tint, TRACK_OPACITY);
+        var arcPen   = CreatePen(tint, 1);
+
+        using var drawingContext = contentVisual.RenderOpen();
+        drawingContext.DrawDrawing(CreateContent(trackPen, arcPen));
+    }
+
+    private DrawingGroup CreateContent
+    (
+        Pen trackPen,
+        Pen arcPen
+    )
     {
         var ripple = new DrawingGroup { Transform = rippleScale };
         ripple.Children.Add(new GeometryDrawing(rippleBrush, null, RIPPLE_GEOMETRY));
 
         var arc = new DrawingGroup { Transform = arcRotation };
-        arc.Children.Add(new GeometryDrawing(null, ARC_PEN, ARC_GEOMETRY));
+        arc.Children.Add(new GeometryDrawing(null, arcPen, ARC_GEOMETRY));
 
         var content = new DrawingGroup();
         content.Children.Add(ripple);
-        content.Children.Add(new GeometryDrawing(null, TRACK_PEN, TRACK_GEOMETRY));
+        content.Children.Add(new GeometryDrawing(null, trackPen, TRACK_GEOMETRY));
         content.Children.Add(arc);
 
         return content;
@@ -216,6 +233,10 @@ public sealed class LoadingAnimation : FrameworkElement
         if (hostWindow != null)
             hostWindow.StateChanged += UpdatePlayback;
 
+        ThemeManager.ThemeChanged -= OnThemeChanged;
+        ThemeManager.ThemeChanged += OnThemeChanged;
+        ApplyCurrentThemeColor();
+
         UpdatePlayback(sender, e);
     }
 
@@ -225,6 +246,8 @@ public sealed class LoadingAnimation : FrameworkElement
         RoutedEventArgs e
     )
     {
+        ThemeManager.ThemeChanged -= OnThemeChanged;
+
         if (hostWindow != null)
             hostWindow.StateChanged -= UpdatePlayback;
 
@@ -238,6 +261,21 @@ public sealed class LoadingAnimation : FrameworkElement
             clock.Controller!.Remove();
 
         clocks = null;
+    }
+
+    private void OnThemeChanged
+    (
+        object?   sender,
+        EventArgs e
+    )
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(ApplyCurrentThemeColor);
+            return;
+        }
+
+        ApplyCurrentThemeColor();
     }
 
     private void UpdatePlayback

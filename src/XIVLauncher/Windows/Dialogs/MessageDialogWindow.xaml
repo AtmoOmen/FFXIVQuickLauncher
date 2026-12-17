@@ -9,7 +9,7 @@
     xmlns:dialogs="clr-namespace:XIVLauncher.Windows.Dialogs"
     xmlns:vm="clr-namespace:XIVLauncher.Windows.ViewModel.Dialogs"
     Title="{Binding Title}"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     MinWidth="600"
     MaxWidth="850"
     MaxHeight="{Binding Source={x:Static sys:SystemParameters.WorkArea}, Path=Height}"
@@ -40,6 +40,7 @@
                TargetType="Button">
             <Setter Property="MinWidth" Value="100" />
             <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
         </Style>
 
         <Style x:Key="SecondaryDialogButtonStyle"
@@ -47,6 +48,7 @@
                TargetType="Button">
             <Setter Property="MinWidth" Value="100" />
             <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
         </Style>
 
         <Style x:Key="DestructiveDialogButtonStyle"
@@ -54,17 +56,20 @@
                TargetType="Button">
             <Setter Property="MinWidth" Value="100" />
             <Setter Property="Margin" Value="12,0,0,0" />
-            <Setter Property="BorderBrush" Value="#DC2626" />
-            <Setter Property="Foreground" Value="#DC2626" />
+            <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Status.Danger}" />
+            <Setter Property="Foreground" Value="{DynamicResource App.Brush.Status.Danger}" />
+            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
         </Style>
     </Window.Resources>
 
-    <Grid Margin="16">
+    <Grid Margin="20,16,20,24">
         <materialDesign:Card x:Name="WindowAnimationLayer"
                              Background="{DynamicResource MaterialDesign.Brush.Background}"
-                             UniformCornerRadius="16"
+                             BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                             BorderThickness="1"
+                             UniformCornerRadius="{StaticResource App.RadiusValue.Dialog}"
                              Opacity="0"
-                             materialDesign:ElevationAssist.Elevation="Dp8">
+                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Dialog}">
             <materialDesign:Card.RenderTransform>
                 <TranslateTransform x:Name="WindowAnimationLayerTransform" Y="20" />
             </materialDesign:Card.RenderTransform>
@@ -87,9 +92,32 @@
                                              Height="32"
                                              Margin="0,0,16,0"
                                              VerticalAlignment="Center"
-                                             Foreground="{Binding IconBrush}"
                                              Kind="{Binding IconKind}"
-                                             Visibility="{Binding ShowIcon, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                             Visibility="{Binding ShowIcon, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <materialDesign:PackIcon.Style>
+                            <Style TargetType="materialDesign:PackIcon">
+                                <Setter Property="Foreground" Value="Transparent" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Tone}"
+                                                 Value="{x:Static dialogs:DialogTone.Error}">
+                                        <Setter Property="Foreground" Value="{DynamicResource App.Brush.Status.Danger}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Tone}"
+                                                 Value="{x:Static dialogs:DialogTone.Warning}">
+                                        <Setter Property="Foreground" Value="{DynamicResource App.Brush.Status.Warning}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Tone}"
+                                                 Value="{x:Static dialogs:DialogTone.Question}">
+                                        <Setter Property="Foreground" Value="{DynamicResource App.Brush.Status.Question}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Tone}"
+                                                 Value="{x:Static dialogs:DialogTone.Info}">
+                                        <Setter Property="Foreground" Value="{DynamicResource App.Brush.Status.Info}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </materialDesign:PackIcon.Style>
+                    </materialDesign:PackIcon>
 
                     <TextBlock Grid.Column="1"
                                VerticalAlignment="Center"
@@ -103,7 +131,7 @@
                             Height="36"
                             Padding="0"
                             Command="{Binding CancelCommand}"
-                            Style="{StaticResource MaterialDesignIconButton}"
+                            Style="{StaticResource MaterialDesignIconForegroundButton}"
                             ToolTip="关闭">
                         <materialDesign:PackIcon Width="18" Height="18" Kind="Close" />
                     </Button>
@@ -151,26 +179,31 @@
                                 Command="{Binding CopyDetailsCommand}"
                                 Content="{Binding CopyDetailsText}"
                                 Style="{StaticResource MaterialDesignFlatButton}"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Visibility="{Binding ShowCopyDetails, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <Button Margin="0,0,8,8"
                                 Command="{Binding PackTroubleshootingCommand}"
                                 Content="{Binding PackTroubleshootingText}"
                                 Style="{StaticResource MaterialDesignFlatButton}"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Visibility="{Binding ShowPackTroubleshooting, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <Button Margin="0,0,8,8"
                                 Command="{Binding OpenGitHubIssueCommand}"
                                 Content="GitHub"
                                 Style="{StaticResource MaterialDesignFlatButton}"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Visibility="{Binding ShowGitHubIssue, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <Button Margin="0,0,8,8"
                                 Command="{Binding OpenDiscordCommand}"
                                 Content="Discord"
                                 Style="{StaticResource MaterialDesignFlatButton}"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Visibility="{Binding ShowDiscord, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <Button Margin="0,0,8,8"
                                 Command="{Binding OpenOfficialLauncherCommand}"
                                 Content="官方启动器"
                                 Style="{StaticResource MaterialDesignFlatButton}"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Visibility="{Binding ShowOfficialLauncher, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </WrapPanel>
 

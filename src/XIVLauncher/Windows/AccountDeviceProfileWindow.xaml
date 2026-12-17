@@ -17,20 +17,20 @@
     TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
     TextElement.FontWeight="Regular"
     TextElement.FontSize="14"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance viewModel:AccountDeviceProfileWindowViewModel}">
 
     <components:ChromeWindow.Resources>
         <ResourceDictionary>
             <Style x:Key="CardButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignOutlinedButton}">
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="6" />
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
                 <Setter Property="Height" Value="36" />
                 <Setter Property="Padding" Value="14,0" />
             </Style>
 
             <Style x:Key="ToolButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignFlatButton}">
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="6" />
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
                 <Setter Property="Height" Value="36" />
                 <Setter Property="Padding" Value="14,0" />
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
@@ -38,7 +38,7 @@
 
             <Style x:Key="RefreshButtonStyle" TargetType="Button"
                    BasedOn="{StaticResource MaterialDesignOutlinedButton}">
-                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="6" />
+                <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="{StaticResource App.Radius.Control}" />
                 <Setter Property="Height" Value="36" />
                 <Setter Property="Padding" Value="12,0" />
                 <Setter Property="MinWidth" Value="72" />
@@ -52,34 +52,18 @@
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
             </Style>
 
-            <Style x:Key="SlimScrollBarStyle" TargetType="ScrollBar"
-                   BasedOn="{StaticResource MaterialDesignScrollBarMinimal}">
-                <Setter Property="Width" Value="8" />
-                <Setter Property="MinWidth" Value="8" />
-                <Setter Property="Margin" Value="0,4,2,4" />
-                <Setter Property="Opacity" Value="0.55" />
-                <Setter Property="materialDesign:ScrollBarAssist.ThumbWidth" Value="4" />
-                <Setter Property="materialDesign:ScrollBarAssist.ThumbCornerRadius" Value="2" />
-                <Style.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True">
-                        <Setter Property="Opacity" Value="0.9" />
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-
             <Style x:Key="DeviceScrollViewerStyle" TargetType="ScrollViewer">
-                <Style.Resources>
-                    <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimScrollBarStyle}" />
-                </Style.Resources>
                 <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
                 <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
                 <Setter Property="Padding" Value="0,0,12,0" />
             </Style>
 
             <Style x:Key="ReadOnlyTextBoxStyle" TargetType="TextBox"
-                   BasedOn="{StaticResource MaterialDesignOutlinedTextBox}">
+                   BasedOn="{StaticResource AppOutlinedTextBoxStyle}">
                 <Setter Property="IsReadOnly" Value="True" />
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
+                <Setter Property="materialDesign:HintAssist.Background" Value="{DynamicResource MaterialDesign.Brush.Surface}" />
+                <Setter Property="materialDesign:HintAssist.HintPaddingBrush" Value="{DynamicResource MaterialDesign.Brush.Surface}" />
             </Style>
 
             <Style x:Key="RotationDaysTextBoxStyle" TargetType="TextBox"
@@ -89,7 +73,7 @@
                 <Setter Property="Padding" Value="10,0" />
                 <Style.Triggers>
                     <Trigger Property="IsEnabled" Value="False">
-                        <Setter Property="Opacity" Value="0.5" />
+                        <Setter Property="Opacity" Value="0.45" />
                     </Trigger>
                 </Style.Triggers>
             </Style>
@@ -99,7 +83,7 @@
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
                 <Style.Triggers>
                     <Trigger Property="IsEnabled" Value="False">
-                        <Setter Property="Opacity" Value="0.5" />
+                        <Setter Property="Opacity" Value="0.45" />
                     </Trigger>
                 </Style.Triggers>
             </Style>
@@ -125,9 +109,9 @@
 
                     <!-- 标题 -->
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
-                        <Border Width="40" Height="40" CornerRadius="10" VerticalAlignment="Center"
+                        <Border Width="40" Height="40" CornerRadius="{StaticResource App.Radius.Control}" VerticalAlignment="Center"
                                 Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                                BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1">
+                                BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1">
                             <materialDesign:PackIcon Kind="MonitorDashboard" Width="20" Height="20"
                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
                                                      Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
@@ -141,9 +125,9 @@
 
                     <!-- 卡片 1：账号独立设置 -->
                     <Grid Margin="0,0,0,16" Visibility="{Binding AccountModeSectionVisibility}">
-                        <materialDesign:Card UniformCornerRadius="12" ClipContent="True"
+                        <materialDesign:Card UniformCornerRadius="{StaticResource App.RadiusValue.Card}" ClipContent="True"
                                              Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                                             materialDesign:ElevationAssist.Elevation="Dp2">
+                                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}">
                             <StackPanel Margin="24,20">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
                                     <materialDesign:PackIcon Kind="AccountCogOutline"
@@ -175,15 +159,15 @@
                                 </StackPanel>
                             </StackPanel>
                         </materialDesign:Card>
-                        <Border IsHitTestVisible="False" CornerRadius="12" Opacity="0.5"
-                                BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1" />
+                        <Border IsHitTestVisible="False" CornerRadius="{StaticResource App.Radius.Card}"
+                                BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1" />
                     </Grid>
 
                     <!-- 卡片 2：设备信息预设 -->
                     <Grid Margin="0,0,0,16">
-                        <materialDesign:Card UniformCornerRadius="12" ClipContent="True"
+                        <materialDesign:Card UniformCornerRadius="{StaticResource App.RadiusValue.Card}" ClipContent="True"
                                              Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                                             materialDesign:ElevationAssist.Elevation="Dp2">
+                                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}">
                             <StackPanel Margin="24,20">
                                 <Grid Margin="0,0,0,20">
                                     <Grid.ColumnDefinitions>
@@ -229,7 +213,9 @@
 
                                     <ComboBox Grid.Column="0"
                                               materialDesign:HintAssist.Hint="选择预设"
-                                              Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                              materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Surface}"
+                                              materialDesign:HintAssist.HintPaddingBrush="{DynamicResource MaterialDesign.Brush.Surface}"
+                                              Style="{StaticResource AppOutlinedComboBoxStyle}"
                                               DisplayMemberPath="DisplayName"
                                               IsEnabled="{Binding CanSelectPreset}"
                                               ItemsSource="{Binding Presets}"
@@ -238,21 +224,23 @@
 
                                     <TextBox Grid.Column="2"
                                              materialDesign:HintAssist.Hint="显示名称"
-                                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                             materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Surface}"
+                                             materialDesign:HintAssist.HintPaddingBrush="{DynamicResource MaterialDesign.Brush.Surface}"
+                                             Style="{StaticResource AppOutlinedTextBoxStyle}"
                                              IsEnabled="{Binding CanSelectPreset}"
                                              Text="{Binding PresetRemark, UpdateSourceTrigger=LostFocus}" />
                                 </Grid>
                             </StackPanel>
                         </materialDesign:Card>
-                        <Border IsHitTestVisible="False" CornerRadius="12" Opacity="0.5"
-                                BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1" />
+                        <Border IsHitTestVisible="False" CornerRadius="{StaticResource App.Radius.Card}"
+                                BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1" />
                     </Grid>
 
                     <!-- 卡片 3：设备信息详情 -->
                     <Grid Margin="0,0,0,0">
-                        <materialDesign:Card UniformCornerRadius="12" ClipContent="True"
+                        <materialDesign:Card UniformCornerRadius="{StaticResource App.RadiusValue.Card}" ClipContent="True"
                                              Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                                             materialDesign:ElevationAssist.Elevation="Dp2">
+                                             materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Card}">
                             <StackPanel Margin="24,20" IsEnabled="{Binding CanEditDeviceDetails}">
                                 <Grid Margin="0,0,0,20">
                                     <Grid.ColumnDefinitions>
@@ -294,7 +282,9 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0" materialDesign:HintAssist.Hint="设备 ID (Device ID)"
-                                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                             materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Surface}"
+                                             materialDesign:HintAssist.HintPaddingBrush="{DynamicResource MaterialDesign.Brush.Surface}"
+                                             Style="{StaticResource AppOutlinedTextBoxStyle}"
                                              Text="{Binding DeviceID, UpdateSourceTrigger=LostFocus}" />
                                     <Button Grid.Column="2" Style="{StaticResource RefreshButtonStyle}"
                                             Click="RefreshDeviceIDButton_OnClick" ToolTip="刷新设备 ID">
@@ -313,7 +303,9 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0" materialDesign:HintAssist.Hint="MAC 地址 (MAC Address)"
-                                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                             materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Surface}"
+                                             materialDesign:HintAssist.HintPaddingBrush="{DynamicResource MaterialDesign.Brush.Surface}"
+                                             Style="{StaticResource AppOutlinedTextBoxStyle}"
                                              Text="{Binding MacAddress, UpdateSourceTrigger=LostFocus}" />
                                     <Button Grid.Column="2" Style="{StaticResource RefreshButtonStyle}"
                                             Click="RefreshMacAddressButton_OnClick" ToolTip="刷新 MAC 地址">
@@ -370,7 +362,9 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0" materialDesign:HintAssist.Hint="主机名 (Host Name)"
-                                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                             materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Surface}"
+                                             materialDesign:HintAssist.HintPaddingBrush="{DynamicResource MaterialDesign.Brush.Surface}"
+                                             Style="{StaticResource AppOutlinedTextBoxStyle}"
                                              Text="{Binding HostName, UpdateSourceTrigger=LostFocus}" />
                                     <Button Grid.Column="2" Style="{StaticResource RefreshButtonStyle}"
                                             Click="RefreshHostNameButton_OnClick" ToolTip="刷新主机名">
@@ -384,8 +378,8 @@
 
                             </StackPanel>
                         </materialDesign:Card>
-                        <Border IsHitTestVisible="False" CornerRadius="12" Opacity="0.5"
-                                BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="1" />
+                        <Border IsHitTestVisible="False" CornerRadius="{StaticResource App.Radius.Card}"
+                                BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1" />
                     </Grid>
 
                 </StackPanel>
@@ -393,7 +387,7 @@
 
             <!-- 底部操作栏 -->
             <Border Grid.Row="1" Background="{DynamicResource MaterialDesign.Brush.Surface}"
-                    BorderBrush="{DynamicResource MaterialDesign.Brush.Card.Border}" BorderThickness="0,1,0,0"
+                    BorderBrush="{DynamicResource App.Brush.Divider}" BorderThickness="0,1,0,0"
                     Padding="28,16">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -422,12 +416,12 @@
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button Content="取消"
                                 Style="{StaticResource MaterialDesignOutlinedButton}"
-                                materialDesign:ButtonAssist.CornerRadius="6"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Width="96" Height="36" Margin="0,0,12,0"
                                 IsCancel="True" />
                         <Button Click="ConfirmButton_OnClick"
                                 Style="{StaticResource MaterialDesignRaisedButton}"
-                                materialDesign:ButtonAssist.CornerRadius="6"
+                                materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
                                 Width="128" Height="36" IsDefault="True">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="Check" Width="16" Height="16"
