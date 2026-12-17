@@ -17,7 +17,7 @@
     TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
     TextElement.FontWeight="Regular"
     TextElement.FontSize="14"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance viewModel:AccountDeviceProfileWindowViewModel}">
 

@@ -9,7 +9,7 @@
     xmlns:dialogs="clr-namespace:XIVLauncher.Windows.Dialogs"
     xmlns:vm="clr-namespace:XIVLauncher.Windows.ViewModel.Dialogs"
     Title="{Binding Title}"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     MinWidth="600"
     MaxWidth="850"
     MaxHeight="{Binding Source={x:Static sys:SystemParameters.WorkArea}, Path=Height}"

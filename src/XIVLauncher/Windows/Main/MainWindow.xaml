@@ -15,7 +15,7 @@
     Width="800"
     Height="588"
     ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
     Background="{DynamicResource MaterialDesign.Brush.Background}"
     Closing="MainWindow_OnClosing"

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MaterialDesignColors;
 using MaterialDesignThemes.Wpf;
@@ -23,6 +24,8 @@ public static class ThemeManager
 
     private static readonly PaletteHelper PaletteHelper = new();
 
+    private static readonly Dictionary<(bool IsDark, ThemeAccent Accent), BitmapSource> LogoCache = [];
+
     private static ResourceDictionary? accentDictionary;
     private static Dispatcher?         uiDispatcher;
     private static bool                isSystemThemeSubscribed;
@@ -40,6 +43,8 @@ public static class ThemeManager
     public static ThemeAccent CurrentAccent => currentAccent;
 
     public static Color CurrentAccentColor { get; private set; } = Color.FromRgb(0xFF, 0x98, 0x00);
+
+    public static BitmapSource? CurrentLogo { get; private set; }
 
     public static event EventHandler? ThemeChanged;
 
@@ -80,7 +85,10 @@ public static class ThemeManager
 
             PaletteHelper.SetTheme(theme);
 
-            ApplyAccentDictionary(isDark, primaryColor);
+            var logo = GetOrCreateLogo(isDark, accent, primaryColor);
+            CurrentLogo = logo;
+
+            ApplyAccentDictionary(isDark, primaryColor, logo);
 
             foreach (var window in WpfApplication.Current.Windows.OfType<ChromeWindow>())
                 window.ApplyImmersiveDarkMode(isDark);
@@ -239,10 +247,27 @@ public static class ThemeManager
             _                           => Color.FromRgb(0xFF, 0x98, 0x00)
         };
 
+    private static BitmapSource GetOrCreateLogo
+    (
+        bool        isDark,
+        ThemeAccent accent,
+        Color       primaryColor
+    )
+    {
+        if (LogoCache.TryGetValue((isDark, accent), out var cached))
+            return cached;
+
+        var generated = ThemeLogoGenerator.Generate(primaryColor, isDark);
+        LogoCache[(isDark, accent)] = generated;
+
+        return generated;
+    }
+
     private static void ApplyAccentDictionary
     (
-        bool  isDark,
-        Color primaryColor
+        bool         isDark,
+        Color        primaryColor,
+        BitmapSource logo
     )
     {
         var mergedDictionaries = WpfApplication.Current.Resources.MergedDictionaries;
@@ -259,11 +284,12 @@ public static class ThemeManager
 
         var nextDictionary = new ResourceDictionary
         {
-            ["App.Brush.Accent.Subtle"]      = FreezeBrush(Color.FromArgb(subtleAlpha, primaryColor.R, primaryColor.G, primaryColor.B)),
-            ["App.Brush.Accent.Border"]      = FreezeBrush(Color.FromArgb(borderAlpha, primaryColor.R, primaryColor.G, primaryColor.B)),
+            ["App.Brush.Accent.Subtle"]       = FreezeBrush(Color.FromArgb(subtleAlpha, primaryColor.R, primaryColor.G, primaryColor.B)),
+            ["App.Brush.Accent.Border"]       = FreezeBrush(Color.FromArgb(borderAlpha, primaryColor.R, primaryColor.G, primaryColor.B)),
             ["App.Brush.AccentSwatch.Orange"] = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Orange)),
             ["App.Brush.AccentSwatch.Blue"]   = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Blue)),
-            ["App.Brush.AccentSwatch.Purple"] = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Purple))
+            ["App.Brush.AccentSwatch.Purple"] = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Purple)),
+            ["App.Image.Logo"]                = logo
         };
 
         mergedDictionaries.Add(nextDictionary);

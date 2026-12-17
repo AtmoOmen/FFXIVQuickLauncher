@@ -15,6 +15,7 @@
     MinWidth="860"
     MinHeight="600"
     WindowStartupLocation="CenterOwner"
+    Icon="{DynamicResource App.Image.Logo}"
     Background="{DynamicResource MaterialDesign.Brush.Background}"
     d:DataContext="{d:DesignInstance viewModel:SettingsWindowViewModel}"
     TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
@@ -292,7 +293,7 @@
                 <StackPanel Margin="28,30,24,0">
                     <Image Width="72" Height="64" HorizontalAlignment="Left"
                            RenderOptions.BitmapScalingMode="HighQuality"
-                           Source="pack://application:,,,/Resources/logo.png" Stretch="Uniform" />
+                           Source="{DynamicResource App.Image.Logo}" Stretch="Uniform" />
                     <TextBlock Margin="0,16,0,0" FontSize="18" FontWeight="SemiBold" Text="XIVLauncherCN" />
                     <TextBlock Margin="0,3,0,0" Opacity="0.62" Text="软件设置" />
                 </StackPanel>
@@ -1004,7 +1005,7 @@
                                     </Grid.ColumnDefinitions>
                                     <Image Width="88" Height="88" Margin="2,0,24,0" VerticalAlignment="Top"
                                            RenderOptions.BitmapScalingMode="HighQuality"
-                                           Source="pack://application:,,,/Resources/logo.png" />
+                                           Source="{DynamicResource App.Image.Logo}" />
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock x:Name="VersionLabel" Cursor="Hand" FontSize="22"
                                                    FontWeight="SemiBold"

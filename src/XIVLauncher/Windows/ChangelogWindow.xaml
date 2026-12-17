@@ -13,7 +13,7 @@
     Title="更新日志"
     Width="640"
     WindowStartupLocation="CenterScreen"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     ResizeMode="NoResize"
     SizeToContent="Height"
     TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
@@ -48,7 +48,7 @@
                 <Border Width="48" Height="48" CornerRadius="{StaticResource App.Radius.Card}" VerticalAlignment="Center"
                         Background="{DynamicResource MaterialDesign.Brush.Surface}"
                         BorderBrush="{DynamicResource App.Brush.Border}" BorderThickness="1">
-                    <Image Source="pack://application:,,,/Resources/logo.png" Width="28" Height="28"
+                    <Image Source="{DynamicResource App.Image.Logo}" Width="28" Height="28"
                            RenderOptions.BitmapScalingMode="HighQuality" />
                 </Border>
 

@@ -20,7 +20,8 @@ public sealed class JsonSettingsStore
 
     private readonly string configPath = paths.ConfigPath;
 
-    private int batchDepth;
+    private int               batchDepth;
+    private LauncherSettings? pendingBatchSettings;
 
     public LauncherSettings Settings { get; private set; } = new();
 
@@ -74,7 +75,8 @@ public sealed class JsonSettingsStore
         if (batchDepth > 0)
             return;
 
-        SaveCore();
+        SaveCore(Settings);
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void Update
@@ -84,24 +86,44 @@ public sealed class JsonSettingsStore
     {
         ArgumentNullException.ThrowIfNull(updater);
 
+        var isRootBatch = batchDepth == 0;
+        var target      = isRootBatch ?
+                              Clone(Settings) :
+                              pendingBatchSettings!;
+
+        if (isRootBatch)
+            pendingBatchSettings = target;
+
         batchDepth++;
         var isCompleted = false;
 
         try
         {
-            updater(Settings);
+            updater(target);
             isCompleted = true;
         }
         finally
         {
             batchDepth--;
 
-            if (batchDepth == 0 && isCompleted)
-                SaveCore();
+            if (isRootBatch)
+            {
+                pendingBatchSettings = null;
+
+                if (isCompleted)
+                {
+                    SaveCore(target);
+                    Settings = target;
+                    SettingsChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
         }
     }
 
-    private void SaveCore()
+    private void SaveCore
+    (
+        LauncherSettings settingsToSave
+    )
     {
         var directoryPath = Path.GetDirectoryName(configPath);
         if (!string.IsNullOrWhiteSpace(directoryPath))
@@ -109,7 +131,7 @@ public sealed class JsonSettingsStore
 
         var tempPath   = $"{configPath}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
         var backupPath = configPath + ".bak";
-        var json       = JsonSerializer.Serialize(Settings, JSONOptions);
+        var json       = JsonSerializer.Serialize(settingsToSave, JSONOptions);
 
         try
         {
@@ -119,14 +141,22 @@ public sealed class JsonSettingsStore
                 File.Replace(tempPath, configPath, backupPath, true);
             else
                 File.Move(tempPath, configPath);
-
-            SettingsChanged?.Invoke(this, EventArgs.Empty);
         }
         catch
         {
             TryDeleteTempFile(tempPath);
             throw;
         }
+    }
+
+    private static LauncherSettings Clone
+    (
+        LauncherSettings source
+    )
+    {
+        var json = JsonSerializer.Serialize(source, JSONOptions);
+        return JsonSerializer.Deserialize<LauncherSettings>(json, JSONOptions) ??
+               throw new InvalidOperationException("克隆启动器配置失败");
     }
 
     private bool TryLoad

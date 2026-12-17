@@ -8,7 +8,7 @@
         mc:Ignorable="d"
         Title="客户端文件任务"
         WindowStartupLocation="CenterOwner"
-        Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+        Icon="{DynamicResource App.Image.Logo}"
         ResizeMode="NoResize"
         TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
         AllowsTransparency="True"

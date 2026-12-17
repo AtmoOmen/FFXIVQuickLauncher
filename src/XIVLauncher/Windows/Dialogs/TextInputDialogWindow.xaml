@@ -7,7 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:XIVLauncher.Windows.ViewModel.Dialogs"
     Title="{Binding Title}"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     MinWidth="520"
     MaxWidth="720"
     Background="Transparent"

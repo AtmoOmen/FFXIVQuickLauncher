@@ -55,4 +55,7 @@
     <SolidColorBrush x:Key="App.Brush.Channel.WeGame.Background" Color="#180284C7" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.Channel.WeGame.Foreground" Color="#FF0369A1" po:Freeze="True" />
 
+    <!-- 动态主题图标（运行时由 ThemeManager 覆盖） -->
+    <BitmapImage x:Key="App.Image.Logo" UriSource="pack://application:,,,/XIVLauncherCN;component/Resources/logo.png" po:Freeze="True" />
+
 </ResourceDictionary>

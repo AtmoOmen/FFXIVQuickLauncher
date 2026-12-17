@@ -9,7 +9,7 @@
         mc:Ignorable="d"
         Title="高级设置" SizeToContent="Height" Width="450"
         WindowStartupLocation="CenterScreen"
-        Icon="pack://application:,,,/Resources/dalamud_icon.ico" ResizeMode="NoResize"
+        Icon="{DynamicResource App.Image.Logo}" ResizeMode="NoResize"
         TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
         Background="{DynamicResource MaterialDesign.Brush.Background}"
         TextElement.FontWeight="Regular"

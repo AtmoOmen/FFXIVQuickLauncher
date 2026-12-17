@@ -75,7 +75,7 @@
                Margin="12,0,0,0"
                VerticalAlignment="Center"
                RenderOptions.BitmapScalingMode="HighQuality"
-               Source="pack://application:,,,/Resources/logo.png"
+               Source="{DynamicResource App.Image.Logo}"
                Stretch="Uniform" />
 
         <TextBlock Grid.Column="1"

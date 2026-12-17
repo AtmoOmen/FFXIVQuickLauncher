@@ -11,7 +11,7 @@
     Width="780"
     Height="690"
     Background="{DynamicResource MaterialDesign.Brush.Background}"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     ResizeMode="NoResize"
     TextElement.FontSize="14"
     TextElement.FontWeight="Regular"
@@ -78,7 +78,7 @@
                         Height="64"
                         HorizontalAlignment="Left"
                         RenderOptions.BitmapScalingMode="HighQuality"
-                        Source="pack://application:,,,/Resources/logo.png"
+                        Source="{DynamicResource App.Image.Logo}"
                         Stretch="Uniform" />
                     <TextBlock
                         Margin="0,16,0,0"

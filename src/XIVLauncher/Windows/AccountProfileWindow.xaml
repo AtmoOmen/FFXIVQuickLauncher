@@ -11,7 +11,7 @@
     Width="620"
     SizeToContent="Height"
     Background="{DynamicResource MaterialDesign.Brush.Background}"
-    Icon="pack://application:,,,/Resources/dalamud_icon.ico"
+    Icon="{DynamicResource App.Image.Logo}"
     ResizeMode="NoResize"
     TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
     WindowStartupLocation="CenterOwner"
