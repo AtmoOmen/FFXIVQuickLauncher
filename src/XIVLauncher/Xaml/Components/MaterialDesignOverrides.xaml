@@ -42,7 +42,7 @@
                                     Effect="{DynamicResource MaterialDesignShadowDepth2}" />
                             <Border CornerRadius="{StaticResource App.Radius.Card}"
                                     Background="Transparent"
-                                    Padding="0,6">
+                                    Padding="6">
                                 <ScrollViewer Name="SubMenuScrollViewer"
                                               Style="{DynamicResource {ComponentResourceKey TypeInTargetAssembly={x:Type FrameworkElement}, ResourceId=MenuScrollViewer}}"
                                               materialDesign:ScrollViewerAssist.PaddingMode="Content"
@@ -63,6 +63,118 @@
 
     <Style TargetType="{x:Type ContextMenu}" BasedOn="{StaticResource AppContextMenuStyle}" />
     <Style x:Key="MaterialDesignContextMenu" TargetType="{x:Type ContextMenu}" BasedOn="{StaticResource AppContextMenuStyle}" />
+
+    <Style x:Key="AppMenuItemStyle" TargetType="{x:Type MenuItem}">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
+        <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource AppFontFamily}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type MenuItem}">
+                    <ControlTemplate.Resources>
+                        <Style TargetType="{x:Type materialDesign:PackIcon}">
+                            <Setter Property="Width" Value="16" />
+                            <Setter Property="Height" Value="16" />
+                        </Style>
+                    </ControlTemplate.Resources>
+                    <Border x:Name="ItemBorder"
+                            Height="{TemplateBinding Height}"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="6"
+                            SnapsToDevicePixels="True">
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="IconGroup" />
+                                <ColumnDefinition Width="*" SharedSizeGroup="HeaderGroup" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid x:Name="IconWrapper"
+                                  Grid.Column="0"
+                                  Width="26"
+                                  Visibility="Visible">
+                                <ContentPresenter x:Name="IconPresenter"
+                                                  Width="16"
+                                                  Height="16"
+                                                  HorizontalAlignment="Left"
+                                                  VerticalAlignment="Center"
+                                                  Content="{TemplateBinding Icon}"
+                                                  ContentSource="Icon"
+                                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                <Viewbox x:Name="CheckGlyph"
+                                         Width="16"
+                                         Height="16"
+                                         HorizontalAlignment="Left"
+                                         VerticalAlignment="Center"
+                                         Visibility="Collapsed">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="M21,7L9,19 3.5,13.5 4.91,12.09 9,16.17 19.59,5.59 21,7z"
+                                              Fill="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                    </Canvas>
+                                </Viewbox>
+                            </Grid>
+
+                            <ContentPresenter x:Name="HeaderPresenter"
+                                              Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              ContentSource="Header"
+                                              RecognizesAccessKey="True"
+                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+
+                            <TextBlock x:Name="InputGestureTextBlock"
+                                       Grid.Column="2"
+                                       Margin="16,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontSize="11"
+                                       Opacity="0.6"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       Text="{TemplateBinding InputGestureText}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Icon" Value="{x:Null}" />
+                                <Condition Property="IsCheckable" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="IconWrapper" Property="Visibility" Value="Collapsed" />
+                        </MultiTrigger>
+                        <Trigger Property="Icon" Value="{x:Null}">
+                            <Setter TargetName="IconPresenter" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsCheckable" Value="True">
+                            <Setter TargetName="IconPresenter" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="InputGestureText" Value="">
+                            <Setter TargetName="InputGestureTextBlock" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="InputGestureText" Value="{x:Null}">
+                            <Setter TargetName="InputGestureTextBlock" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type MenuItem}" BasedOn="{StaticResource AppMenuItemStyle}" />
+    <Style x:Key="MaterialDesignMenuItem" TargetType="{x:Type MenuItem}" BasedOn="{StaticResource AppMenuItemStyle}" />
 
     <Style TargetType="{x:Type Menu}" BasedOn="{StaticResource MaterialDesignMenu}">
         <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
