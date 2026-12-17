@@ -15,9 +15,9 @@ internal static class IconFileHelper
     public static string SaveIconFile
     (
         BitmapSource bitmapSource,
-        string       iconDirectory,
-        string       filePrefix,
-        bool         cleanupOldFiles = false
+        string iconDirectory,
+        string filePrefix,
+        bool cleanupOldFiles = false
     )
     {
         Directory.CreateDirectory(iconDirectory);
@@ -100,10 +100,7 @@ internal static class IconFileHelper
         return iconPath;
     }
 
-    private static BitmapSource NormalizeIconBitmap
-    (
-        BitmapSource bitmapSource
-    )
+    private static BitmapSource NormalizeIconBitmap(BitmapSource bitmapSource)
     {
         var          width  = bitmapSource.PixelWidth;
         var          height = bitmapSource.PixelHeight;

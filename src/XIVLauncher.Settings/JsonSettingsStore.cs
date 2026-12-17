@@ -20,9 +20,10 @@ public sealed class JsonSettingsStore
 
     private readonly string configPath = paths.ConfigPath;
 
+    private int batchDepth;
+
     private readonly Lock writeLock = new();
 
-    private int               batchDepth;
     private LauncherSettings? pendingBatchSettings;
 
     public LauncherSettings Settings { get; private set; } = new();
@@ -45,34 +46,37 @@ public sealed class JsonSettingsStore
     public void Load()
     {
         lock (writeLock)
+            LoadCore();
+    }
+
+    private void LoadCore()
+    {
+        if (TryLoad(configPath, out var loaded))
         {
-            if (TryLoad(configPath, out var loaded))
-            {
-                Settings = loaded;
-                return;
-            }
-
-            var backupPath = configPath + ".bak";
-
-            if (TryLoad(backupPath, out loaded))
-            {
-                Settings = loaded;
-                Log.Warning("已从备份恢复启动器配置: {BackupPath}", backupPath);
-                Save();
-                return;
-            }
-
-            if (TryLoadLegacy(paths.LegacyConfigPath,          out loaded) ||
-                TryLoadLegacy(paths.LegacyConfigPath + ".bak", out loaded))
-            {
-                Settings = loaded;
-                Log.Information("已将历史配置迁移至新结构: {LegacyPath}", paths.LegacyConfigPath);
-                Save();
-                return;
-            }
-
-            Settings = CreateDefault(paths);
+            Settings = loaded;
+            return;
         }
+
+        var backupPath = configPath + ".bak";
+
+        if (TryLoad(backupPath, out loaded))
+        {
+            Settings = loaded;
+            Log.Warning("已从备份恢复启动器配置: {BackupPath}", backupPath);
+            Save();
+            return;
+        }
+
+        if (TryLoadLegacy(paths.LegacyConfigPath,          out loaded) ||
+            TryLoadLegacy(paths.LegacyConfigPath + ".bak", out loaded))
+        {
+            Settings = loaded;
+            Log.Information("已将历史配置迁移至新结构: {LegacyPath}", paths.LegacyConfigPath);
+            Save();
+            return;
+        }
+
+        Settings = CreateDefault(paths);
     }
 
     public void Save()

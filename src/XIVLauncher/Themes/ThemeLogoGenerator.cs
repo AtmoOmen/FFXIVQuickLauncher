@@ -15,11 +15,7 @@ internal static class ThemeLogoGenerator
     private static int     templateWidth;
     private static int     templateHeight;
 
-    public static BitmapSource Generate
-    (
-        Color primaryColor,
-        bool  isDark
-    )
+    public static BitmapSource Generate(Color primaryColor, bool isDark)
     {
         EnsureTemplateLoaded();
 
@@ -28,9 +24,7 @@ internal static class ThemeLogoGenerator
         var height       = templateHeight;
         var stride       = width * 4;
         var output       = new byte[source.Length];
-        var highlightMix = isDark ?
-                               0.35 :
-                               0.25;
+        var highlightMix = isDark ? 0.35 : 0.25;
 
         Span<byte> bLut = stackalloc byte[256];
         Span<byte> gLut = stackalloc byte[256];
@@ -40,9 +34,9 @@ internal static class ThemeLogoGenerator
         {
             var highlight = Math.Clamp((v - 128) / 127.0, 0.0, 1.0);
             var mix       = highlight * highlightMix;
-            bLut[v]       = (byte)Math.Round(primaryColor.B + ((255 - primaryColor.B) * mix));
-            gLut[v]       = (byte)Math.Round(primaryColor.G + ((255 - primaryColor.G) * mix));
-            rLut[v]       = (byte)Math.Round(primaryColor.R + ((255 - primaryColor.R) * mix));
+            bLut[v]       = (byte)Math.Round(primaryColor.B + (255 - primaryColor.B) * mix);
+            gLut[v]       = (byte)Math.Round(primaryColor.G + (255 - primaryColor.G) * mix);
+            rLut[v]       = (byte)Math.Round(primaryColor.R + (255 - primaryColor.R) * mix);
         }
 
         for (var i = 0; i < source.Length; i += 4)

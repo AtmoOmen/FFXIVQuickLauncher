@@ -14,12 +14,7 @@ public sealed class UISettings
     /// <summary>自定义主题色</summary>
     public string? CustomAccentColor { get; set; }
 
-    public static bool TryNormalizeColorCode
-    (
-        string?    raw,
-        out string normalized,
-        bool       allowShort = true
-    )
+    public static bool TryNormalizeColorCode(string? raw, out string normalized, bool allowShort = true)
     {
         normalized = string.Empty;
 

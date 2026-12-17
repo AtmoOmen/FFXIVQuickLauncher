@@ -237,22 +237,22 @@ internal sealed partial class MessageDialogViewModel : ObservableObject
         switch (tone)
         {
             case DialogTone.Error:
-                IconKind = PackIconKind.Error;
+                IconKind  = PackIconKind.Error;
 
                 return;
 
             case DialogTone.Warning:
-                IconKind = PackIconKind.Alert;
+                IconKind  = PackIconKind.Alert;
 
                 return;
 
             case DialogTone.Question:
-                IconKind = PackIconKind.HelpCircle;
+                IconKind  = PackIconKind.HelpCircle;
 
                 return;
 
             case DialogTone.Info:
-                IconKind = PackIconKind.Information;
+                IconKind  = PackIconKind.Information;
 
                 return;
 

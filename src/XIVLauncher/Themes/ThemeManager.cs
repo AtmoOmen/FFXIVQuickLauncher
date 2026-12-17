@@ -78,11 +78,11 @@ public static class ThemeManager
         var primaryColor          = ResolveAccentColor(isDark, accent, hasCustomColor ? parsedCustomColor : null);
         var customSwatchColor     = hasCustomColor ? parsedCustomColor : DefaultCustomAccentColor;
 
-        if (hasAppliedTheme                                                                 &&
-            currentMode  == mode                                                            &&
-            isDarkTheme  == isDark                                                          &&
-            currentAccent == accent                                                         &&
-            CurrentAccentColor == primaryColor                                              &&
+        if (hasAppliedTheme &&
+            currentMode == mode &&
+            isDarkTheme == isDark &&
+            currentAccent == accent &&
+            CurrentAccentColor == primaryColor &&
             string.Equals(currentCustomAccentColor, normalizedCustomColor, StringComparison.Ordinal))
             return;
 
@@ -102,9 +102,7 @@ public static class ThemeManager
                 ApplyBaseResourceDictionary(isDark);
 
             var theme = PaletteHelper.GetTheme();
-            theme.SetBaseTheme(isDark ?
-                                   BaseTheme.Dark :
-                                   BaseTheme.Light);
+            theme.SetBaseTheme(isDark ? BaseTheme.Dark : BaseTheme.Light);
             theme.SetPrimaryColor(primaryColor);
             theme.SetSecondaryColor(primaryColor);
 
@@ -148,11 +146,7 @@ public static class ThemeManager
         isSystemThemeSubscribed             = false;
     }
 
-    public static string ResolveShortcutIconPath
-    (
-        string roamingPath,
-        string fallbackPath
-    )
+    public static string ResolveShortcutIconPath(string roamingPath, string fallbackPath)
     {
         try
         {
@@ -176,10 +170,7 @@ public static class ThemeManager
         }
     }
 
-    private static bool ResolveIsDark
-    (
-        AppearanceMode mode
-    ) =>
+    private static bool ResolveIsDark(AppearanceMode mode) =>
         mode switch
         {
             AppearanceMode.Dark   => true,
@@ -195,9 +186,7 @@ public static class ThemeManager
             using var key   = Registry.CurrentUser.OpenSubKey(PERSONALIZE_REGISTRY_PATH);
             var       value = key?.GetValue(APPS_USE_LIGHT_THEME_KEY);
 
-            return value is int intValue ?
-                       intValue == 0 :
-                       true;
+            return value is not int intValue || intValue == 0;
         }
         catch
         {
@@ -205,11 +194,7 @@ public static class ThemeManager
         }
     }
 
-    private static void OnUserPreferenceChanged
-    (
-        object?                        sender,
-        UserPreferenceChangedEventArgs e
-    )
+    private static void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
     {
         if (isShuttingDown || e.Category != UserPreferenceCategory.General || currentMode != AppearanceMode.System)
             return;
@@ -218,24 +203,19 @@ public static class ThemeManager
         if (dispatcher is not { HasShutdownStarted: false, HasShutdownFinished: false })
             return;
 
-        dispatcher.BeginInvoke
-        (() =>
-            {
-                if (isShuttingDown || dispatcher.HasShutdownStarted || currentMode != AppearanceMode.System)
-                    return;
+        dispatcher.BeginInvoke(() =>
+        {
+            if (isShuttingDown || dispatcher.HasShutdownStarted || currentMode != AppearanceMode.System)
+                return;
 
-                var nextIsDark = ResolveIsDark(AppearanceMode.System);
+            var nextIsDark = ResolveIsDark(AppearanceMode.System);
 
-                if (nextIsDark != isDarkTheme)
-                    Apply(currentMode, currentAccent, currentCustomAccentColor);
-            }
-        );
+            if (nextIsDark != isDarkTheme)
+                Apply(currentMode, currentAccent, currentCustomAccentColor);
+        });
     }
 
-    private static void ApplyBaseResourceDictionary
-    (
-        bool isDark
-    )
+    private static void ApplyBaseResourceDictionary(bool isDark)
     {
         var mergedDictionaries = WpfApplication.Current.Resources.MergedDictionaries;
         var targetURI          = isDark ? DARK_THEME_URI : LIGHT_THEME_URI;
@@ -311,30 +291,16 @@ public static class ThemeManager
         return true;
     }
 
-    public static string FormatColorCode
-    (
-        Color color
-    ) =>
+    public static string FormatColorCode(Color color) =>
         $"#{color.R:X2}{color.G:X2}{color.B:X2}";
 
-    public static bool IsLowContrast
-    (
-        Color          accentColor,
-        AppearanceMode mode
-    )
+    public static bool IsLowContrast(Color accentColor, AppearanceMode mode)
     {
-        var background = ResolveIsDark(mode) ?
-                             DarkBackgroundReference :
-                             LightBackgroundReference;
+        var background = ResolveIsDark(mode) ? DarkBackgroundReference : LightBackgroundReference;
         return GetContrastRatio(accentColor, background) < LOW_CONTRAST_THRESHOLD;
     }
 
-    private static Color ResolveAccentColor
-    (
-        bool        isDark,
-        ThemeAccent accent,
-        Color?      customColor = null
-    )
+    private static Color ResolveAccentColor(bool isDark, ThemeAccent accent, Color? customColor = null)
     {
         if (accent == ThemeAccent.Custom && customColor.HasValue)
             return customColor.Value;
@@ -351,10 +317,7 @@ public static class ThemeManager
         };
     }
 
-    private static Color GetContrastingForeground
-    (
-        Color background
-    )
+    private static Color GetContrastingForeground(Color background)
     {
         var darkRatio  = GetContrastRatio(background, DarkOnAccentForeground);
         var whiteRatio = GetContrastRatio(background, Colors.White);
@@ -362,48 +325,32 @@ public static class ThemeManager
         if (darkRatio < 4.5 && whiteRatio < 4.5)
             return Colors.Black;
 
-        return darkRatio >= whiteRatio ?
-                   DarkOnAccentForeground :
-                   Colors.White;
+        return darkRatio >= whiteRatio ? DarkOnAccentForeground : Colors.White;
     }
 
-    private static double GetContrastRatio
-    (
-        Color first,
-        Color second
-    )
+    private static double GetContrastRatio(Color first, Color second)
     {
         var l1 = GetRelativeLuminance(first);
         var l2 = GetRelativeLuminance(second);
         return (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
     }
 
-    private static double GetRelativeLuminance
-    (
-        Color color
-    )
+    private static double GetRelativeLuminance(Color color)
     {
         var r = LinearizeChannel(color.R);
         var g = LinearizeChannel(color.G);
         var b = LinearizeChannel(color.B);
 
-        return (0.2126 * r) + (0.7152 * g) + (0.0722 * b);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
         static double LinearizeChannel(byte channel)
         {
             var srgb = channel / 255.0;
-            return srgb <= 0.03928 ?
-                       srgb / 12.92 :
-                       Math.Pow((srgb + 0.055) / 1.055, 2.4);
+            return srgb <= 0.03928 ? srgb / 12.92 : Math.Pow((srgb + 0.055) / 1.055, 2.4);
         }
     }
 
-    private static BitmapSource GetOrCreateLogo
-    (
-        bool        isDark,
-        ThemeAccent accent,
-        Color       primaryColor
-    )
+    private static BitmapSource GetOrCreateLogo(bool isDark, ThemeAccent accent, Color primaryColor)
     {
         if (accent == ThemeAccent.Custom)
         {
@@ -424,25 +371,15 @@ public static class ThemeManager
         return generated;
     }
 
-    private static void ApplyAccentDictionary
-    (
-        bool         isDark,
-        Color        primaryColor,
-        Color        customSwatchColor,
-        BitmapSource logo
-    )
+    private static void ApplyAccentDictionary(bool isDark, Color primaryColor, Color customSwatchColor, BitmapSource logo)
     {
         var mergedDictionaries = WpfApplication.Current.Resources.MergedDictionaries;
 
         if (accentDictionary != null)
             mergedDictionaries.Remove(accentDictionary);
 
-        var subtleAlpha = isDark ?
-                              (byte)0x1E :
-                              (byte)0x16;
-        var borderAlpha = isDark ?
-                              (byte)0x70 :
-                              (byte)0x66;
+        var subtleAlpha = isDark ? (byte)0x1E : (byte)0x16;
+        var borderAlpha = isDark ? (byte)0x70 : (byte)0x66;
 
         var nextDictionary = new ResourceDictionary
         {
@@ -459,10 +396,7 @@ public static class ThemeManager
         accentDictionary = nextDictionary;
     }
 
-    private static SolidColorBrush FreezeBrush
-    (
-        Color color
-    )
+    private static SolidColorBrush FreezeBrush(Color color)
     {
         var brush = new SolidColorBrush(color);
         brush.Freeze();

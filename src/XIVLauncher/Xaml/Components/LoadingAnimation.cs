@@ -157,13 +157,12 @@ public sealed class LoadingAnimation : FrameworkElement
         return freezable;
     }
 
-    private void ApplyCurrentThemeColor() =>
+    private void ApplyCurrentThemeColor()
+    {
         RenderContent(ThemeManager.CurrentAccentColor);
+    }
 
-    private void RenderContent
-    (
-        Color tint
-    )
+    private void RenderContent(Color tint)
     {
         rippleBrush.Color = tint;
 

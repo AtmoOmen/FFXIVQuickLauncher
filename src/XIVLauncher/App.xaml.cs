@@ -85,10 +85,7 @@ public partial class App
         await mainWindow.InitializeAsync();
     }
 
-    protected override void OnExit
-    (
-        ExitEventArgs e
-    )
+    protected override void OnExit(ExitEventArgs e)
     {
         ThemeManager.Shutdown();
         base.OnExit(e);

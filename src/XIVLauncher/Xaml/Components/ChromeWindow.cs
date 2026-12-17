@@ -185,9 +185,7 @@ public class ChromeWindow : Window
             return;
 
         // Keep the system context menu and frame dark or light to match the launcher theme.
-        var useDarkMode = isDark ?
-                              1 :
-                              0;
+        var useDarkMode = isDark ? 1 : 0;
         DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref useDarkMode, sizeof(int));
     }
 

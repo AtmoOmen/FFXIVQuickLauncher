@@ -12,14 +12,11 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     private const string LOW_CONTRAST_WARNING_MESSAGE = "主题色与界面底色接近";
 
     private readonly ISettingsStore settingsStore;
-    private          bool           isSyncing;
-    private          bool           hasCustomDraft;
-    private          string?        parsedCustomHex;
+    private bool isSyncing;
+    private bool hasCustomDraft;
+    private string? parsedCustomHex;
 
-    public AppearancePanelViewModel
-    (
-        ISettingsStore settingsStore
-    )
+    public AppearancePanelViewModel(ISettingsStore settingsStore)
     {
         this.settingsStore = settingsStore;
 
@@ -30,10 +27,7 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsAppearanceSystem), nameof(IsAppearanceLight), nameof(IsAppearanceDark), nameof(HasLowContrastWarning), nameof(LowContrastWarningMessage), nameof(HasChanges), nameof(CanSave))]
     public partial AppearanceMode SelectedAppearanceMode { get; set; } = AppearanceMode.Dark;
 
-    partial void OnSelectedAppearanceModeChanged
-    (
-        AppearanceMode value
-    )
+    partial void OnSelectedAppearanceModeChanged(AppearanceMode value)
     {
         if (isSyncing)
             return;
@@ -46,10 +40,7 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentPurple), nameof(IsAccentCustom), nameof(HasColorCodeError), nameof(ColorCodeErrorMessage), nameof(HasLowContrastWarning), nameof(LowContrastWarningMessage), nameof(HasChanges), nameof(CanSave))]
     public partial ThemeAccent SelectedThemeAccent { get; set; } = ThemeAccent.Orange;
 
-    partial void OnSelectedThemeAccentChanged
-    (
-        ThemeAccent value
-    )
+    partial void OnSelectedThemeAccentChanged(ThemeAccent value)
     {
         if (isSyncing)
             return;
@@ -62,10 +53,7 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasLowContrastWarning), nameof(LowContrastWarningMessage), nameof(HasChanges), nameof(CanSave))]
     public partial Color CustomAccentColorValue { get; set; } = ThemeManager.DefaultCustomAccentColor;
 
-    partial void OnCustomAccentColorValueChanged
-    (
-        Color value
-    )
+    partial void OnCustomAccentColorValueChanged(Color value)
     {
         if (isSyncing)
             return;
@@ -82,10 +70,7 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasColorCodeError), nameof(ColorCodeErrorMessage), nameof(HasLowContrastWarning), nameof(LowContrastWarningMessage), nameof(HasChanges), nameof(CanSave))]
     public partial string CustomAccentHexText { get; set; } = ThemeManager.DefaultCustomAccentHex;
 
-    partial void OnCustomAccentHexTextChanged
-    (
-        string value
-    )
+    partial void OnCustomAccentHexTextChanged(string value)
     {
         if (isSyncing)
             return;
@@ -110,18 +95,14 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
 
     public bool HasColorCodeError => SelectedThemeAccent == ThemeAccent.Custom && parsedCustomHex == null;
 
-    public string ColorCodeErrorMessage => HasColorCodeError ?
-                                               INVALID_COLOR_CODE_MESSAGE :
-                                               string.Empty;
+    public string ColorCodeErrorMessage => HasColorCodeError ? INVALID_COLOR_CODE_MESSAGE : string.Empty;
 
     public bool HasLowContrastWarning =>
         SelectedThemeAccent == ThemeAccent.Custom &&
-        !HasColorCodeError                        &&
+        !HasColorCodeError &&
         ThemeManager.IsLowContrast(CustomAccentColorValue, SelectedAppearanceMode);
 
-    public string LowContrastWarningMessage => HasLowContrastWarning ?
-                                                   LOW_CONTRAST_WARNING_MESSAGE :
-                                                   string.Empty;
+    public string LowContrastWarningMessage => HasLowContrastWarning ? LOW_CONTRAST_WARNING_MESSAGE : string.Empty;
 
     public bool HasSaveError => !string.IsNullOrEmpty(SaveErrorMessage);
 
@@ -248,22 +229,18 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
 
         var targetMode      = SelectedAppearanceMode;
         var targetAccent    = SelectedThemeAccent;
-        var targetCustomHex = targetAccent == ThemeAccent.Custom ?
-                                  parsedCustomHex :
-                                  settingsStore.Settings.UI.CustomAccentColor;
+        var targetCustomHex = targetAccent == ThemeAccent.Custom ? parsedCustomHex : settingsStore.Settings.UI.CustomAccentColor;
 
         try
         {
-            settingsStore.Update
-            (settings =>
-                {
-                    settings.UI.AppearanceMode = targetMode;
-                    settings.UI.Accent         = targetAccent;
+            settingsStore.Update(settings =>
+            {
+                settings.UI.AppearanceMode = targetMode;
+                settings.UI.Accent         = targetAccent;
 
-                    if (targetAccent == ThemeAccent.Custom && targetCustomHex != null)
-                        settings.UI.CustomAccentColor = targetCustomHex;
-                }
-            );
+                if (targetAccent == ThemeAccent.Custom && targetCustomHex != null)
+                    settings.UI.CustomAccentColor = targetCustomHex;
+            });
         }
         catch (Exception ex)
         {
@@ -286,11 +263,7 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
         ThemeManager.Apply(saved.AppearanceMode, saved.Accent, saved.CustomAccentColor);
     }
 
-    private void OnThemeChanged
-    (
-        object?   sender,
-        EventArgs e
-    )
+    private void OnThemeChanged(object? sender, EventArgs e)
     {
         if (SelectedAppearanceMode != AppearanceMode.System || SelectedThemeAccent != ThemeAccent.Custom)
             return;
@@ -358,13 +331,7 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
         SelectedThemeAccent = ThemeAccent.Custom;
     }
 
-    private void PreviewCustomColor
-    (
-        Color  color,
-        string normalizedHex,
-        bool   syncColor,
-        bool   syncText
-    )
+    private void PreviewCustomColor(Color color, string normalizedHex, bool syncColor, bool syncText)
     {
         isSyncing = true;
         try

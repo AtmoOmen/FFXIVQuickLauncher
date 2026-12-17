@@ -20,7 +20,7 @@ public partial class SettingsWindow
     private SettingsWindowViewModel ViewModel => (SettingsWindowViewModel)DataContext;
 
     private readonly IDialogService dialogService;
-    private          bool           isSaving;
+    private bool isSaving;
 
     internal SettingsWindow(SettingsWindowViewModel viewModel, IDialogService dialogService)
     {
