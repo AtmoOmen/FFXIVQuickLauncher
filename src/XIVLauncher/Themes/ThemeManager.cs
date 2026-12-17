@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -5,6 +6,7 @@ using System.Windows.Threading;
 using MaterialDesignColors;
 using MaterialDesignThemes.Wpf;
 using Microsoft.Win32;
+using Serilog;
 using XIVLauncher.Settings;
 using XIVLauncher.Xaml.Components;
 using WpfApplication = System.Windows.Application;
@@ -112,6 +114,30 @@ public static class ThemeManager
 
         SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         isSystemThemeSubscribed             = false;
+    }
+
+    public static string ResolveShortcutIconPath
+    (
+        string roamingPath,
+        string fallbackPath
+    )
+    {
+        try
+        {
+            var isDark        = isDarkTheme;
+            var accent        = currentAccent;
+            var primaryColor  = CurrentAccentColor;
+            var logo          = CurrentLogo ?? GetOrCreateLogo(isDark, accent, primaryColor);
+            var iconDirectory = Path.Combine(roamingPath, "themeIcons");
+            var filePrefix    = $"launcher-{(isDark ? "dark" : "light")}-{accent.ToString().ToLowerInvariant()}";
+
+            return IconFileHelper.SaveIconFile(logo, iconDirectory, filePrefix, cleanupOldFiles: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "导出主题快捷方式图标失败，回退至启动器默认图标");
+            return fallbackPath;
+        }
     }
 
     private static bool ResolveIsDark

@@ -252,7 +252,7 @@
                                         Margin="0,12,0,10"
                                         Background="{DynamicResource App.Brush.Divider}" />
 
-                                <TextBlock Text="强调色"
+                                <TextBlock Text="主题色"
                                            Style="{StaticResource DashboardSectionLabelStyle}"
                                            Margin="2,0,0,8" />
 
