@@ -105,6 +105,8 @@
                             Margin="2,0,0,0"
                             Focusable="True"
                             ToolTip="外观"
+                            PreviewMouseDown="AppearanceButton_OnPreviewMouseDown"
+                            PreviewKeyDown="AppearanceButton_OnPreviewKeyDown"
                             Click="AppearanceButton_OnClick">
                         <Button.FocusVisualStyle>
                             <Style>
@@ -114,7 +116,7 @@
                                             <Border Margin="-2"
                                                     BorderBrush="{DynamicResource MaterialDesign.Brush.Primary}"
                                                     BorderThickness="1.5"
-                                                    CornerRadius="16"
+                                                    CornerRadius="{StaticResource App.Radius.Control}"
                                                     SnapsToDevicePixels="True" />
                                         </ControlTemplate>
                                     </Setter.Value>
@@ -135,7 +137,10 @@
                            Opened="AppearancePopup_OnOpened"
                            PreviewKeyDown="AppearancePopup_OnPreviewKeyDown"
                            Closed="AppearancePopup_OnClosed">
-                        <materialDesign:Card Width="276"
+                        <materialDesign:Card x:Name="AppearancePopupCard"
+                                             Width="276"
+                                             Focusable="True"
+                                             FocusVisualStyle="{x:Null}"
                                              Background="{DynamicResource MaterialDesign.Brush.Background}"
                                              BorderBrush="{DynamicResource App.Brush.BorderStrong}"
                                              BorderThickness="1"
@@ -187,6 +192,18 @@
                                                         </MultiTrigger.Conditions>
                                                         <Setter TargetName="CardBorder" Property="Background"
                                                                 Value="{DynamicResource App.Brush.Hover}" />
+                                                        <Setter TargetName="CardBorder" Property="BorderBrush"
+                                                                Value="{DynamicResource App.Brush.Accent.Border}" />
+                                                    </MultiTrigger>
+                                                    <MultiTrigger>
+                                                        <MultiTrigger.Conditions>
+                                                            <Condition Property="IsPressed" Value="True" />
+                                                            <Condition Property="IsChecked" Value="False" />
+                                                        </MultiTrigger.Conditions>
+                                                        <Setter TargetName="CardBorder" Property="Background"
+                                                                Value="{DynamicResource App.Brush.Pressed}" />
+                                                        <Setter TargetName="CardBorder" Property="BorderBrush"
+                                                                Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                                                     </MultiTrigger>
                                                     <Trigger Property="IsChecked" Value="True">
                                                         <Setter Property="Foreground"
@@ -383,7 +400,7 @@
                                                     Height="28"
                                                     Background="{DynamicResource MaterialDesign.Brush.Background}"
                                                     BorderThickness="1"
-                                                    CornerRadius="{StaticResource App.Radius.Control}">
+                                                    CornerRadius="{StaticResource App.Radius.Badge}">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
                                                         <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.BorderStrong}" />

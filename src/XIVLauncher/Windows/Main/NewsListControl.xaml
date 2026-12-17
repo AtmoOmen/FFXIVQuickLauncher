@@ -12,7 +12,7 @@
 
         <ControlTemplate x:Key="NewsActionButtonTemplate" TargetType="Button">
             <Border x:Name="ButtonBackdrop"
-                    CornerRadius="{StaticResource App.Radius.Control}"
+                    CornerRadius="{StaticResource App.Radius.SubItem}"
                     Background="Transparent">
                 <materialDesign:PackIcon x:Name="ButtonIcon"
                                          Kind="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
@@ -24,30 +24,19 @@
             <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter TargetName="ButtonBackdrop" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
-                    <Setter TargetName="ButtonIcon" Property="Opacity" Value="0.95" />
+                    <Setter TargetName="ButtonIcon" Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                    <Setter TargetName="ButtonIcon" Property="Opacity" Value="1" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="ButtonBackdrop" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
+                    <Setter TargetName="ButtonIcon" Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                    <Setter TargetName="ButtonIcon" Property="Opacity" Value="1" />
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
-                    <Setter TargetName="ButtonIcon" Property="Opacity" Value="0.25" />
+                    <Setter TargetName="ButtonIcon" Property="Opacity" Value="0.45" />
                 </Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate>
-
-        <!-- 细圆角滚动条样式 -->
-        <Style x:Key="NewsScrollBarStyle"
-               TargetType="ScrollBar"
-               BasedOn="{StaticResource MaterialDesignScrollBarMinimal}">
-            <Setter Property="Width" Value="6" />
-            <Setter Property="MinWidth" Value="6" />
-            <Setter Property="Margin" Value="0,2,2,2" />
-            <Setter Property="Opacity" Value="0.45" />
-            <Setter Property="materialDesign:ScrollBarAssist.ThumbWidth" Value="3" />
-            <Setter Property="materialDesign:ScrollBarAssist.ThumbCornerRadius" Value="1.5" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Opacity" Value="0.9" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
 
         <!-- 顶部分栏胶囊 -->
         <Style x:Key="NewsTabButtonStyle" TargetType="RadioButton">
@@ -60,9 +49,8 @@
                     <ControlTemplate TargetType="RadioButton">
                         <Grid>
                             <Border x:Name="TabBackdrop"
-                                    CornerRadius="{StaticResource App.Radius.Control}"
-                                    Background="{DynamicResource MaterialDesign.Brush.Primary}"
-                                    Opacity="0" />
+                                    CornerRadius="{StaticResource App.Radius.SubItem}"
+                                    Background="Transparent" />
                             <Border Padding="9,3">
                                 <TextBlock x:Name="TabText"
                                            Text="{TemplateBinding Content}"
@@ -72,12 +60,24 @@
                             </Border>
                         </Grid>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TabBackdrop" Property="Opacity" Value="0.07" />
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsChecked" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="TabBackdrop" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
                                 <Setter TargetName="TabText" Property="Opacity" Value="0.95" />
-                            </Trigger>
+                            </MultiTrigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsPressed" Value="True" />
+                                    <Condition Property="IsChecked" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="TabBackdrop" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
+                                <Setter TargetName="TabText" Property="Opacity" Value="1" />
+                            </MultiTrigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="TabBackdrop" Property="Opacity" Value="0.16" />
+                                <Setter TargetName="TabBackdrop" Property="Background" Value="{DynamicResource App.Brush.Accent.Subtle}" />
                                 <Setter TargetName="TabText" Property="Opacity" Value="1" />
                                 <Setter TargetName="TabText" Property="FontWeight" Value="SemiBold" />
                                 <Setter TargetName="TabText" Property="Foreground"
@@ -165,11 +165,11 @@
                 </Grid.ToolTip>
 
                 <!-- 置顶维护底色 -->
-                <Border x:Name="PinnedBackground" CornerRadius="{StaticResource App.Radius.Item}" Background="{DynamicResource App.Brush.News.Pinned.Background}" Visibility="Collapsed" />
+                <Border x:Name="PinnedBackground" CornerRadius="{StaticResource App.Radius.SubItem}" Background="{DynamicResource App.Brush.News.Pinned.Background}" Visibility="Collapsed" />
 
                 <!-- 悬停底色 -->
-                <Border x:Name="HoverBackground" CornerRadius="{StaticResource App.Radius.Item}" Opacity="0"
-                        Background="{DynamicResource MaterialDesign.Brush.Foreground}" />
+                <Border x:Name="HoverBackground" CornerRadius="{StaticResource App.Radius.SubItem}" Opacity="0"
+                        Background="{DynamicResource App.Brush.Hover}" />
 
                 <Border x:Name="PinnedBar"
                         Width="2.5" Height="14"
@@ -279,7 +279,7 @@
                             <Storyboard>
                                 <DoubleAnimation Storyboard.TargetName="HoverBackground"
                                                  Storyboard.TargetProperty="Opacity"
-                                                 To="0.07" Duration="0:0:0.15">
+                                                 To="1" Duration="0:0:0.15">
                                     <DoubleAnimation.EasingFunction>
                                         <CubicEase EasingMode="EaseOut" />
                                     </DoubleAnimation.EasingFunction>
@@ -326,7 +326,7 @@
             <!-- 分栏与官网入口 -->
             <Border Grid.Row="0"
                     Height="34"
-                    Padding="8,0,6,0"
+                    Padding="6,0,6,0"
                     BorderThickness="0,0,0,1"
                     BorderBrush="{DynamicResource App.Brush.Border}">
                 <Grid>
@@ -391,9 +391,9 @@
                               HorizontalScrollBarVisibility="Disabled"
                               VerticalScrollBarVisibility="Auto">
                     <ScrollViewer.Resources>
-                        <Style TargetType="ScrollBar" BasedOn="{StaticResource NewsScrollBarStyle}" />
+                        <Style TargetType="ScrollBar" BasedOn="{StaticResource AppCompactScrollBarStyle}" />
                     </ScrollViewer.Resources>
-                    <ItemsControl x:Name="NewsItemsControl" Margin="6,4,6,6" />
+                    <ItemsControl x:Name="NewsItemsControl" Margin="6" />
                 </ScrollViewer>
 
                 <Grid x:Name="StatusOverlay" Background="Transparent">

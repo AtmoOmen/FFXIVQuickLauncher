@@ -288,7 +288,7 @@
                                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
                                         </Trigger>
                                         <Trigger Property="IsEnabled" Value="False">
-                                            <Setter Property="Opacity" Value="0.4" />
+                                            <Setter Property="Opacity" Value="0.45" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -623,10 +623,10 @@
                                          BorderThickness="1"
                                          UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
                                          materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Popup}">
-                        <StackPanel Margin="5">
+                        <StackPanel Margin="6">
                             <TextBlock Text="官方账号"
                                        Style="{StaticResource DashboardSectionLabelStyle}"
-                                       Margin="8,4,8,4" />
+                                       Margin="10,4,10,4" />
 
                             <Button Style="{StaticResource SocialSiteMenuButtonStyle}"
                                     Command="{Binding DashboardPage.OpenExternalSiteCommand}"

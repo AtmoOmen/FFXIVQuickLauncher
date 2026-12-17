@@ -45,7 +45,7 @@
                             Height="{TemplateBinding Height}"
                             Padding="{TemplateBinding Padding}"
                             Background="{TemplateBinding Background}"
-                            CornerRadius="6"
+                            CornerRadius="{StaticResource App.Radius.SubItem}"
                             SnapsToDevicePixels="True">
                         <Grid VerticalAlignment="Center">
                             <Grid.ColumnDefinitions>
@@ -221,7 +221,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"
+                                CornerRadius="{StaticResource App.Radius.SubItem}"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
@@ -234,13 +234,13 @@
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
-                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsHighlighted" Value="True" />
                                 <Condition Property="IsSelected" Value="False" />
                             </MultiTrigger.Conditions>
                             <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
                         </MultiTrigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="GridWrapper" Property="Opacity" Value="0.56" />
+                            <Setter TargetName="GridWrapper" Property="Opacity" Value="0.45" />
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -256,6 +256,49 @@
     </Style>
 
     <Style TargetType="{x:Type ComboBoxItem}" BasedOn="{StaticResource AppComboBoxItemStyle}" />
+
+    <Style x:Key="AppSlimScrollBarStyle" TargetType="{x:Type ScrollBar}"
+           BasedOn="{StaticResource MaterialDesignScrollBarMinimal}">
+        <Setter Property="Opacity" Value="0.55" />
+        <Setter Property="materialDesign:ScrollBarAssist.ThumbWidth" Value="4" />
+        <Setter Property="materialDesign:ScrollBarAssist.ThumbCornerRadius" Value="2" />
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Vertical">
+                <Setter Property="Width" Value="8" />
+                <Setter Property="MinWidth" Value="8" />
+                <Setter Property="Margin" Value="0,4,2,4" />
+            </Trigger>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Height" Value="8" />
+                <Setter Property="MinHeight" Value="8" />
+                <Setter Property="Margin" Value="4,0,4,2" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Opacity" Value="0.9" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="{x:Type ScrollBar}" BasedOn="{StaticResource AppSlimScrollBarStyle}" />
+
+    <Style x:Key="AppCompactScrollBarStyle" TargetType="{x:Type ScrollBar}"
+           BasedOn="{StaticResource AppSlimScrollBarStyle}">
+        <Setter Property="Opacity" Value="0.45" />
+        <Setter Property="materialDesign:ScrollBarAssist.ThumbWidth" Value="3" />
+        <Setter Property="materialDesign:ScrollBarAssist.ThumbCornerRadius" Value="1.5" />
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Vertical">
+                <Setter Property="Width" Value="6" />
+                <Setter Property="MinWidth" Value="6" />
+                <Setter Property="Margin" Value="0,2,2,2" />
+            </Trigger>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Height" Value="6" />
+                <Setter Property="MinHeight" Value="6" />
+                <Setter Property="Margin" Value="2,0,2,2" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
 
     <Style TargetType="{x:Type TextBlock}">
         <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />

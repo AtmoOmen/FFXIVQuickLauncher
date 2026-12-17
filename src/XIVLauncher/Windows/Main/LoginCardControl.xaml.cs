@@ -44,6 +44,7 @@ public partial class LoginCardControl
     public event EventHandler? ClearCurrentAccountRequested;
 
     private DateTime appearancePopupClosedAt;
+    private bool     appearanceOpenedByKeyboard;
 
     private MainWindowViewModel? ViewModel => DataContext as MainWindowViewModel;
 
@@ -67,6 +68,23 @@ public partial class LoginCardControl
     ) =>
         SettingsRequested?.Invoke(this, e);
 
+    private void AppearanceButton_OnPreviewMouseDown
+    (
+        object               sender,
+        MouseButtonEventArgs e
+    ) =>
+        appearanceOpenedByKeyboard = false;
+
+    private void AppearanceButton_OnPreviewKeyDown
+    (
+        object       sender,
+        KeyEventArgs e
+    )
+    {
+        if (e.Key is Key.Space or Key.Enter or Key.Return)
+            appearanceOpenedByKeyboard = true;
+    }
+
     private void AppearanceButton_OnClick
     (
         object          sender,
@@ -74,7 +92,12 @@ public partial class LoginCardControl
     )
     {
         if ((DateTime.Now - appearancePopupClosedAt).TotalMilliseconds < 180)
+        {
+            if (!appearanceOpenedByKeyboard)
+                Keyboard.ClearFocus();
+
             return;
+        }
 
         AppearancePopup.IsOpen = !AppearancePopup.IsOpen;
     }
@@ -87,14 +110,21 @@ public partial class LoginCardControl
     {
         ViewModel?.Appearance.BeginEdit();
 
-        var target = ViewModel?.Appearance.SelectedAppearanceMode switch
+        if (appearanceOpenedByKeyboard)
         {
-            AppearanceMode.System => AppearanceSystemRadio,
-            AppearanceMode.Light  => AppearanceLightRadio,
-            _                     => AppearanceDarkRadio
-        };
+            var target = ViewModel?.Appearance.SelectedAppearanceMode switch
+            {
+                AppearanceMode.System => AppearanceSystemRadio,
+                AppearanceMode.Light  => AppearanceLightRadio,
+                _                     => AppearanceDarkRadio
+            };
 
-        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => target.Focus());
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => target.Focus());
+        }
+        else
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => AppearancePopupCard.Focus());
+        }
     }
 
     private void AppearancePopup_OnPreviewKeyDown
@@ -107,7 +137,7 @@ public partial class LoginCardControl
             return;
 
         AppearancePopup.IsOpen = false;
-        AppearanceButton.Focus();
+        RestoreFocusAfterAppearancePopupClosed();
         e.Handled = true;
     }
 
@@ -119,6 +149,9 @@ public partial class LoginCardControl
     {
         appearancePopupClosedAt = DateTime.Now;
         ViewModel?.Appearance.DiscardAndRestore();
+
+        if (!appearanceOpenedByKeyboard && AppearanceButton.IsKeyboardFocused)
+            Keyboard.ClearFocus();
     }
 
     private void AppearanceSaveButton_OnClick
@@ -131,7 +164,7 @@ public partial class LoginCardControl
             return;
 
         AppearancePopup.IsOpen = false;
-        AppearanceButton.Focus();
+        RestoreFocusAfterAppearancePopupClosed();
     }
 
     private void AppearanceCancelButton_OnClick
@@ -141,7 +174,15 @@ public partial class LoginCardControl
     )
     {
         AppearancePopup.IsOpen = false;
-        AppearanceButton.Focus();
+        RestoreFocusAfterAppearancePopupClosed();
+    }
+
+    private void RestoreFocusAfterAppearancePopupClosed()
+    {
+        if (appearanceOpenedByKeyboard)
+            AppearanceButton.Focus();
+        else
+            Keyboard.ClearFocus();
     }
 
     private void GameMaintenanceButton_OnClick

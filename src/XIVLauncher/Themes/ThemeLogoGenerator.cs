@@ -32,19 +32,29 @@ internal static class ThemeLogoGenerator
                                0.35 :
                                0.25;
 
+        Span<byte> bLut = stackalloc byte[256];
+        Span<byte> gLut = stackalloc byte[256];
+        Span<byte> rLut = stackalloc byte[256];
+
+        for (var v = 0; v < 256; v++)
+        {
+            var highlight = Math.Clamp((v - 128) / 127.0, 0.0, 1.0);
+            var mix       = highlight * highlightMix;
+            bLut[v]       = (byte)Math.Round(primaryColor.B + ((255 - primaryColor.B) * mix));
+            gLut[v]       = (byte)Math.Round(primaryColor.G + ((255 - primaryColor.G) * mix));
+            rLut[v]       = (byte)Math.Round(primaryColor.R + ((255 - primaryColor.R) * mix));
+        }
+
         for (var i = 0; i < source.Length; i += 4)
         {
             var alpha = source[i + 3];
             if (alpha == 0)
                 continue;
 
-            var value     = source[i];
-            var highlight = Math.Clamp((value - 128) / 127.0, 0.0, 1.0);
-            var mix       = highlight * highlightMix;
-
-            output[i]     = (byte)Math.Round(primaryColor.B + ((255 - primaryColor.B) * mix));
-            output[i + 1] = (byte)Math.Round(primaryColor.G + ((255 - primaryColor.G) * mix));
-            output[i + 2] = (byte)Math.Round(primaryColor.R + ((255 - primaryColor.R) * mix));
+            var value = source[i];
+            output[i]     = bLut[value];
+            output[i + 1] = gLut[value];
+            output[i + 2] = rLut[value];
             output[i + 3] = alpha;
         }
 

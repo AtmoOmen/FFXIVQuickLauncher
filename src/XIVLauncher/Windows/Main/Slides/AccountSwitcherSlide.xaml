@@ -29,7 +29,7 @@
                         <ControlTemplate TargetType="{x:Type Button}">
                             <Border x:Name="Bd"
                                     Background="{TemplateBinding Background}"
-                                    CornerRadius="{StaticResource App.Radius.Control}">
+                                    CornerRadius="{StaticResource App.Radius.SubItem}">
                                 <ContentPresenter HorizontalAlignment="Center"
                                                   VerticalAlignment="Center" />
                             </Border>
@@ -225,7 +225,7 @@
         </Grid>
 
         <!-- 账号列表与空状态 -->
-        <Grid Grid.Row="1" Margin="10,0,10,10">
+        <Grid Grid.Row="1" Margin="10,0,10,4">
             <ListView DataContext="{Binding AccountSwitcher}"
                       x:Name="AccountListView"
                       AllowDrop="True"
@@ -246,64 +246,7 @@
                       VirtualizingPanel.VirtualizationMode="Recycling"
                       SelectedItem="{Binding SelectedEntry}">
                 <ListView.Resources>
-                    <!-- 细滚动条样式 -->
-                    <Style TargetType="{x:Type ScrollBar}">
-                        <Setter Property="Width" Value="5" />
-                        <Setter Property="MinWidth" Value="5" />
-                        <Setter Property="Background" Value="Transparent" />
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="{x:Type ScrollBar}">
-                                    <Grid Background="Transparent">
-                                        <Track x:Name="PART_Track" IsDirectionReversed="True">
-                                            <Track.DecreaseRepeatButton>
-                                                <RepeatButton Command="ScrollBar.PageUpCommand">
-                                                    <RepeatButton.Template>
-                                                        <ControlTemplate TargetType="{x:Type RepeatButton}">
-                                                            <Border Background="Transparent" />
-                                                        </ControlTemplate>
-                                                    </RepeatButton.Template>
-                                                </RepeatButton>
-                                            </Track.DecreaseRepeatButton>
-                                            <Track.Thumb>
-                                                <Thumb x:Name="PART_Thumb">
-                                                    <Thumb.Style>
-                                                        <Style TargetType="{x:Type Thumb}">
-                                                            <Setter Property="Background" Value="{DynamicResource App.Brush.ScrollThumb}" />
-                                                            <Setter Property="Margin" Value="0,2" />
-                                                            <Setter Property="Template">
-                                                                <Setter.Value>
-                                                                    <ControlTemplate TargetType="{x:Type Thumb}">
-                                                                        <Border
-                                                                            Background="{TemplateBinding Background}"
-                                                                            CornerRadius="2.5" />
-                                                                    </ControlTemplate>
-                                                                </Setter.Value>
-                                                            </Setter>
-                                                        </Style>
-                                                    </Thumb.Style>
-                                                </Thumb>
-                                            </Track.Thumb>
-                                            <Track.IncreaseRepeatButton>
-                                                <RepeatButton Command="ScrollBar.PageDownCommand">
-                                                    <RepeatButton.Template>
-                                                        <ControlTemplate TargetType="{x:Type RepeatButton}">
-                                                            <Border Background="Transparent" />
-                                                        </ControlTemplate>
-                                                    </RepeatButton.Template>
-                                                </RepeatButton>
-                                            </Track.IncreaseRepeatButton>
-                                        </Track>
-                                    </Grid>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="PART_Thumb" Property="Background" Value="{DynamicResource App.Brush.ScrollThumbHover}" />
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
+                    <Style TargetType="{x:Type ScrollBar}" BasedOn="{StaticResource AppCompactScrollBarStyle}" />
                 </ListView.Resources>
 
                 <ListView.ContextMenu>
@@ -360,7 +303,7 @@
                         <Setter Property="BorderBrush" Value="Transparent" />
                         <Setter Property="BorderThickness" Value="0" />
                         <Setter Property="Cursor" Value="Hand" />
-                        <Setter Property="Margin" Value="2,0,2,6" />
+                        <Setter Property="Margin" Value="0,0,0,6" />
                         <Setter Property="Padding" Value="10,9,6,9" />
                         <Setter Property="Template">
                             <Setter.Value>

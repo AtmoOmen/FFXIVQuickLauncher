@@ -17,7 +17,7 @@
     <SolidColorBrush x:Key="App.Brush.ScrollThumb" Color="#48FFFFFF" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.ScrollThumbHover" Color="#88FFFFFF" po:Freeze="True" />
 
-    <!-- 主题色衍生默认兜底（运行时由 ThemeManager 按当前主题色动态覆盖） -->
+    <!-- 主题色衍生 -->
     <SolidColorBrush x:Key="App.Brush.Accent.Subtle" Color="#1EFF9800" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.Accent.Border" Color="#70FF9800" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.AccentSwatch.Orange" Color="#FF9800" po:Freeze="True" />
@@ -29,14 +29,14 @@
     <SolidColorBrush x:Key="App.Brush.OnAccent.Hover" Color="#14FFFFFF" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.OnAccent.Pressed" Color="#16000000" po:Freeze="True" />
 
-    <!-- 通用状态语义色（独立于主题色） -->
+    <!-- 通用状态色 -->
     <SolidColorBrush x:Key="App.Brush.Status.Danger" Color="#EF5350" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.Status.DangerSubtle" Color="#14EF5350" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.Status.Warning" Color="#D97706" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.Status.Question" Color="#0284C7" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.Status.Info" Color="#2563EB" po:Freeze="True" />
 
-    <!-- 新闻语义色（独立于主题色，保留原版暗色观感） -->
+    <!-- 新闻语义色 -->
     <SolidColorBrush x:Key="App.Brush.News.Pinned.Background" Color="#14EF5350" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.News.Pinned.Bar" Color="#FFEF5350" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.News.Maintenance.Background" Color="#26EF5350" po:Freeze="True" />
@@ -52,11 +52,11 @@
     <SolidColorBrush x:Key="App.Brush.News.Event.Border" Color="#4542A5F5" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.News.Event.Foreground" Color="#FF90CAF9" po:Freeze="True" />
 
-    <!-- 渠道品牌语义色（独立于主题色） -->
+    <!-- 渠道品牌色 -->
     <SolidColorBrush x:Key="App.Brush.Channel.WeGame.Background" Color="#2038BDF8" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.Channel.WeGame.Foreground" Color="#7DD3FC" po:Freeze="True" />
 
-    <!-- 动态主题图标（运行时由 ThemeManager 覆盖） -->
+    <!-- 主题图标 -->
     <BitmapImage x:Key="App.Image.Logo" UriSource="pack://application:,,,/XIVLauncherCN;component/Resources/logo.png" po:Freeze="True" />
 
 </ResourceDictionary>

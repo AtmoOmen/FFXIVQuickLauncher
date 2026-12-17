@@ -52,25 +52,7 @@
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
             </Style>
 
-            <Style x:Key="SlimScrollBarStyle" TargetType="ScrollBar"
-                   BasedOn="{StaticResource MaterialDesignScrollBarMinimal}">
-                <Setter Property="Width" Value="8" />
-                <Setter Property="MinWidth" Value="8" />
-                <Setter Property="Margin" Value="0,4,2,4" />
-                <Setter Property="Opacity" Value="0.55" />
-                <Setter Property="materialDesign:ScrollBarAssist.ThumbWidth" Value="4" />
-                <Setter Property="materialDesign:ScrollBarAssist.ThumbCornerRadius" Value="2" />
-                <Style.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True">
-                        <Setter Property="Opacity" Value="0.9" />
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-
             <Style x:Key="DeviceScrollViewerStyle" TargetType="ScrollViewer">
-                <Style.Resources>
-                    <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimScrollBarStyle}" />
-                </Style.Resources>
                 <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
                 <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
                 <Setter Property="Padding" Value="0,0,12,0" />
@@ -91,7 +73,7 @@
                 <Setter Property="Padding" Value="10,0" />
                 <Style.Triggers>
                     <Trigger Property="IsEnabled" Value="False">
-                        <Setter Property="Opacity" Value="0.5" />
+                        <Setter Property="Opacity" Value="0.45" />
                     </Trigger>
                 </Style.Triggers>
             </Style>
@@ -101,7 +83,7 @@
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
                 <Style.Triggers>
                     <Trigger Property="IsEnabled" Value="False">
-                        <Setter Property="Opacity" Value="0.5" />
+                        <Setter Property="Opacity" Value="0.45" />
                     </Trigger>
                 </Style.Triggers>
             </Style>
