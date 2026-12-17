@@ -8,7 +8,8 @@ namespace XIVLauncher.Windows.ViewModel.Main;
 
 internal sealed partial class AppearancePanelViewModel : ObservableObject
 {
-    private const string INVALID_COLOR_CODE_MESSAGE = "请输入 6 位色值，如 #FF9800";
+    private const string INVALID_COLOR_CODE_MESSAGE   = "请输入 6 位色值，如 #FF9800";
+    private const string LOW_CONTRAST_WARNING_MESSAGE = "对比度偏低，文字可能不易看清";
 
     private readonly ISettingsStore settingsStore;
     private          bool           isSyncing;
@@ -26,7 +27,7 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAppearanceSystem), nameof(IsAppearanceLight), nameof(IsAppearanceDark), nameof(HasChanges), nameof(CanSave))]
+    [NotifyPropertyChangedFor(nameof(IsAppearanceSystem), nameof(IsAppearanceLight), nameof(IsAppearanceDark), nameof(HasLowContrastWarning), nameof(LowContrastWarningMessage), nameof(HasChanges), nameof(CanSave))]
     public partial AppearanceMode SelectedAppearanceMode { get; set; } = AppearanceMode.Dark;
 
     partial void OnSelectedAppearanceModeChanged
@@ -42,7 +43,7 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentPurple), nameof(IsAccentCustom), nameof(HasColorCodeError), nameof(ColorCodeErrorMessage), nameof(HasChanges), nameof(CanSave))]
+    [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentPurple), nameof(IsAccentCustom), nameof(HasColorCodeError), nameof(ColorCodeErrorMessage), nameof(HasLowContrastWarning), nameof(LowContrastWarningMessage), nameof(HasChanges), nameof(CanSave))]
     public partial ThemeAccent SelectedThemeAccent { get; set; } = ThemeAccent.Orange;
 
     partial void OnSelectedThemeAccentChanged
@@ -58,7 +59,7 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasChanges), nameof(CanSave))]
+    [NotifyPropertyChangedFor(nameof(HasLowContrastWarning), nameof(LowContrastWarningMessage), nameof(HasChanges), nameof(CanSave))]
     public partial Color CustomAccentColorValue { get; set; } = ThemeManager.DefaultCustomAccentColor;
 
     partial void OnCustomAccentColorValueChanged
@@ -78,7 +79,7 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasColorCodeError), nameof(ColorCodeErrorMessage), nameof(HasChanges), nameof(CanSave))]
+    [NotifyPropertyChangedFor(nameof(HasColorCodeError), nameof(ColorCodeErrorMessage), nameof(HasLowContrastWarning), nameof(LowContrastWarningMessage), nameof(HasChanges), nameof(CanSave))]
     public partial string CustomAccentHexText { get; set; } = ThemeManager.DefaultCustomAccentHex;
 
     partial void OnCustomAccentHexTextChanged
@@ -112,6 +113,15 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     public string ColorCodeErrorMessage => HasColorCodeError ?
                                                INVALID_COLOR_CODE_MESSAGE :
                                                string.Empty;
+
+    public bool HasLowContrastWarning =>
+        SelectedThemeAccent == ThemeAccent.Custom &&
+        !HasColorCodeError                        &&
+        ThemeManager.IsLowContrast(CustomAccentColorValue, SelectedAppearanceMode);
+
+    public string LowContrastWarningMessage => HasLowContrastWarning ?
+                                                   LOW_CONTRAST_WARNING_MESSAGE :
+                                                   string.Empty;
 
     public bool HasSaveError => !string.IsNullOrEmpty(SaveErrorMessage);
 
@@ -363,6 +373,8 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(HasColorCodeError));
         OnPropertyChanged(nameof(ColorCodeErrorMessage));
+        OnPropertyChanged(nameof(HasLowContrastWarning));
+        OnPropertyChanged(nameof(LowContrastWarningMessage));
         OnPropertyChanged(nameof(HasChanges));
         OnPropertyChanged(nameof(CanSave));
     }

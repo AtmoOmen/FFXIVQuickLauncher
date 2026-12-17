@@ -24,6 +24,11 @@ public static class ThemeManager
     private static readonly Uri DARK_THEME_URI  = new("pack://application:,,,/XIVLauncherCN;component/Themes/Dark.xaml", UriKind.Absolute);
     private static readonly Uri LIGHT_THEME_URI = new("pack://application:,,,/XIVLauncherCN;component/Themes/Light.xaml", UriKind.Absolute);
 
+    private const double LOW_CONTRAST_THRESHOLD = 2.0;
+
+    private static readonly Color DarkBackgroundReference  = Color.FromRgb(0x30, 0x30, 0x30);
+    private static readonly Color LightBackgroundReference = Color.FromRgb(0xFA, 0xFA, 0xFA);
+
     public static Color DefaultCustomAccentColor { get; } = Color.FromRgb(0x26, 0xA6, 0x9A);
 
     public static string DefaultCustomAccentHex { get; } = FormatColorCode(DefaultCustomAccentColor);
@@ -311,6 +316,21 @@ public static class ThemeManager
     ) =>
         $"#{color.R:X2}{color.G:X2}{color.B:X2}";
 
+    public static bool IsLowContrast
+    (
+        Color          accentColor,
+        AppearanceMode mode
+    )
+    {
+        var background = ResolveIsDark(mode) ?
+                             DarkBackgroundReference :
+                             LightBackgroundReference;
+        var l1    = GetRelativeLuminance(accentColor);
+        var l2    = GetRelativeLuminance(background);
+        var ratio = (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
+        return ratio < LOW_CONTRAST_THRESHOLD;
+    }
+
     private static Color ResolveAccentColor
     (
         bool        isDark,
@@ -336,16 +356,21 @@ public static class ThemeManager
     private static Color GetContrastingForeground
     (
         Color background
+    ) =>
+        GetRelativeLuminance(background) > 0.35 ?
+            Color.FromRgb(0x1F, 0x1F, 0x1F) :
+            Colors.White;
+
+    private static double GetRelativeLuminance
+    (
+        Color color
     )
     {
-        var r = LinearizeChannel(background.R);
-        var g = LinearizeChannel(background.G);
-        var b = LinearizeChannel(background.B);
+        var r = LinearizeChannel(color.R);
+        var g = LinearizeChannel(color.G);
+        var b = LinearizeChannel(color.B);
 
-        var luminance = (0.2126 * r) + (0.7152 * g) + (0.0722 * b);
-        return luminance > 0.35 ?
-                   Color.FromRgb(0x1F, 0x1F, 0x1F) :
-                   Colors.White;
+        return (0.2126 * r) + (0.7152 * g) + (0.0722 * b);
 
         static double LinearizeChannel(byte channel)
         {

@@ -406,11 +406,21 @@
                                             </Border>
                                         </Grid>
 
-                                        <TextBlock Margin="2,4,0,0"
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource App.Brush.Status.Danger}"
-                                                   Text="{Binding Appearance.ColorCodeErrorMessage}"
-                                                   Visibility="{Binding Appearance.HasColorCodeError, Converter={StaticResource BoolToVis}}" />
+                                        <Grid Margin="2,4,0,0" Height="16">
+                                            <TextBlock VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource App.Brush.Status.Danger}"
+                                                       Text="{Binding Appearance.ColorCodeErrorMessage}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Visibility="{Binding Appearance.HasColorCodeError, Converter={StaticResource BoolToVis}}" />
+
+                                            <TextBlock VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource App.Brush.Status.Warning}"
+                                                       Text="{Binding Appearance.LowContrastWarningMessage}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Visibility="{Binding Appearance.HasLowContrastWarning, Converter={StaticResource BoolToVis}}" />
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
 
