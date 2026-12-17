@@ -165,6 +165,9 @@ public partial class LoginCardControl
         KeyEventArgs e
     )
     {
+        if (AppearancePopup.IsOpen)
+            return;
+
         if (e.Key != Key.Enter && e.Key != Key.Return)
             return;
 
