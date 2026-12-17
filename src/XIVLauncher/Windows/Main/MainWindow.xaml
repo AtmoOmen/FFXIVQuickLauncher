@@ -71,6 +71,7 @@
                 <materialDesign:DialogHost
                     Identifier="MaintenanceQueueDialogHost"
                     x:Name="MaintenanceQueueDialogHost"
+                    DialogContentUniformCornerRadius="{StaticResource App.RadiusValue.Dialog}"
                     IsOpen="{Binding IsLoadingDialogOpen}"
                     Grid.Row="0"
                     Grid.Column="0"
@@ -96,6 +97,7 @@
 
         <materialDesign:Snackbar x:Name="CopySnackbar"
                                  Grid.Row="1"
+                                 CornerRadius="{StaticResource App.Radius.Control}"
                                  MessageQueue="{materialDesign:MessageQueue}"
                                  HorizontalAlignment="Center"
                                  VerticalAlignment="Bottom"
