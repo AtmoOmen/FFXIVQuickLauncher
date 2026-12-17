@@ -192,6 +192,14 @@ public sealed class JsonSettingsStore
     )
     {
         settings.Game.PatchPath = AppPaths.ResolvePatchPath(settings.Game.PatchPath, paths.RoamingPath);
+        settings.UI           ??= new();
+
+        if (!Enum.IsDefined(settings.UI.AppearanceMode))
+            settings.UI.AppearanceMode = AppearanceMode.Dark;
+
+        if (!Enum.IsDefined(settings.UI.Accent))
+            settings.UI.Accent = ThemeAccent.Orange;
+
         return settings;
     }
 

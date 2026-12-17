@@ -1,27 +1,43 @@
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
+using MaterialDesignColors;
 using MaterialDesignThemes.Wpf;
+using Microsoft.Win32;
+using XIVLauncher.Settings;
 using XIVLauncher.Xaml.Components;
 using WpfApplication = System.Windows.Application;
 
 namespace XIVLauncher.Themes;
 
-public enum ThemeAccent
-{
-    Orange,
-    Blue,
-    Purple
-}
-
 public static class ThemeManager
 {
+    private const string PERSONALIZE_REGISTRY_PATH = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    private const string APPS_USE_LIGHT_THEME_KEY  = "AppsUseLightTheme";
+    private const string DARK_THEME_SUFFIX         = "Themes/Dark.xaml";
+    private const string LIGHT_THEME_SUFFIX        = "Themes/Light.xaml";
+    private const string OVERRIDES_SUFFIX          = "MaterialDesignOverrides.xaml";
+
+    private static readonly Uri DARK_THEME_URI  = new("pack://application:,,,/XIVLauncherCN;component/Themes/Dark.xaml", UriKind.Absolute);
+    private static readonly Uri LIGHT_THEME_URI = new("pack://application:,,,/XIVLauncherCN;component/Themes/Light.xaml", UriKind.Absolute);
+
     private static readonly PaletteHelper PaletteHelper = new();
 
     private static ResourceDictionary? accentDictionary;
+    private static Dispatcher?         uiDispatcher;
+    private static bool                isSystemThemeSubscribed;
+    private static volatile bool       isShuttingDown;
+    private static bool                hasAppliedTheme;
 
-    public static bool IsDarkTheme { get; private set; } = true;
+    private static volatile AppearanceMode currentMode   = AppearanceMode.Dark;
+    private static volatile bool           isDarkTheme   = true;
+    private static volatile ThemeAccent    currentAccent = ThemeAccent.Orange;
 
-    public static ThemeAccent CurrentAccent { get; private set; } = ThemeAccent.Orange;
+    public static AppearanceMode CurrentMode => currentMode;
+
+    public static bool IsDarkTheme => isDarkTheme;
+
+    public static ThemeAccent CurrentAccent => currentAccent;
 
     public static Color CurrentAccentColor { get; private set; } = Color.FromRgb(0xFF, 0x98, 0x00);
 
@@ -29,24 +45,39 @@ public static class ThemeManager
 
     public static void Apply
     (
-        bool        isDark = true,
-        ThemeAccent accent = ThemeAccent.Orange
+        AppearanceMode mode   = AppearanceMode.Dark,
+        ThemeAccent    accent = ThemeAccent.Orange
     )
     {
+        var isDark = ResolveIsDark(mode);
+
+        if (hasAppliedTheme && currentMode == mode && isDarkTheme == isDark && currentAccent == accent)
+            return;
+
         var primaryColor = ResolveAccentColor(isDark, accent);
 
-        IsDarkTheme        = isDark;
-        CurrentAccent      = accent;
-        CurrentAccentColor = primaryColor;
-
-        if (WpfApplication.Current != null)
+        if (!isShuttingDown && WpfApplication.Current != null)
         {
+            uiDispatcher ??= WpfApplication.Current.Dispatcher;
+
+            if (!isSystemThemeSubscribed)
+            {
+                SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+                isSystemThemeSubscribed             = true;
+            }
+
+            ApplyBaseResourceDictionary(isDark);
+
             var theme = PaletteHelper.GetTheme();
             theme.SetBaseTheme(isDark ?
                                    BaseTheme.Dark :
                                    BaseTheme.Light);
             theme.SetPrimaryColor(primaryColor);
             theme.SetSecondaryColor(primaryColor);
+
+            if (!isDark)
+                theme.PrimaryMid = new ColorPair(primaryColor, Colors.White);
+
             PaletteHelper.SetTheme(theme);
 
             ApplyAccentDictionary(isDark, primaryColor);
@@ -55,7 +86,141 @@ public static class ThemeManager
                 window.ApplyImmersiveDarkMode(isDark);
         }
 
+        hasAppliedTheme    = true;
+        currentMode        = mode;
+        isDarkTheme        = isDark;
+        currentAccent      = accent;
+        CurrentAccentColor = primaryColor;
+
         ThemeChanged?.Invoke(null, EventArgs.Empty);
+    }
+
+    public static void Shutdown()
+    {
+        isShuttingDown = true;
+
+        if (!isSystemThemeSubscribed)
+            return;
+
+        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+        isSystemThemeSubscribed             = false;
+    }
+
+    private static bool ResolveIsDark
+    (
+        AppearanceMode mode
+    ) =>
+        mode switch
+        {
+            AppearanceMode.Dark   => true,
+            AppearanceMode.Light  => false,
+            AppearanceMode.System => ReadSystemIsDark(),
+            _                     => true
+        };
+
+    private static bool ReadSystemIsDark()
+    {
+        try
+        {
+            using var key   = Registry.CurrentUser.OpenSubKey(PERSONALIZE_REGISTRY_PATH);
+            var       value = key?.GetValue(APPS_USE_LIGHT_THEME_KEY);
+
+            return value is int intValue ?
+                       intValue == 0 :
+                       true;
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    private static void OnUserPreferenceChanged
+    (
+        object?                        sender,
+        UserPreferenceChangedEventArgs e
+    )
+    {
+        if (isShuttingDown || e.Category != UserPreferenceCategory.General || currentMode != AppearanceMode.System)
+            return;
+
+        var dispatcher = uiDispatcher;
+        if (dispatcher is not { HasShutdownStarted: false, HasShutdownFinished: false })
+            return;
+
+        dispatcher.BeginInvoke
+        (() =>
+            {
+                if (isShuttingDown || dispatcher.HasShutdownStarted || currentMode != AppearanceMode.System)
+                    return;
+
+                var nextIsDark = ResolveIsDark(AppearanceMode.System);
+
+                if (nextIsDark != isDarkTheme)
+                    Apply(currentMode, currentAccent);
+            }
+        );
+    }
+
+    private static void ApplyBaseResourceDictionary
+    (
+        bool isDark
+    )
+    {
+        var mergedDictionaries = WpfApplication.Current.Resources.MergedDictionaries;
+        var targetURI          = isDark ? DARK_THEME_URI : LIGHT_THEME_URI;
+        var targetSuffix       = isDark ? DARK_THEME_SUFFIX : LIGHT_THEME_SUFFIX;
+
+        var themeIndex = -1;
+
+        for (var i = 0; i < mergedDictionaries.Count; i++)
+        {
+            var source = mergedDictionaries[i].Source?.OriginalString;
+
+            if (source == null)
+                continue;
+
+            if (source.EndsWith(DARK_THEME_SUFFIX, StringComparison.OrdinalIgnoreCase) ||
+                source.EndsWith(LIGHT_THEME_SUFFIX, StringComparison.OrdinalIgnoreCase))
+            {
+                themeIndex = i;
+
+                break;
+            }
+        }
+
+        if (themeIndex >= 0)
+        {
+            var existingSource = mergedDictionaries[themeIndex].Source?.OriginalString;
+
+            if (existingSource != null && existingSource.EndsWith(targetSuffix, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            mergedDictionaries[themeIndex] = new ResourceDictionary { Source = targetURI };
+
+            return;
+        }
+
+        var overridesIndex = -1;
+
+        for (var i = 0; i < mergedDictionaries.Count; i++)
+        {
+            var source = mergedDictionaries[i].Source?.OriginalString;
+
+            if (source != null && source.EndsWith(OVERRIDES_SUFFIX, StringComparison.OrdinalIgnoreCase))
+            {
+                overridesIndex = i;
+
+                break;
+            }
+        }
+
+        var newDictionary = new ResourceDictionary { Source = targetURI };
+
+        if (overridesIndex >= 0)
+            mergedDictionaries.Insert(overridesIndex, newDictionary);
+        else
+            mergedDictionaries.Add(newDictionary);
     }
 
     private static Color ResolveAccentColor
@@ -69,7 +234,7 @@ public static class ThemeManager
             (false, ThemeAccent.Orange) => Color.FromRgb(0xC2, 0x41, 0x0C),
             (true, ThemeAccent.Blue)    => Color.FromRgb(0x42, 0xA5, 0xF5),
             (false, ThemeAccent.Blue)   => Color.FromRgb(0x15, 0x65, 0xC0),
-            (true, ThemeAccent.Purple)  => Color.FromRgb(0xAB, 0x47, 0xBC),
+            (true, ThemeAccent.Purple)  => Color.FromRgb(0xBA, 0x68, 0xC8),
             (false, ThemeAccent.Purple) => Color.FromRgb(0x6D, 0x28, 0xD9),
             _                           => Color.FromRgb(0xFF, 0x98, 0x00)
         };

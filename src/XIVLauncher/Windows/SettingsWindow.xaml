@@ -8,6 +8,7 @@
     xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
     xmlns:mahIcon="http://metro.mahapps.com/winfx/xaml/iconpacks"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:settings="clr-namespace:XIVLauncher.Settings;assembly=XIVLauncher.Settings"
     xmlns:viewModel="clr-namespace:XIVLauncher.Windows.ViewModel"
     Title="软件设置"
     Width="1040"
@@ -340,6 +341,20 @@
                                 </Border>
                                 <TextBlock Grid.Column="1" Margin="12,0,0,0"
                                            Style="{StaticResource SidebarNavigationTextStyle}" Text="Dalamud" />
+                            </Grid>
+                        </ListBoxItem>
+                        <ListBoxItem>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource SidebarIconCircleStyle}">
+                                    <materialDesign:PackIcon Kind="PaletteOutline"
+                                                             Style="{StaticResource SidebarNavigationIconStyle}" />
+                                </Border>
+                                <TextBlock Grid.Column="1" Margin="12,0,0,0"
+                                           Style="{StaticResource SidebarNavigationTextStyle}" Text="外观" />
                             </Grid>
                         </ListBoxItem>
                         <ListBoxItem>
@@ -776,6 +791,244 @@
                                 </materialDesign:Card>
 
                             </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="TabAppearance">
+                    <TabItem.Resources>
+                        <Style x:Key="SelectableOptionCardStyle" TargetType="Button">
+                            <Setter Property="Background" Value="{DynamicResource App.Brush.Surface}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Border}" />
+                            <Setter Property="BorderThickness" Value="1.5" />
+                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
+                            <Setter Property="Padding" Value="14,12" />
+                            <Setter Property="Cursor" Value="Hand" />
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="VerticalContentAlignment" Value="Top" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="CardBorder"
+                                                Padding="{TemplateBinding Padding}"
+                                                Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                CornerRadius="8">
+                                            <Grid>
+                                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                                  TextElement.Foreground="{TemplateBinding Foreground}" />
+                                                <materialDesign:PackIcon x:Name="SelectedBadgeIcon"
+                                                                         Width="16" Height="16"
+                                                                         HorizontalAlignment="Right"
+                                                                         VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                                         Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                                         Kind="Check"
+                                                                         Visibility="Collapsed" />
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="CardBorder" Property="Background"
+                                                        Value="{DynamicResource App.Brush.Hover}" />
+                                            </Trigger>
+                                            <Trigger Property="Tag" Value="Selected">
+                                                <Setter TargetName="CardBorder" Property="Background"
+                                                        Value="{DynamicResource App.Brush.Accent.Subtle}" />
+                                                <Setter TargetName="CardBorder" Property="BorderBrush"
+                                                        Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                <Setter TargetName="SelectedBadgeIcon" Property="Visibility"
+                                                        Value="Visible" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </TabItem.Resources>
+                    <ScrollViewer Style="{StaticResource PageScrollViewerStyle}">
+                        <StackPanel MaxWidth="820">
+                            <TextBlock Style="{StaticResource PageTitleStyle}" Text="外观" />
+                            <TextBlock Margin="0,5,0,28" Style="{StaticResource PageDescriptionStyle}"
+                                       Text="自定义启动器的明暗模式与界面强调色，更改将在当前窗口即时生效" />
+
+                            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="外观模式" />
+                            <materialDesign:Card Style="{StaticResource SettingCardStyle}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0"
+                                            Command="{Binding SelectAppearanceModeCommand}"
+                                            CommandParameter="{x:Static settings:AppearanceMode.System}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SelectedAppearanceMode}"
+                                                                 Value="{x:Static settings:AppearanceMode.System}">
+                                                        <Setter Property="Tag" Value="Selected" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <StackPanel Margin="0,0,20,0">
+                                            <materialDesign:PackIcon Width="22" Height="22"
+                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                     Kind="Monitor" />
+                                            <TextBlock Margin="0,10,0,0" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                       Text="跟随系统" />
+                                            <TextBlock Margin="0,3,0,0" FontSize="12"
+                                                       Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
+                                                       Text="随系统自动切换" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Command="{Binding SelectAppearanceModeCommand}"
+                                            CommandParameter="{x:Static settings:AppearanceMode.Light}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SelectedAppearanceMode}"
+                                                                 Value="{x:Static settings:AppearanceMode.Light}">
+                                                        <Setter Property="Tag" Value="Selected" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <StackPanel Margin="0,0,20,0">
+                                            <materialDesign:PackIcon Width="22" Height="22"
+                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                     Kind="WhiteBalanceSunny" />
+                                            <TextBlock Margin="0,10,0,0" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                       Text="浅色" />
+                                            <TextBlock Margin="0,3,0,0" FontSize="12"
+                                                       Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
+                                                       Text="明亮清爽" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="4"
+                                            Command="{Binding SelectAppearanceModeCommand}"
+                                            CommandParameter="{x:Static settings:AppearanceMode.Dark}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SelectedAppearanceMode}"
+                                                                 Value="{x:Static settings:AppearanceMode.Dark}">
+                                                        <Setter Property="Tag" Value="Selected" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <StackPanel Margin="0,0,20,0">
+                                            <materialDesign:PackIcon Width="22" Height="22"
+                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                     Kind="WeatherNight" />
+                                            <TextBlock Margin="0,10,0,0" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                       Text="深色" />
+                                            <TextBlock Margin="0,3,0,0" FontSize="12"
+                                                       Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
+                                                       Text="默认暗色" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </materialDesign:Card>
+
+                            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="强调色" />
+                            <materialDesign:Card Style="{StaticResource SettingCardStyle}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0"
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding SelectThemeAccentCommand}"
+                                                CommandParameter="{x:Static settings:ThemeAccent.Orange}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedThemeAccent}"
+                                                                     Value="{x:Static settings:ThemeAccent.Orange}">
+                                                            <Setter Property="Tag" Value="Selected" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                            <StackPanel Margin="0,0,22,0" Orientation="Horizontal">
+                                                <!-- 强调色选择器预览色点：原版橙 -->
+                                                <Ellipse Width="20" Height="20" VerticalAlignment="Center" Fill="#FF9800" />
+                                                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                           Text="原版橙" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Grid.Column="2"
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding SelectThemeAccentCommand}"
+                                                CommandParameter="{x:Static settings:ThemeAccent.Blue}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedThemeAccent}"
+                                                                     Value="{x:Static settings:ThemeAccent.Blue}">
+                                                            <Setter Property="Tag" Value="Selected" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                            <StackPanel Margin="0,0,22,0" Orientation="Horizontal">
+                                                <!-- 强调色选择器预览色点：深海蓝 -->
+                                                <Ellipse Width="20" Height="20" VerticalAlignment="Center" Fill="#2196F3" />
+                                                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                           Text="深海蓝" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Grid.Column="4"
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding SelectThemeAccentCommand}"
+                                                CommandParameter="{x:Static settings:ThemeAccent.Purple}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedThemeAccent}"
+                                                                     Value="{x:Static settings:ThemeAccent.Purple}">
+                                                            <Setter Property="Tag" Value="Selected" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                            <StackPanel Margin="0,0,22,0" Orientation="Horizontal">
+                                                <!-- 强调色选择器预览色点：星辰紫 -->
+                                                <Ellipse Width="20" Height="20" VerticalAlignment="Center" Fill="#9C27B0" />
+                                                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                           Text="星辰紫" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Margin="0,12,0,0" Style="{StaticResource SettingDescriptionStyle}"
+                                               Text="强调色仅影响主按钮、聚焦与选中高亮，不会改变新闻状态徽标与渠道标识颜色。" />
+                                </StackPanel>
+                            </materialDesign:Card>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

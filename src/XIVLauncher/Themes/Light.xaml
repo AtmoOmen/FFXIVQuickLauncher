@@ -1,0 +1,56 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
+                    mc:Ignorable="po">
+
+    <!-- 中性表面、边框、分割线与交互态 -->
+    <SolidColorBrush x:Key="App.Brush.Surface" Color="#07000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.SurfaceSubtle" Color="#0E000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.Border" Color="#18000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.BorderStrong" Color="#2A000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.Divider" Color="#14000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.Hover" Color="#0D000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.Pressed" Color="#18000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.TitleBar.Hover" Color="#14000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.TitleBar.Pressed" Color="#24000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.ScrollThumb" Color="#40000000" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.ScrollThumbHover" Color="#70000000" po:Freeze="True" />
+
+    <!-- 强调色衍生默认兜底（运行时由 ThemeManager 按当前强调色动态覆盖） -->
+    <Color x:Key="App.Color.Accent.Primary">#FFC2410C</Color>
+    <SolidColorBrush x:Key="App.Brush.Accent.Subtle" Color="#1AC2410C" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.Accent.Border" Color="#66C2410C" po:Freeze="True" />
+
+    <!-- 通用状态语义色（独立于强调色） -->
+    <SolidColorBrush x:Key="App.Brush.Status.Danger" Color="#C62828" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.Status.DangerSubtle" Color="#14C62828" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.Status.Warning" Color="#B45309" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.Status.Question" Color="#0369A1" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.Status.Info" Color="#1D4ED8" po:Freeze="True" />
+
+    <!-- 新闻语义色（独立于强调色） -->
+    <SolidColorBrush x:Key="App.Brush.News.Section.Announcement" Color="#FFD97706" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Section.General" Color="#FF1976D2" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Pinned.Background" Color="#12D32F2F" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Pinned.Bar" Color="#FFD32F2F" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.RecentDot" Color="#FF16A34A" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.HighlightDate" Color="#FF92400E" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Maintenance.Background" Color="#18D32F2F" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Maintenance.Border" Color="#4CD32F2F" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Maintenance.Foreground" Color="#FFB71C1C" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Incident.Background" Color="#1EC62828" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Incident.Border" Color="#5CC62828" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Incident.Foreground" Color="#FFB71C1C" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Hotfix.Background" Color="#1AD97706" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Hotfix.Border" Color="#52D97706" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Hotfix.Foreground" Color="#FF92400E" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Event.Background" Color="#181976D2" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Event.Border" Color="#481976D2" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.News.Event.Foreground" Color="#FF1565C0" po:Freeze="True" />
+
+    <!-- 渠道品牌语义色（独立于强调色） -->
+    <SolidColorBrush x:Key="App.Brush.Channel.WeGame.Background" Color="#180284C7" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.Channel.WeGame.Foreground" Color="#FF0369A1" po:Freeze="True" />
+
+</ResourceDictionary>

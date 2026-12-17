@@ -23,6 +23,7 @@ using XIVLauncher.Login.WeGame;
 using XIVLauncher.Login.Workflow;
 using XIVLauncher.Settings;
 using XIVLauncher.Support;
+using XIVLauncher.Themes;
 using XIVLauncher.Windows;
 using XIVLauncher.Windows.Main;
 using XIVLauncher.Windows.Presenters;
@@ -68,6 +69,9 @@ internal sealed class StartupHost
 
         var appPaths      = AppPaths.Create(commandLineOptions.RoamingPath);
         var settingsStore = InitializeLogging(appPaths);
+        var uiSettings    = settingsStore.Settings.UI;
+        dispatcher.Invoke(() => ThemeManager.Apply(uiSettings.AppearanceMode, uiSettings.Accent));
+
         var patchPaths    = appPaths.WithPatchPath(settingsStore.Settings.Game.PatchPath);
 
         ApplyCommandLineOverrides(settingsStore);
