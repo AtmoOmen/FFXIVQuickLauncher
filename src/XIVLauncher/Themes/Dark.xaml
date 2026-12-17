@@ -36,12 +36,8 @@
     <SolidColorBrush x:Key="App.Brush.Status.Info" Color="#2563EB" po:Freeze="True" />
 
     <!-- 新闻语义色（独立于强调色，保留原版暗色观感） -->
-    <SolidColorBrush x:Key="App.Brush.News.Section.Announcement" Color="#FFFFA726" po:Freeze="True" />
-    <SolidColorBrush x:Key="App.Brush.News.Section.General" Color="#FF64B5F6" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.News.Pinned.Background" Color="#14EF5350" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.News.Pinned.Bar" Color="#FFEF5350" po:Freeze="True" />
-    <SolidColorBrush x:Key="App.Brush.News.RecentDot" Color="#FF4ADE80" po:Freeze="True" />
-    <SolidColorBrush x:Key="App.Brush.News.HighlightDate" Color="#FFFFB74D" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.News.Maintenance.Background" Color="#26EF5350" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.News.Maintenance.Border" Color="#55EF5350" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.News.Maintenance.Foreground" Color="#FFFF8A80" po:Freeze="True" />

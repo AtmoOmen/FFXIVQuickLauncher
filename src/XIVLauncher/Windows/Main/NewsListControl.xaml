@@ -104,7 +104,7 @@
                         Width="3" Height="10"
                         CornerRadius="1.5"
                         VerticalAlignment="Center"
-                        Background="{DynamicResource App.Brush.News.Section.Announcement}" />
+                        Background="{DynamicResource MaterialDesign.Brush.Primary}" />
 
                 <TextBlock x:Name="HeaderTitle"
                            Grid.Column="1"
@@ -133,7 +133,7 @@
                     <Setter TargetName="HeaderRoot" Property="Margin" Value="4,2,4,3" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsAnnouncement}" Value="False">
-                    <Setter TargetName="HeaderBar" Property="Background" Value="{DynamicResource App.Brush.News.Section.General}" />
+                    <Setter TargetName="HeaderBar" Property="Background" Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -194,7 +194,7 @@
                              Width="5" Height="5"
                              HorizontalAlignment="Left"
                              VerticalAlignment="Center"
-                             Fill="{DynamicResource App.Brush.News.RecentDot}"
+                             Fill="{DynamicResource MaterialDesign.Brush.Primary}"
                              Visibility="Collapsed" />
 
                     <TextBlock x:Name="DateLabel"
@@ -264,7 +264,7 @@
                     <Setter TargetName="BadgeLabel" Property="Foreground" Value="{DynamicResource App.Brush.News.Event.Foreground}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                    <Setter TargetName="DateLabel" Property="Foreground" Value="{DynamicResource App.Brush.News.HighlightDate}" />
+                    <Setter TargetName="DateLabel" Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                     <Setter TargetName="DateLabel" Property="Opacity" Value="1" />
                     <Setter TargetName="DateLabel" Property="FontWeight" Value="SemiBold" />
                     <Setter TargetName="TitleLabel" Property="FontWeight" Value="Medium" />
