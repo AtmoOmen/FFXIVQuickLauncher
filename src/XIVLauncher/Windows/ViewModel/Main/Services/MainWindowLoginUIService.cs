@@ -101,11 +101,8 @@ internal sealed class MainWindowLoginUIService
     public void SaveWeGamePath
     (
         string path
-    )
-    {
-        settingsStore.Settings.Game.WeGamePath = new DirectoryInfo(path);
-        settingsStore.Save();
-    }
+    ) =>
+        settingsStore.Update(settings => settings.Game.WeGamePath = new DirectoryInfo(path));
 
     public string? PromptWeGameInstallDirectory
     (

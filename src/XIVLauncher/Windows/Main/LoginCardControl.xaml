@@ -103,8 +103,24 @@
                     <Button x:Name="AppearanceButton"
                             Style="{StaticResource HeaderUtilityButtonStyle}"
                             Margin="2,0,0,0"
+                            Focusable="True"
                             ToolTip="外观"
                             Click="AppearanceButton_OnClick">
+                        <Button.FocusVisualStyle>
+                            <Style>
+                                <Setter Property="Control.Template">
+                                    <Setter.Value>
+                                        <ControlTemplate>
+                                            <Border Margin="-2"
+                                                    BorderBrush="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                    BorderThickness="1.5"
+                                                    CornerRadius="16"
+                                                    SnapsToDevicePixels="True" />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Button.FocusVisualStyle>
                         <materialDesign:PackIcon Kind="PaletteOutline" Width="19" Height="19" />
                     </Button>
 
@@ -116,6 +132,8 @@
                            VerticalOffset="6"
                            PopupAnimation="Fade"
                            StaysOpen="False"
+                           Opened="AppearancePopup_OnOpened"
+                           PreviewKeyDown="AppearancePopup_OnPreviewKeyDown"
                            Closed="AppearancePopup_OnClosed">
                         <materialDesign:Card Width="276"
                                              Background="{DynamicResource MaterialDesign.Brush.Background}"
@@ -199,9 +217,10 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
 
-                                    <RadioButton Grid.Column="0"
+                                    <RadioButton x:Name="AppearanceSystemRadio"
+                                                 Grid.Column="0"
                                                  GroupName="QuickAppearanceModeGroup"
-                                                 IsChecked="{Binding IsAppearanceSystem, Mode=TwoWay}"
+                                                 IsChecked="{Binding Appearance.IsAppearanceSystem, Mode=TwoWay}"
                                                  Style="{StaticResource AppearanceOptionCardStyle}">
                                         <StackPanel HorizontalAlignment="Center">
                                             <materialDesign:PackIcon Width="16" Height="16"
@@ -215,9 +234,10 @@
                                         </StackPanel>
                                     </RadioButton>
 
-                                    <RadioButton Grid.Column="2"
+                                    <RadioButton x:Name="AppearanceLightRadio"
+                                                 Grid.Column="2"
                                                  GroupName="QuickAppearanceModeGroup"
-                                                 IsChecked="{Binding IsAppearanceLight, Mode=TwoWay}"
+                                                 IsChecked="{Binding Appearance.IsAppearanceLight, Mode=TwoWay}"
                                                  Style="{StaticResource AppearanceOptionCardStyle}">
                                         <StackPanel HorizontalAlignment="Center">
                                             <materialDesign:PackIcon Width="16" Height="16"
@@ -231,9 +251,10 @@
                                         </StackPanel>
                                     </RadioButton>
 
-                                    <RadioButton Grid.Column="4"
+                                    <RadioButton x:Name="AppearanceDarkRadio"
+                                                 Grid.Column="4"
                                                  GroupName="QuickAppearanceModeGroup"
-                                                 IsChecked="{Binding IsAppearanceDark, Mode=TwoWay}"
+                                                 IsChecked="{Binding Appearance.IsAppearanceDark, Mode=TwoWay}"
                                                  Style="{StaticResource AppearanceOptionCardStyle}">
                                         <StackPanel HorizontalAlignment="Center">
                                             <materialDesign:PackIcon Width="16" Height="16"
@@ -269,7 +290,7 @@
 
                                     <RadioButton Grid.Column="0"
                                                  GroupName="QuickThemeAccentGroup"
-                                                 IsChecked="{Binding IsAccentOrange, Mode=TwoWay}"
+                                                 IsChecked="{Binding Appearance.IsAccentOrange, Mode=TwoWay}"
                                                  Style="{StaticResource AppearanceOptionCardStyle}">
                                         <StackPanel HorizontalAlignment="Center">
                                             <Ellipse Width="14" Height="14"
@@ -284,7 +305,7 @@
 
                                     <RadioButton Grid.Column="2"
                                                  GroupName="QuickThemeAccentGroup"
-                                                 IsChecked="{Binding IsAccentBlue, Mode=TwoWay}"
+                                                 IsChecked="{Binding Appearance.IsAccentBlue, Mode=TwoWay}"
                                                  Style="{StaticResource AppearanceOptionCardStyle}">
                                         <StackPanel HorizontalAlignment="Center">
                                             <Ellipse Width="14" Height="14"
@@ -299,7 +320,7 @@
 
                                     <RadioButton Grid.Column="4"
                                                  GroupName="QuickThemeAccentGroup"
-                                                 IsChecked="{Binding IsAccentPurple, Mode=TwoWay}"
+                                                 IsChecked="{Binding Appearance.IsAccentPurple, Mode=TwoWay}"
                                                  Style="{StaticResource AppearanceOptionCardStyle}">
                                         <StackPanel HorizontalAlignment="Center">
                                             <Ellipse Width="14" Height="14"
@@ -314,7 +335,7 @@
 
                                     <RadioButton Grid.Column="6"
                                                  GroupName="QuickThemeAccentGroup"
-                                                 IsChecked="{Binding IsAccentCustom, Mode=TwoWay}"
+                                                 IsChecked="{Binding Appearance.IsAccentCustom, Mode=TwoWay}"
                                                  Style="{StaticResource AppearanceOptionCardStyle}">
                                         <StackPanel HorizontalAlignment="Center">
                                             <Ellipse Width="14" Height="14"
@@ -336,12 +357,12 @@
                                         BorderBrush="{DynamicResource App.Brush.Border}"
                                         BorderThickness="1"
                                         CornerRadius="{StaticResource App.Radius.Item}"
-                                        Visibility="{Binding IsAccentCustom, Converter={StaticResource BoolToVis}}">
+                                        Visibility="{Binding Appearance.IsAccentCustom, Converter={StaticResource BoolToVis}}">
                                     <StackPanel>
                                         <materialDesign:ColorPicker x:Name="CustomAccentColorPicker"
                                                                     Height="148"
                                                                     HueSliderPosition="Bottom"
-                                                                    Color="{Binding CustomAccentColorValue, Mode=TwoWay}"
+                                                                    Color="{Binding Appearance.CustomAccentColorValue, Mode=TwoWay}"
                                                                     PreviewMouseLeftButtonUp="CustomAccentColorPicker_OnCommit"
                                                                     LostMouseCapture="CustomAccentColorPicker_OnCommit" />
 
@@ -363,9 +384,18 @@
                                             <Border Grid.Column="1"
                                                     Height="28"
                                                     Background="{DynamicResource MaterialDesign.Brush.Background}"
-                                                    BorderBrush="{DynamicResource App.Brush.BorderStrong}"
                                                     BorderThickness="1"
                                                     CornerRadius="{StaticResource App.Radius.Control}">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.BorderStrong}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Appearance.HasColorCodeError}" Value="True">
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Status.Danger}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
                                                 <TextBox x:Name="CustomAccentHexTextBox"
                                                          Padding="8,0"
                                                          VerticalContentAlignment="Center"
@@ -374,12 +404,17 @@
                                                          FontFamily="Consolas"
                                                          FontSize="12"
                                                          Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                                                         MaxLength="7"
-                                                         Text="{Binding CustomAccentHexText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Text="{Binding Appearance.CustomAccentHexText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                          KeyDown="CustomAccentHexTextBox_OnKeyDown"
                                                          LostFocus="CustomAccentHexTextBox_OnLostFocus" />
                                             </Border>
                                         </Grid>
+
+                                        <TextBlock Margin="2,4,0,0"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource App.Brush.Status.Danger}"
+                                                   Text="{Binding Appearance.ColorCodeErrorMessage}"
+                                                   Visibility="{Binding Appearance.HasColorCodeError, Converter={StaticResource BoolToVis}}" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

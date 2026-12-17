@@ -24,7 +24,9 @@ public static class ThemeManager
     private static readonly Uri DARK_THEME_URI  = new("pack://application:,,,/XIVLauncherCN;component/Themes/Dark.xaml", UriKind.Absolute);
     private static readonly Uri LIGHT_THEME_URI = new("pack://application:,,,/XIVLauncherCN;component/Themes/Light.xaml", UriKind.Absolute);
 
-    private static readonly Color DefaultCustomSwatchColor = Color.FromRgb(0x26, 0xA6, 0x9A);
+    public static Color DefaultCustomAccentColor { get; } = Color.FromRgb(0x26, 0xA6, 0x9A);
+
+    public static string DefaultCustomAccentHex { get; } = FormatColorCode(DefaultCustomAccentColor);
 
     private static readonly PaletteHelper PaletteHelper = new();
 
@@ -64,14 +66,11 @@ public static class ThemeManager
         string?        customAccentColor = null
     )
     {
-        var normalizedCustomColor = UISettings.TryNormalizeColorCode(customAccentColor, out var parsedHex) ?
-                                        parsedHex :
-                                        null;
-        var isDark            = ResolveIsDark(mode);
-        var primaryColor      = ResolveAccentColor(isDark, accent, normalizedCustomColor);
-        var customSwatchColor = TryParseColor(normalizedCustomColor, out var parsedSwatch) ?
-                                    parsedSwatch :
-                                    DefaultCustomSwatchColor;
+        var hasCustomColor        = TryParseColor(customAccentColor, out var parsedHex, out var parsedCustomColor);
+        var normalizedCustomColor = hasCustomColor ? parsedHex : null;
+        var isDark                = ResolveIsDark(mode);
+        var primaryColor          = ResolveAccentColor(isDark, accent, hasCustomColor ? parsedCustomColor : null);
+        var customSwatchColor     = hasCustomColor ? parsedCustomColor : DefaultCustomAccentColor;
 
         if (hasAppliedTheme                                                                 &&
             currentMode  == mode                                                            &&
@@ -80,6 +79,8 @@ public static class ThemeManager
             CurrentAccentColor == primaryColor                                              &&
             string.Equals(currentCustomAccentColor, normalizedCustomColor, StringComparison.Ordinal))
             return;
+
+        var isDarkModeChanged = !hasAppliedTheme || isDarkTheme != isDark;
 
         if (!isShuttingDown && WpfApplication.Current != null)
         {
@@ -91,7 +92,8 @@ public static class ThemeManager
                 isSystemThemeSubscribed             = true;
             }
 
-            ApplyBaseResourceDictionary(isDark);
+            if (isDarkModeChanged)
+                ApplyBaseResourceDictionary(isDark);
 
             var theme = PaletteHelper.GetTheme();
             theme.SetBaseTheme(isDark ?
@@ -112,8 +114,11 @@ public static class ThemeManager
 
             ApplyAccentDictionary(isDark, primaryColor, customSwatchColor, logo);
 
-            foreach (var window in WpfApplication.Current.Windows.OfType<ChromeWindow>())
-                window.ApplyImmersiveDarkMode(isDark);
+            if (isDarkModeChanged)
+            {
+                foreach (var window in WpfApplication.Current.Windows.OfType<ChromeWindow>())
+                    window.ApplyImmersiveDarkMode(isDark);
+            }
         }
 
         hasAppliedTheme          = true;
@@ -284,16 +289,18 @@ public static class ThemeManager
 
     public static bool TryParseColor
     (
-        string?   colorCode,
-        out Color color
+        string?    colorCode,
+        out string normalizedColorCode,
+        out Color  color,
+        bool       allowShort = true
     )
     {
         color = default;
 
-        if (!UISettings.TryNormalizeColorCode(colorCode, out var normalized))
+        if (!UISettings.TryNormalizeColorCode(colorCode, out normalizedColorCode, allowShort))
             return false;
 
-        var bytes = Convert.FromHexString(normalized.AsSpan(1));
+        var bytes = Convert.FromHexString(normalizedColorCode.AsSpan(1));
         color = Color.FromRgb(bytes[0], bytes[1], bytes[2]);
         return true;
     }
@@ -308,11 +315,11 @@ public static class ThemeManager
     (
         bool        isDark,
         ThemeAccent accent,
-        string?     customAccentColor
+        Color?      customColor = null
     )
     {
-        if (accent == ThemeAccent.Custom && TryParseColor(customAccentColor, out var parsedCustom))
-            return parsedCustom;
+        if (accent == ThemeAccent.Custom && customColor.HasValue)
+            return customColor.Value;
 
         return (isDark, accent) switch
         {
@@ -325,13 +332,6 @@ public static class ThemeManager
             _                           => Color.FromRgb(0xFF, 0x98, 0x00)
         };
     }
-
-    private static Color ResolveAccentColor
-    (
-        bool        isDark,
-        ThemeAccent accent
-    ) =>
-        ResolveAccentColor(isDark, accent, null);
 
     private static Color GetContrastingForeground
     (

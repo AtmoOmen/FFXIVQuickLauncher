@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
+using XIVLauncher.Settings;
 using XIVLauncher.Windows.ViewModel.Main;
 using XIVLauncher.Windows.ViewModel.Main.Models;
 
@@ -77,6 +79,36 @@ public partial class LoginCardControl
         AppearancePopup.IsOpen = !AppearancePopup.IsOpen;
     }
 
+    private void AppearancePopup_OnOpened
+    (
+        object?   sender,
+        EventArgs e
+    )
+    {
+        var target = ViewModel?.Appearance.SelectedAppearanceMode switch
+        {
+            AppearanceMode.System => AppearanceSystemRadio,
+            AppearanceMode.Light  => AppearanceLightRadio,
+            _                     => AppearanceDarkRadio
+        };
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => target.Focus());
+    }
+
+    private void AppearancePopup_OnPreviewKeyDown
+    (
+        object       sender,
+        KeyEventArgs e
+    )
+    {
+        if (e.Key != Key.Escape)
+            return;
+
+        AppearancePopup.IsOpen = false;
+        AppearanceButton.Focus();
+        e.Handled = true;
+    }
+
     private void AppearancePopup_OnClosed
     (
         object?   sender,
@@ -84,7 +116,7 @@ public partial class LoginCardControl
     )
     {
         appearancePopupClosedAt = DateTime.Now;
-        ViewModel?.CommitPendingCustomAccent();
+        ViewModel?.Appearance.OnPopupClosed();
     }
 
     private void CustomAccentColorPicker_OnCommit
@@ -92,7 +124,7 @@ public partial class LoginCardControl
         object          sender,
         RoutedEventArgs e
     ) =>
-        ViewModel?.CommitPendingCustomAccent();
+        ViewModel?.Appearance.CommitIfDirty();
 
     private void CustomAccentHexTextBox_OnKeyDown
     (
@@ -100,11 +132,14 @@ public partial class LoginCardControl
         KeyEventArgs e
     )
     {
-        if (e.Key != Key.Enter)
+        if (e.Key != Key.Enter || ViewModel == null)
             return;
 
-        ViewModel?.CommitCustomAccentHexInput();
-        Keyboard.ClearFocus();
+        ViewModel.Appearance.CommitHexInput();
+
+        if (!ViewModel.Appearance.HasColorCodeError)
+            Keyboard.ClearFocus();
+
         e.Handled = true;
     }
 
@@ -113,7 +148,7 @@ public partial class LoginCardControl
         object          sender,
         RoutedEventArgs e
     ) =>
-        ViewModel?.CommitCustomAccentHexInput();
+        ViewModel?.Appearance.CommitHexInput();
 
     private void GameMaintenanceButton_OnClick
     (

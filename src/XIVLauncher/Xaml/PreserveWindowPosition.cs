@@ -46,10 +46,10 @@ public static class PreserveWindowPosition
         var hwnd = new WindowInteropHelper(window).Handle;
         GetWindowPlacement(hwnd, out var placement);
 
-        placement.showCmd                             = SW_SHOWNORMAL;
-        settingsStore.Settings.UI.MainWindowPlacement = placement;
+        placement.showCmd = SW_SHOWNORMAL;
 
-        settingsStore.Save();
+        var updatedPlacement = placement;
+        settingsStore.Update(settings => settings.UI.MainWindowPlacement = updatedPlacement);
     }
 
     [DllImport("user32.dll")]

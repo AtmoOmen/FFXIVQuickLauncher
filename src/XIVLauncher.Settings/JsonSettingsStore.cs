@@ -20,6 +20,8 @@ public sealed class JsonSettingsStore
 
     private readonly string configPath = paths.ConfigPath;
 
+    private readonly Lock writeLock = new();
+
     private int               batchDepth;
     private LauncherSettings? pendingBatchSettings;
 
@@ -42,41 +44,52 @@ public sealed class JsonSettingsStore
 
     public void Load()
     {
-        if (TryLoad(configPath, out var loaded))
+        lock (writeLock)
         {
-            Settings = loaded;
-            return;
+            if (TryLoad(configPath, out var loaded))
+            {
+                Settings = loaded;
+                return;
+            }
+
+            var backupPath = configPath + ".bak";
+
+            if (TryLoad(backupPath, out loaded))
+            {
+                Settings = loaded;
+                Log.Warning("已从备份恢复启动器配置: {BackupPath}", backupPath);
+                Save();
+                return;
+            }
+
+            if (TryLoadLegacy(paths.LegacyConfigPath,          out loaded) ||
+                TryLoadLegacy(paths.LegacyConfigPath + ".bak", out loaded))
+            {
+                Settings = loaded;
+                Log.Information("已将历史配置迁移至新结构: {LegacyPath}", paths.LegacyConfigPath);
+                Save();
+                return;
+            }
+
+            Settings = CreateDefault(paths);
         }
-
-        var backupPath = configPath + ".bak";
-
-        if (TryLoad(backupPath, out loaded))
-        {
-            Settings = loaded;
-            Log.Warning("已从备份恢复启动器配置: {BackupPath}", backupPath);
-            Save();
-            return;
-        }
-
-        if (TryLoadLegacy(paths.LegacyConfigPath,          out loaded) ||
-            TryLoadLegacy(paths.LegacyConfigPath + ".bak", out loaded))
-        {
-            Settings = loaded;
-            Log.Information("已将历史配置迁移至新结构: {LegacyPath}", paths.LegacyConfigPath);
-            Save();
-            return;
-        }
-
-        Settings = CreateDefault(paths);
     }
 
     public void Save()
     {
-        if (batchDepth > 0)
-            return;
+        var shouldNotify = false;
 
-        SaveCore(Settings);
-        SettingsChanged?.Invoke(this, EventArgs.Empty);
+        lock (writeLock)
+        {
+            if (batchDepth > 0)
+                return;
+
+            SaveCore(Settings);
+            shouldNotify = true;
+        }
+
+        if (shouldNotify)
+            SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void Update
@@ -86,38 +99,46 @@ public sealed class JsonSettingsStore
     {
         ArgumentNullException.ThrowIfNull(updater);
 
-        var isRootBatch = batchDepth == 0;
-        var target      = isRootBatch ?
-                              Clone(Settings) :
-                              pendingBatchSettings!;
+        var shouldNotify = false;
 
-        if (isRootBatch)
-            pendingBatchSettings = target;
-
-        batchDepth++;
-        var isCompleted = false;
-
-        try
+        lock (writeLock)
         {
-            updater(target);
-            isCompleted = true;
-        }
-        finally
-        {
-            batchDepth--;
+            var isRootBatch = batchDepth == 0;
+            var target      = isRootBatch ?
+                                  Clone(Settings) :
+                                  pendingBatchSettings!;
 
             if (isRootBatch)
-            {
-                pendingBatchSettings = null;
+                pendingBatchSettings = target;
 
-                if (isCompleted)
+            batchDepth++;
+            var isCompleted = false;
+
+            try
+            {
+                updater(target);
+                isCompleted = true;
+            }
+            finally
+            {
+                batchDepth--;
+
+                if (isRootBatch)
                 {
-                    SaveCore(target);
-                    Settings = target;
-                    SettingsChanged?.Invoke(this, EventArgs.Empty);
+                    pendingBatchSettings = null;
+
+                    if (isCompleted)
+                    {
+                        SaveCore(target);
+                        Settings     = target;
+                        shouldNotify = true;
+                    }
                 }
             }
         }
+
+        if (shouldNotify)
+            SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void SaveCore
