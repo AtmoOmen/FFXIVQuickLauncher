@@ -85,6 +85,8 @@ public partial class LoginCardControl
         EventArgs e
     )
     {
+        ViewModel?.Appearance.BeginEdit();
+
         var target = ViewModel?.Appearance.SelectedAppearanceMode switch
         {
             AppearanceMode.System => AppearanceSystemRadio,
@@ -116,39 +118,31 @@ public partial class LoginCardControl
     )
     {
         appearancePopupClosedAt = DateTime.Now;
-        ViewModel?.Appearance.OnPopupClosed();
+        ViewModel?.Appearance.DiscardAndRestore();
     }
 
-    private void CustomAccentColorPicker_OnCommit
+    private void AppearanceSaveButton_OnClick
     (
         object          sender,
         RoutedEventArgs e
-    ) =>
-        ViewModel?.Appearance.CommitIfDirty();
-
-    private void CustomAccentHexTextBox_OnKeyDown
-    (
-        object       sender,
-        KeyEventArgs e
     )
     {
-        if (e.Key != Key.Enter || ViewModel == null)
+        if (ViewModel?.Appearance.TrySave() != true)
             return;
 
-        ViewModel.Appearance.CommitHexInput();
-
-        if (!ViewModel.Appearance.HasColorCodeError)
-            Keyboard.ClearFocus();
-
-        e.Handled = true;
+        AppearancePopup.IsOpen = false;
+        AppearanceButton.Focus();
     }
 
-    private void CustomAccentHexTextBox_OnLostFocus
+    private void AppearanceCancelButton_OnClick
     (
         object          sender,
         RoutedEventArgs e
-    ) =>
-        ViewModel?.Appearance.CommitHexInput();
+    )
+    {
+        AppearancePopup.IsOpen = false;
+        AppearanceButton.Focus();
+    }
 
     private void GameMaintenanceButton_OnClick
     (

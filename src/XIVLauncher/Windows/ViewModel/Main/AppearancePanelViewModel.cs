@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Serilog;
 using XIVLauncher.Settings;
 using XIVLauncher.Themes;
-using XIVLauncher.Windows.Services;
 
 namespace XIVLauncher.Windows.ViewModel.Main;
 
@@ -12,23 +11,20 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
     private const string INVALID_COLOR_CODE_MESSAGE = "请输入 6 位色值，如 #FF9800";
 
     private readonly ISettingsStore settingsStore;
-    private readonly IDialogService dialogService;
     private          bool           isSyncing;
 
     public AppearancePanelViewModel
     (
-        ISettingsStore settingsStore,
-        IDialogService dialogService
+        ISettingsStore settingsStore
     )
     {
         this.settingsStore = settingsStore;
-        this.dialogService = dialogService;
 
         SyncFromSettings();
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAppearanceSystem), nameof(IsAppearanceLight), nameof(IsAppearanceDark))]
+    [NotifyPropertyChangedFor(nameof(IsAppearanceSystem), nameof(IsAppearanceLight), nameof(IsAppearanceDark), nameof(HasChanges), nameof(CanSave))]
     public partial AppearanceMode SelectedAppearanceMode { get; set; } = AppearanceMode.Dark;
 
     partial void OnSelectedAppearanceModeChanged
@@ -39,11 +35,12 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
         if (isSyncing)
             return;
 
-        SaveTheme(value, SelectedThemeAccent, GetEffectiveCustomHex());
+        SaveErrorMessage = string.Empty;
+        PreviewDraft();
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentPurple), nameof(IsAccentCustom))]
+    [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentPurple), nameof(IsAccentCustom), nameof(HasChanges), nameof(CanSave))]
     public partial ThemeAccent SelectedThemeAccent { get; set; } = ThemeAccent.Orange;
 
     partial void OnSelectedThemeAccentChanged
@@ -55,10 +52,12 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
             return;
 
         ColorCodeErrorMessage = string.Empty;
-        SaveTheme(SelectedAppearanceMode, value, GetEffectiveCustomHex());
+        SaveErrorMessage      = string.Empty;
+        PreviewDraft();
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChanges), nameof(CanSave))]
     public partial Color CustomAccentColorValue { get; set; } = ThemeManager.DefaultCustomAccentColor;
 
     partial void OnCustomAccentColorValueChanged
@@ -69,10 +68,12 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
         if (isSyncing)
             return;
 
+        SaveErrorMessage = string.Empty;
         PreviewCustomColor(value, ThemeManager.FormatColorCode(value), syncColor: false, syncText: true);
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChanges), nameof(CanSave))]
     public partial string CustomAccentHexText { get; set; } = ThemeManager.DefaultCustomAccentHex;
 
     partial void OnCustomAccentHexTextChanged
@@ -83,22 +84,53 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
         if (isSyncing)
             return;
 
+        SaveErrorMessage = string.Empty;
+
         if (ThemeManager.TryParseColor(value, out var normalized, out var parsed, allowShort: false))
         {
             PreviewCustomColor(parsed, normalized, syncColor: true, syncText: false);
             return;
         }
 
-        ColorCodeErrorMessage = IsPotentiallyValidHexPrefix(value) ?
-                                    string.Empty :
-                                    INVALID_COLOR_CODE_MESSAGE;
+        if (ThemeManager.TryParseColor(value, out _, out var shortParsed, allowShort: true))
+        {
+            PreviewCustomColor(shortParsed, string.Empty, syncColor: true, syncText: false);
+            return;
+        }
+
+        ColorCodeErrorMessage = INVALID_COLOR_CODE_MESSAGE;
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasColorCodeError))]
+    [NotifyPropertyChangedFor(nameof(HasColorCodeError), nameof(CanSave))]
     public partial string ColorCodeErrorMessage { get; set; } = string.Empty;
 
     public bool HasColorCodeError => !string.IsNullOrEmpty(ColorCodeErrorMessage);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSaveError))]
+    public partial string SaveErrorMessage { get; set; } = string.Empty;
+
+    public bool HasSaveError => !string.IsNullOrEmpty(SaveErrorMessage);
+
+    public bool HasChanges
+    {
+        get
+        {
+            var saved = settingsStore.Settings.UI;
+            if (SelectedAppearanceMode != saved.AppearanceMode || SelectedThemeAccent != saved.Accent)
+                return true;
+
+            if (SelectedThemeAccent != ThemeAccent.Custom)
+                return false;
+
+            return ThemeManager.TryParseColor(CustomAccentHexText, out var draftHex, out _, allowShort: true) ?
+                       !string.Equals(draftHex, saved.CustomAccentColor, StringComparison.Ordinal) :
+                       true;
+        }
+    }
+
+    public bool CanSave => HasChanges && !HasColorCodeError;
 
     public bool IsAppearanceSystem
     {
@@ -170,55 +202,72 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
         }
     }
 
-    public void CommitHexInput()
+    public void BeginEdit() =>
+        SyncFromSettings();
+
+    public bool TrySave()
     {
-        if (!ThemeManager.TryParseColor(CustomAccentHexText, out var normalized, out var parsed, allowShort: true))
+        SaveErrorMessage = string.Empty;
+
+        if (SelectedThemeAccent == ThemeAccent.Custom)
         {
-            ColorCodeErrorMessage = INVALID_COLOR_CODE_MESSAGE;
-            return;
+            if (!ThemeManager.TryParseColor(CustomAccentHexText, out var normalized, out var parsed, allowShort: true))
+            {
+                ColorCodeErrorMessage = INVALID_COLOR_CODE_MESSAGE;
+                return false;
+            }
+
+            isSyncing = true;
+            try
+            {
+                CustomAccentColorValue = parsed;
+                CustomAccentHexText    = normalized;
+                ColorCodeErrorMessage  = string.Empty;
+            }
+            finally
+            {
+                isSyncing = false;
+            }
         }
 
-        PreviewCustomColor(parsed, normalized, syncColor: true, syncText: true);
-        CommitIfDirty();
-    }
+        var targetMode      = SelectedAppearanceMode;
+        var targetAccent    = SelectedThemeAccent;
+        var targetCustomHex = targetAccent == ThemeAccent.Custom ?
+                                  ThemeManager.FormatColorCode(CustomAccentColorValue) :
+                                  settingsStore.Settings.UI.CustomAccentColor;
 
-    public void CommitIfDirty()
-    {
-        var saved          = settingsStore.Settings.UI;
-        var targetMode     = SelectedAppearanceMode;
-        var targetAccent   = SelectedThemeAccent;
-        var targetCustom   = targetAccent == ThemeAccent.Custom ?
-                                 ThemeManager.FormatColorCode(CustomAccentColorValue) :
-                                 saved.CustomAccentColor;
-
-        var isSame = saved.AppearanceMode == targetMode &&
-                     saved.Accent         == targetAccent &&
-                     (targetAccent != ThemeAccent.Custom ||
-                      string.Equals(saved.CustomAccentColor, targetCustom, StringComparison.Ordinal));
-
-        if (isSame)
-            return;
-
-        SaveTheme(targetMode, targetAccent, targetCustom);
-    }
-
-    public void OnPopupClosed()
-    {
-        CommitIfDirty();
-
-        if (!HasColorCodeError)
-            return;
-
-        isSyncing = true;
         try
         {
-            CustomAccentHexText   = ThemeManager.FormatColorCode(CustomAccentColorValue);
-            ColorCodeErrorMessage = string.Empty;
+            settingsStore.Update
+            (settings =>
+                {
+                    settings.UI.AppearanceMode = targetMode;
+                    settings.UI.Accent         = targetAccent;
+
+                    if (targetAccent == ThemeAccent.Custom && targetCustomHex != null)
+                        settings.UI.CustomAccentColor = targetCustomHex;
+                }
+            );
+
+            ThemeManager.Apply(targetMode, targetAccent, settingsStore.Settings.UI.CustomAccentColor);
+            OnPropertyChanged(nameof(HasChanges));
+            OnPropertyChanged(nameof(CanSave));
+            return true;
         }
-        finally
+        catch (Exception ex)
         {
-            isSyncing = false;
+            Log.Error(ex, "保存外观配置失败");
+            SaveErrorMessage = $"保存失败：{ex.Message}";
+            return false;
         }
+    }
+
+    public void DiscardAndRestore()
+    {
+        SyncFromSettings();
+
+        var saved = settingsStore.Settings.UI;
+        ThemeManager.Apply(saved.AppearanceMode, saved.Accent, saved.CustomAccentColor);
     }
 
     private void SyncFromSettings()
@@ -243,16 +292,22 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
             }
 
             ColorCodeErrorMessage = string.Empty;
+            SaveErrorMessage      = string.Empty;
         }
         finally
         {
             isSyncing = false;
         }
+
+        OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(CanSave));
     }
 
     private void SelectCustomAccent()
     {
-        if (string.IsNullOrWhiteSpace(settingsStore.Settings.UI.CustomAccentColor))
+        if (SelectedThemeAccent != ThemeAccent.Custom &&
+            string.IsNullOrWhiteSpace(settingsStore.Settings.UI.CustomAccentColor) &&
+            CustomAccentColorValue == ThemeManager.DefaultCustomAccentColor)
         {
             var initialColor = ThemeManager.CurrentAccentColor;
             isSyncing = true;
@@ -297,70 +352,16 @@ internal sealed partial class AppearancePanelViewModel : ObservableObject
             isSyncing = false;
         }
 
-        ThemeManager.Apply(SelectedAppearanceMode, ThemeAccent.Custom, normalizedHex);
+        PreviewDraft();
+        OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(CanSave));
     }
 
-    private string? GetEffectiveCustomHex() =>
+    private void PreviewDraft() =>
+        ThemeManager.Apply(SelectedAppearanceMode, SelectedThemeAccent, GetPreviewCustomHex());
+
+    private string? GetPreviewCustomHex() =>
         SelectedThemeAccent == ThemeAccent.Custom ?
             ThemeManager.FormatColorCode(CustomAccentColorValue) :
             settingsStore.Settings.UI.CustomAccentColor;
-
-    private void SaveTheme
-    (
-        AppearanceMode mode,
-        ThemeAccent    accent,
-        string?        customAccentColor
-    )
-    {
-        ThemeManager.Apply(mode, accent, customAccentColor);
-
-        try
-        {
-            settingsStore.Update
-            (settings =>
-                {
-                    settings.UI.AppearanceMode = mode;
-                    settings.UI.Accent         = accent;
-
-                    if (accent == ThemeAccent.Custom &&
-                        UISettings.TryNormalizeColorCode(customAccentColor, out var normalized))
-                        settings.UI.CustomAccentColor = normalized;
-                }
-            );
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "保存外观配置失败");
-
-            var saved = settingsStore.Settings.UI;
-            SyncFromSettings();
-            ThemeManager.Apply(saved.AppearanceMode, saved.Accent, saved.CustomAccentColor);
-
-            _ = dialogService.ShowWarningAsync($"保存外观设置失败：{ex.Message}");
-        }
-    }
-
-    private static bool IsPotentiallyValidHexPrefix
-    (
-        string? raw
-    )
-    {
-        if (string.IsNullOrWhiteSpace(raw))
-            return true;
-
-        var span = raw.AsSpan().Trim();
-        if (span.StartsWith("#"))
-            span = span[1..];
-
-        if (span.Length > 6)
-            return false;
-
-        foreach (var ch in span)
-        {
-            if (!char.IsAsciiHexDigit(ch))
-                return false;
-        }
-
-        return true;
-    }
 }

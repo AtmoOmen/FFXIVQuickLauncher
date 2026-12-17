@@ -158,7 +158,7 @@ internal partial class MainWindowViewModel : ObservableObject
         };
         settings.SettingsSaved += (_, _) => News.RefreshNow();
 
-        Appearance = new AppearancePanelViewModel(settingsStore, dialogService);
+        Appearance = new AppearancePanelViewModel(settingsStore);
     }
 
     public SettingsWindowViewModel Settings { get; }

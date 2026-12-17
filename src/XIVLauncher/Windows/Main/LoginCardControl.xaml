@@ -362,9 +362,7 @@
                                         <materialDesign:ColorPicker x:Name="CustomAccentColorPicker"
                                                                     Height="148"
                                                                     HueSliderPosition="Bottom"
-                                                                    Color="{Binding Appearance.CustomAccentColorValue, Mode=TwoWay}"
-                                                                    PreviewMouseLeftButtonUp="CustomAccentColorPicker_OnCommit"
-                                                                    LostMouseCapture="CustomAccentColorPicker_OnCommit" />
+                                                                    Color="{Binding Appearance.CustomAccentColorValue, Mode=TwoWay}" />
 
                                         <Grid Margin="0,8,0,0">
                                             <Grid.ColumnDefinitions>
@@ -404,9 +402,7 @@
                                                          FontFamily="Consolas"
                                                          FontSize="12"
                                                          Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                                                         Text="{Binding Appearance.CustomAccentHexText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                         KeyDown="CustomAccentHexTextBox_OnKeyDown"
-                                                         LostFocus="CustomAccentHexTextBox_OnLostFocus" />
+                                                         Text="{Binding Appearance.CustomAccentHexText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                             </Border>
                                         </Grid>
 
@@ -417,6 +413,37 @@
                                                    Visibility="{Binding Appearance.HasColorCodeError, Converter={StaticResource BoolToVis}}" />
                                     </StackPanel>
                                 </Border>
+
+                                <TextBlock Margin="2,8,2,0"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource App.Brush.Status.Danger}"
+                                           Text="{Binding Appearance.SaveErrorMessage}"
+                                           TextWrapping="Wrap"
+                                           Visibility="{Binding Appearance.HasSaveError, Converter={StaticResource BoolToVis}}" />
+
+                                <Border Height="1"
+                                        Margin="0,12,0,10"
+                                        Background="{DynamicResource App.Brush.Divider}" />
+
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Right">
+                                    <Button Height="30"
+                                            Margin="0,0,6,0"
+                                            Padding="12,0"
+                                            Content="取消"
+                                            FontSize="12"
+                                            Style="{StaticResource MaterialDesignFlatButton}"
+                                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
+                                            Click="AppearanceCancelButton_OnClick" />
+                                    <Button Height="30"
+                                            Padding="14,0"
+                                            Content="保存"
+                                            FontSize="12"
+                                            IsEnabled="{Binding Appearance.CanSave}"
+                                            Style="{StaticResource MaterialDesignRaisedButton}"
+                                            materialDesign:ButtonAssist.CornerRadius="{StaticResource App.Radius.Control}"
+                                            Click="AppearanceSaveButton_OnClick" />
+                                </StackPanel>
                             </StackPanel>
                         </materialDesign:Card>
                     </Popup>
