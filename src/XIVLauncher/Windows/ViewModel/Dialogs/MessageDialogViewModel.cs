@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
-using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MaterialDesignThemes.Wpf;
@@ -101,8 +100,6 @@ internal sealed partial class MessageDialogViewModel : ObservableObject
     public bool ShowIcon { get; }
 
     public PackIconKind IconKind { get; private set; }
-
-    public Brush IconBrush { get; private set; } = Brushes.Transparent;
 
     [ObservableProperty]
     public partial string CopyDetailsText { get; set; }
@@ -240,43 +237,28 @@ internal sealed partial class MessageDialogViewModel : ObservableObject
         switch (tone)
         {
             case DialogTone.Error:
-                IconKind  = PackIconKind.Error;
-                IconBrush = Freeze(Color.FromRgb(0xDC, 0x26, 0x26));
+                IconKind = PackIconKind.Error;
 
                 return;
 
             case DialogTone.Warning:
-                IconKind  = PackIconKind.Alert;
-                IconBrush = Freeze(Color.FromRgb(0xD9, 0x77, 0x06));
+                IconKind = PackIconKind.Alert;
 
                 return;
 
             case DialogTone.Question:
-                IconKind  = PackIconKind.HelpCircle;
-                IconBrush = Freeze(Color.FromRgb(0x02, 0x84, 0xC7));
+                IconKind = PackIconKind.HelpCircle;
 
                 return;
 
             case DialogTone.Info:
-                IconKind  = PackIconKind.Information;
-                IconBrush = Freeze(Color.FromRgb(0x25, 0x63, 0xEB));
+                IconKind = PackIconKind.Information;
 
                 return;
 
             default:
                 return;
         }
-    }
-
-    private static SolidColorBrush Freeze
-    (
-        Color color
-    )
-    {
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-
-        return brush;
     }
 
     private string BuildCopyText()

@@ -99,7 +99,7 @@
                             <Setter Property="BorderThickness" Value="3,0,0,0" />
                             <Setter Property="Margin" Value="0,0,0,12" />
                             <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
-                            <Setter Property="Background" Value="#0DFFFFFF" />
+                            <Setter Property="Background" Value="{DynamicResource App.Brush.Surface}" />
                         </Trigger>
                     </Style.Triggers>
                 </Style>

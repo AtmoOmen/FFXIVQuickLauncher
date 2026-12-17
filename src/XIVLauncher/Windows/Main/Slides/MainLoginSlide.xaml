@@ -154,7 +154,7 @@
                         Margin="0,0,10,0"
                         CornerRadius="4"
                         Padding="6,2"
-                        Background="#24FF9800"
+                        Background="{DynamicResource App.Brush.Accent.Subtle}"
                         Visibility="{Binding LoginPage.IsNewAccountBadgeVisible, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="新账号"
                                FontSize="10"
@@ -249,7 +249,7 @@
                             CornerRadius="7"
                             Padding="6,1"
                             Margin="0,0,4,0"
-                            Background="#14FFFFFF"
+                            Background="{DynamicResource App.Brush.SurfaceSubtle}"
                             VerticalAlignment="Center"
                             Visibility="{Binding AccountSwitcher.HasAccounts, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{Binding AccountSwitcher.AccountCount}"

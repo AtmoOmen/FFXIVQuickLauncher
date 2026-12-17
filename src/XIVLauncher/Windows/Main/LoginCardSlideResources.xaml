@@ -53,10 +53,10 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter Property="Opacity" Value="1" />
-                            <Setter TargetName="Bd" Property="Background" Value="#12FFFFFF" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#1EFFFFFF" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
@@ -116,8 +116,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
                     <Border x:Name="Bd"
-                            Background="#0CFFFFFF"
-                            BorderBrush="#16FFFFFF"
+                            Background="{DynamicResource App.Brush.Surface}"
+                            BorderBrush="{DynamicResource App.Brush.Border}"
                             BorderThickness="1"
                             CornerRadius="9"
                             Padding="{TemplateBinding Padding}">
@@ -126,11 +126,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#16FFFFFF" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#77FF9800" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource App.Brush.Accent.Border}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
                             <Setter TargetName="Bd" Property="BorderBrush"
                                     Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                         </Trigger>
@@ -157,8 +157,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
                     <Border x:Name="Bd"
-                            Background="#0AFFFFFF"
-                            BorderBrush="#14FFFFFF"
+                            Background="{DynamicResource App.Brush.Surface}"
+                            BorderBrush="{DynamicResource App.Brush.Border}"
                             BorderThickness="1"
                             CornerRadius="9"
                             Padding="{TemplateBinding Padding}">
@@ -167,11 +167,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#16FFFFFF" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#77FF9800" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource App.Brush.Accent.Border}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
                             <Setter TargetName="Bd" Property="BorderBrush"
                                     Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                         </Trigger>
@@ -206,10 +206,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

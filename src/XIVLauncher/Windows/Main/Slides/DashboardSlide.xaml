@@ -27,8 +27,8 @@
         <!-- 核心：账号身份 + 启动 -->
         <StackPanel Grid.Row="0" VerticalAlignment="Center">
             <Border CornerRadius="12"
-                    Background="#0BFFFFFF"
-                    BorderBrush="#16FFFFFF"
+                    Background="{DynamicResource App.Brush.Surface}"
+                    BorderBrush="{DynamicResource App.Brush.Border}"
                     BorderThickness="1"
                     Margin="0,0,0,12">
                 <StackPanel>
@@ -42,7 +42,7 @@
                             </Ellipse>
                             <Ellipse Width="52"
                                      Height="52"
-                                     Stroke="#33FFFFFF"
+                                     Stroke="{DynamicResource App.Brush.BorderStrong}"
                                      StrokeThickness="1.5" />
                         </Grid>
 
@@ -68,10 +68,10 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#12FFFFFF" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#1EFFFFFF" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -106,10 +106,10 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#12FFFFFF" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#1EFFFFFF" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -122,7 +122,7 @@
                         </Button>
                     </StackPanel>
 
-                    <Border Height="1" Background="#12FFFFFF" />
+                    <Border Height="1" Background="{DynamicResource App.Brush.Divider}" />
 
                     <Grid Height="34">
                         <Grid.ColumnDefinitions>
@@ -166,7 +166,7 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
                                             <Setter TargetName="Icon" Property="Foreground"
                                                     Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                                             <Setter TargetName="Icon" Property="Opacity" Value="1" />
@@ -175,7 +175,7 @@
                                             <Setter TargetName="Label" Property="Opacity" Value="1" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -185,7 +185,7 @@
                         <Border Grid.Column="1"
                                 Width="1"
                                 Height="16"
-                                Background="#14FFFFFF"
+                                Background="{DynamicResource App.Brush.Divider}"
                                 VerticalAlignment="Center" />
 
                         <Button Grid.Column="2"
@@ -221,7 +221,7 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
                                             <Setter TargetName="Icon" Property="Foreground"
                                                     Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                                             <Setter TargetName="Icon" Property="Opacity" Value="1" />
@@ -230,7 +230,7 @@
                                             <Setter TargetName="Label" Property="Opacity" Value="1" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -240,7 +240,7 @@
                         <Border Grid.Column="3"
                                 Width="1"
                                 Height="16"
-                                Background="#14FFFFFF"
+                                Background="{DynamicResource App.Brush.Divider}"
                                 VerticalAlignment="Center" />
 
                         <Button Grid.Column="4"
@@ -276,7 +276,7 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
                                             <Setter TargetName="Icon" Property="Foreground"
                                                     Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                                             <Setter TargetName="Icon" Property="Opacity" Value="1" />
@@ -285,7 +285,7 @@
                                             <Setter TargetName="Label" Property="Opacity" Value="1" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#20FFFFFF" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
                                         </Trigger>
                                         <Trigger Property="IsEnabled" Value="False">
                                             <Setter Property="Opacity" Value="0.4" />
@@ -357,6 +357,7 @@
                                                       VerticalAlignment="Center" />
                                 </Border>
                                 <ControlTemplate.Triggers>
+                                    <!-- 叠在主色启动按钮上的白/黑透明状态层，跨主题恒定 -->
                                     <Trigger Property="IsMouseOver" Value="True">
                                         <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
                                     </Trigger>
@@ -431,6 +432,7 @@
                                                              Opacity="0.88" />
                                 </Border>
                                 <ControlTemplate.Triggers>
+                                    <!-- 叠在主色启动按钮上的白/黑透明状态层，跨主题恒定 -->
                                     <Trigger Property="IsMouseOver" Value="True">
                                         <Setter TargetName="Bd" Property="Background" Value="#1CFFFFFF" />
                                     </Trigger>
@@ -464,7 +466,7 @@
         <!-- 底部：官方服务 -->
         <StackPanel Grid.Row="1">
             <Border Height="1"
-                    Background="#14FFFFFF"
+                    Background="{DynamicResource App.Brush.Divider}"
                     Margin="0,4,0,12" />
 
             <TextBlock Text="官方服务"
@@ -615,7 +617,7 @@
                        Closed="OfficialAccountsPopup_OnClosed">
                     <materialDesign:Card Width="140"
                                          Background="{DynamicResource MaterialDesign.Brush.Background}"
-                                         BorderBrush="#22FFFFFF"
+                                         BorderBrush="{DynamicResource App.Brush.BorderStrong}"
                                          BorderThickness="1"
                                          UniformCornerRadius="10"
                                          materialDesign:ElevationAssist.Elevation="Dp6">

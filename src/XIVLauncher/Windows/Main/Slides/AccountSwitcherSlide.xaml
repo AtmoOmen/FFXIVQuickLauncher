@@ -35,10 +35,10 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="#1AFFFFFF" />
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="#26FFFFFF" />
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -120,7 +120,7 @@
                     <Border CornerRadius="8"
                             Padding="6,1"
                             Margin="6,0,0,0"
-                            Background="#14FFFFFF"
+                            Background="{DynamicResource App.Brush.SurfaceSubtle}"
                             VerticalAlignment="Center"
                             Visibility="{Binding AccountSwitcher.HasAccounts, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{Binding AccountSwitcher.AccountCount}"
@@ -140,14 +140,14 @@
 
             <!-- 搜索模式: 圆角搜索胶囊 -->
             <Border CornerRadius="8"
-                    Background="#0EFFFFFF"
+                    Background="{DynamicResource App.Brush.Surface}"
                     BorderThickness="1"
                     Padding="8,0,2,0">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Opacity" Value="0" />
                         <Setter Property="IsHitTestVisible" Value="False" />
-                        <Setter Property="BorderBrush" Value="#20FFFFFF" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Border}" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding AccountSwitcher.IsSearchMode}" Value="True">
                                 <Setter Property="IsHitTestVisible" Value="True" />
@@ -269,7 +269,7 @@
                                                 <Thumb x:Name="PART_Thumb">
                                                     <Thumb.Style>
                                                         <Style TargetType="{x:Type Thumb}">
-                                                            <Setter Property="Background" Value="#48FFFFFF" />
+                                                            <Setter Property="Background" Value="{DynamicResource App.Brush.ScrollThumb}" />
                                                             <Setter Property="Margin" Value="0,2" />
                                                             <Setter Property="Template">
                                                                 <Setter.Value>
@@ -297,7 +297,7 @@
                                     </Grid>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="PART_Thumb" Property="Background" Value="#88FFFFFF" />
+                                            <Setter TargetName="PART_Thumb" Property="Background" Value="{DynamicResource App.Brush.ScrollThumbHover}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -344,7 +344,7 @@
                                   IsChecked="{Binding IsSelectedAccountPasswordNotSaved, Mode=TwoWay}" />
                         <Separator Margin="0,6" />
                         <MenuItem Command="{Binding RemoveAccountCommand}"
-                                  Foreground="#E57373"
+                                  Foreground="{DynamicResource App.Brush.Status.Danger}"
                                   Header="移除">
                             <MenuItem.Icon>
                                 <materialDesign:PackIcon Kind="DeleteOutline" />
@@ -368,18 +368,18 @@
                                 <ControlTemplate TargetType="ListBoxItem">
                                     <Grid>
                                         <Border x:Name="CardBorder"
-                                                Background="#0AFFFFFF"
-                                                BorderBrush="#14FFFFFF"
+                                                Background="{DynamicResource App.Brush.Surface}"
+                                                BorderBrush="{DynamicResource App.Brush.Border}"
                                                 BorderThickness="1"
                                                 CornerRadius="10" />
                                         <Border x:Name="HoverBorder"
-                                                Background="#14FFFFFF"
-                                                BorderBrush="#66FF9800"
+                                                Background="{DynamicResource App.Brush.Hover}"
+                                                BorderBrush="{DynamicResource App.Brush.Accent.Border}"
                                                 BorderThickness="1"
                                                 CornerRadius="10"
                                                 Opacity="0" />
                                         <Border x:Name="SelectedBorder"
-                                                Background="#1AFF9800"
+                                                Background="{DynamicResource App.Brush.Accent.Subtle}"
                                                 BorderBrush="{DynamicResource MaterialDesign.Brush.Primary}"
                                                 BorderThickness="1"
                                                 CornerRadius="10"
@@ -498,7 +498,7 @@
                                 </Ellipse>
                                 <Ellipse Width="36"
                                          Height="36"
-                                         Stroke="#26FFFFFF"
+                                         Stroke="{DynamicResource App.Brush.BorderStrong}"
                                          StrokeThickness="1" />
                             </Grid>
 
@@ -563,18 +563,18 @@
                                     <Border CornerRadius="4"
                                             Padding="5,1"
                                             Margin="0,0,4,0"
-                                            Background="#2038BDF8"
+                                            Background="{DynamicResource App.Brush.Channel.WeGame.Background}"
                                             Visibility="{Binding Account.IsWeGame, Converter={StaticResource BoolToVis}}">
                                         <TextBlock Text="WeGame"
                                                    FontSize="10"
                                                    FontWeight="Medium"
-                                                   Foreground="#7DD3FC" />
+                                                   Foreground="{DynamicResource App.Brush.Channel.WeGame.Foreground}" />
                                     </Border>
 
                                     <!-- 免密快速登录微标 -->
                                     <Border CornerRadius="4"
                                             Padding="5,1"
-                                            Background="#1CFF9800"
+                                            Background="{DynamicResource App.Brush.Accent.Subtle}"
                                             Visibility="{Binding Account.QuickLoginEnabled, Converter={StaticResource BoolToVis}}">
                                         <StackPanel Orientation="Horizontal">
                                             <materialDesign:PackIcon Kind="AccountKeyOutline"

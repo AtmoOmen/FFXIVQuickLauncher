@@ -23,7 +23,7 @@
             </Border>
             <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="ButtonBackdrop" Property="Background" Value="#12FFFFFF" />
+                    <Setter TargetName="ButtonBackdrop" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
                     <Setter TargetName="ButtonIcon" Property="Opacity" Value="0.95" />
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
@@ -104,7 +104,7 @@
                         Width="3" Height="10"
                         CornerRadius="1.5"
                         VerticalAlignment="Center"
-                        Background="#FFFFA726" />
+                        Background="{DynamicResource App.Brush.News.Section.Announcement}" />
 
                 <TextBlock x:Name="HeaderTitle"
                            Grid.Column="1"
@@ -126,14 +126,14 @@
                         Height="1"
                         Margin="8,0,0,0"
                         VerticalAlignment="Center"
-                        Background="#14FFFFFF" />
+                        Background="{DynamicResource App.Brush.Divider}" />
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsFirst}" Value="True">
                     <Setter TargetName="HeaderRoot" Property="Margin" Value="4,2,4,3" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsAnnouncement}" Value="False">
-                    <Setter TargetName="HeaderBar" Property="Background" Value="#FF64B5F6" />
+                    <Setter TargetName="HeaderBar" Property="Background" Value="{DynamicResource App.Brush.News.Section.General}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -165,7 +165,7 @@
                 </Grid.ToolTip>
 
                 <!-- 置顶维护底色 -->
-                <Border x:Name="PinnedBackground" CornerRadius="7" Background="#14EF5350" Visibility="Collapsed" />
+                <Border x:Name="PinnedBackground" CornerRadius="7" Background="{DynamicResource App.Brush.News.Pinned.Background}" Visibility="Collapsed" />
 
                 <!-- 悬停底色 -->
                 <Border x:Name="HoverBackground" CornerRadius="7" Opacity="0"
@@ -177,7 +177,7 @@
                         CornerRadius="1.25"
                         HorizontalAlignment="Left"
                         VerticalAlignment="Center"
-                        Background="#FFEF5350"
+                        Background="{DynamicResource App.Brush.News.Pinned.Bar}"
                         Visibility="Collapsed" />
 
                 <Grid Margin="8,0,4,0">
@@ -194,7 +194,7 @@
                              Width="5" Height="5"
                              HorizontalAlignment="Left"
                              VerticalAlignment="Center"
-                             Fill="#FF4ADE80"
+                             Fill="{DynamicResource App.Brush.News.RecentDot}"
                              Visibility="Collapsed" />
 
                     <TextBlock x:Name="DateLabel"
@@ -244,27 +244,27 @@
                     <Setter TargetName="Badge" Property="Visibility" Value="Visible" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding BadgeKind}" Value="Maintenance">
-                    <Setter TargetName="Badge" Property="Background" Value="#26EF5350" />
-                    <Setter TargetName="Badge" Property="BorderBrush" Value="#55EF5350" />
-                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="#FFFF8A80" />
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource App.Brush.News.Maintenance.Background}" />
+                    <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource App.Brush.News.Maintenance.Border}" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="{DynamicResource App.Brush.News.Maintenance.Foreground}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding BadgeKind}" Value="Incident">
-                    <Setter TargetName="Badge" Property="Background" Value="#30F44336" />
-                    <Setter TargetName="Badge" Property="BorderBrush" Value="#66F44336" />
-                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="#FFFF5252" />
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource App.Brush.News.Incident.Background}" />
+                    <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource App.Brush.News.Incident.Border}" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="{DynamicResource App.Brush.News.Incident.Foreground}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding BadgeKind}" Value="Hotfix">
-                    <Setter TargetName="Badge" Property="Background" Value="#24FFA726" />
-                    <Setter TargetName="Badge" Property="BorderBrush" Value="#4DFFA726" />
-                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="#FFFFCC80" />
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource App.Brush.News.Hotfix.Background}" />
+                    <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource App.Brush.News.Hotfix.Border}" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="{DynamicResource App.Brush.News.Hotfix.Foreground}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding BadgeKind}" Value="Event">
-                    <Setter TargetName="Badge" Property="Background" Value="#2042A5F5" />
-                    <Setter TargetName="Badge" Property="BorderBrush" Value="#4542A5F5" />
-                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="#FF90CAF9" />
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource App.Brush.News.Event.Background}" />
+                    <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource App.Brush.News.Event.Border}" />
+                    <Setter TargetName="BadgeLabel" Property="Foreground" Value="{DynamicResource App.Brush.News.Event.Foreground}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                    <Setter TargetName="DateLabel" Property="Foreground" Value="#FFFFB74D" />
+                    <Setter TargetName="DateLabel" Property="Foreground" Value="{DynamicResource App.Brush.News.HighlightDate}" />
                     <Setter TargetName="DateLabel" Property="Opacity" Value="1" />
                     <Setter TargetName="DateLabel" Property="FontWeight" Value="SemiBold" />
                     <Setter TargetName="TitleLabel" Property="FontWeight" Value="Medium" />
@@ -328,7 +328,7 @@
                     Height="34"
                     Padding="8,0,6,0"
                     BorderThickness="0,0,0,1"
-                    BorderBrush="#14FFFFFF">
+                    BorderBrush="{DynamicResource App.Brush.Border}">
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <RadioButton x:Name="AllTab"

@@ -153,7 +153,7 @@
                         <Button Style="{StaticResource MaterialDesignFlatButton}"
                                 materialDesign:ButtonAssist.CornerRadius="6"
                                 Click="ClearButton_OnClick"
-                                Foreground="#FF5252"
+                                Foreground="{DynamicResource App.Brush.Status.Danger}"
                                 IsEnabled="{Binding HasSelectedFile}"
                                 Padding="16,0"
                                 Height="36">

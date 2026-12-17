@@ -385,12 +385,12 @@
                                                Text="应该包含 game 与 boot 文件夹。如果希望从零下载完整游戏，请仅配置该目录，并指定为任一空文件夹即可。" />
                                     <components:FolderEntry Margin="0,12,0,0" Description="盛趣版本游戏目录"
                                                             Text="{Binding GamePath, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Border Margin="0,10,0,0" Padding="10,8" Background="#14D32F2F" CornerRadius="4"
+                                    <Border Margin="0,10,0,0" Padding="10,8" Background="{DynamicResource App.Brush.Status.DangerSubtle}" CornerRadius="4"
                                             Visibility="{Binding GamePathWarningVisibility, Converter={StaticResource BoolToVis}}">
                                         <StackPanel Orientation="Horizontal">
                                             <materialDesign:PackIcon Width="18" Height="18" Margin="0,1,8,0"
-                                                                     Foreground="#D32F2F" Kind="AlertCircleOutline" />
-                                            <TextBlock Foreground="#D32F2F" Text="{Binding GamePathWarningMessage}"
+                                                                     Foreground="{DynamicResource App.Brush.Status.Danger}" Kind="AlertCircleOutline" />
+                                            <TextBlock Foreground="{DynamicResource App.Brush.Status.Danger}" Text="{Binding GamePathWarningMessage}"
                                                        TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Border>
@@ -715,7 +715,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Border Width="42" Height="42" Margin="0,0,16,0" VerticalAlignment="Center"
-                                            Background="#142196F3" CornerRadius="6">
+                                            Background="{DynamicResource App.Brush.Accent.Subtle}" CornerRadius="6">
                                         <materialDesign:PackIcon Width="22" Height="22" HorizontalAlignment="Center"
                                                                  VerticalAlignment="Center"
                                                                  Foreground="{DynamicResource MaterialDesign.Brush.Primary}"

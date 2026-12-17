@@ -6,6 +6,7 @@ using System.Windows.Media.Animation;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using XIVLauncher.Startup;
+using XIVLauncher.Themes;
 using XIVLauncher.Windows.Dialogs;
 using XIVLauncher.Windows.Main;
 using XIVLauncher.Windows.Services;
@@ -43,6 +44,8 @@ public partial class App
     {
         try
         {
+            ThemeManager.Apply();
+
             startupHost = new(Dispatcher);
 
             try
