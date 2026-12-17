@@ -357,12 +357,13 @@
                                                       VerticalAlignment="Center" />
                                 </Border>
                                 <ControlTemplate.Triggers>
-                                    <!-- 叠在主色启动按钮上的白/黑透明状态层，跨主题恒定 -->
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                                        <Setter TargetName="Bd" Property="Background"
+                                                Value="{DynamicResource App.Brush.OnAccent.Hover}" />
                                     </Trigger>
                                     <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#16000000" />
+                                        <Setter TargetName="Bd" Property="Background"
+                                                Value="{DynamicResource App.Brush.OnAccent.Pressed}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -432,12 +433,13 @@
                                                              Opacity="0.88" />
                                 </Border>
                                 <ControlTemplate.Triggers>
-                                    <!-- 叠在主色启动按钮上的白/黑透明状态层，跨主题恒定 -->
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#1CFFFFFF" />
+                                        <Setter TargetName="Bd" Property="Background"
+                                                Value="{DynamicResource App.Brush.OnAccent.Hover}" />
                                     </Trigger>
                                     <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#1A000000" />
+                                        <Setter TargetName="Bd" Property="Background"
+                                                Value="{DynamicResource App.Brush.OnAccent.Pressed}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>

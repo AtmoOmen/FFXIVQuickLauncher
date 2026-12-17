@@ -21,6 +21,13 @@
     <Color x:Key="App.Color.Accent.Primary">#FFFF9800</Color>
     <SolidColorBrush x:Key="App.Brush.Accent.Subtle" Color="#1EFF9800" po:Freeze="True" />
     <SolidColorBrush x:Key="App.Brush.Accent.Border" Color="#70FF9800" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.AccentSwatch.Orange" Color="#FF9800" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.AccentSwatch.Blue" Color="#42A5F5" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.AccentSwatch.Purple" Color="#BA68C8" po:Freeze="True" />
+
+    <!-- 主色按钮叠加态 -->
+    <SolidColorBrush x:Key="App.Brush.OnAccent.Hover" Color="#14FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="App.Brush.OnAccent.Pressed" Color="#16000000" po:Freeze="True" />
 
     <!-- 通用状态语义色（独立于强调色） -->
     <SolidColorBrush x:Key="App.Brush.Status.Danger" Color="#EF5350" po:Freeze="True" />

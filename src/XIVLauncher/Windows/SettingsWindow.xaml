@@ -8,7 +8,6 @@
     xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
     xmlns:mahIcon="http://metro.mahapps.com/winfx/xaml/iconpacks"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:settings="clr-namespace:XIVLauncher.Settings;assembly=XIVLauncher.Settings"
     xmlns:viewModel="clr-namespace:XIVLauncher.Windows.ViewModel"
     Title="软件设置"
     Width="1040"
@@ -796,7 +795,7 @@
                 </TabItem>
                 <TabItem x:Name="TabAppearance">
                     <TabItem.Resources>
-                        <Style x:Key="SelectableOptionCardStyle" TargetType="Button">
+                        <Style x:Key="SelectableOptionCardStyle" TargetType="RadioButton">
                             <Setter Property="Background" Value="{DynamicResource App.Brush.Surface}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource App.Brush.Border}" />
                             <Setter Property="BorderThickness" Value="1.5" />
@@ -808,38 +807,56 @@
                             <Setter Property="VerticalContentAlignment" Value="Top" />
                             <Setter Property="Template">
                                 <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="CardBorder"
-                                                Padding="{TemplateBinding Padding}"
-                                                Background="{TemplateBinding Background}"
-                                                BorderBrush="{TemplateBinding BorderBrush}"
-                                                BorderThickness="{TemplateBinding BorderThickness}"
-                                                CornerRadius="8">
-                                            <Grid>
-                                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                                  TextElement.Foreground="{TemplateBinding Foreground}" />
-                                                <materialDesign:PackIcon x:Name="SelectedBadgeIcon"
-                                                                         Width="16" Height="16"
-                                                                         HorizontalAlignment="Right"
-                                                                         VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                                         Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
-                                                                         Kind="Check"
-                                                                         Visibility="Collapsed" />
-                                            </Grid>
-                                        </Border>
+                                    <ControlTemplate TargetType="RadioButton">
+                                        <Grid>
+                                            <Border x:Name="FocusRing"
+                                                    Margin="-3"
+                                                    BorderBrush="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                    BorderThickness="1.5"
+                                                    CornerRadius="10"
+                                                    IsHitTestVisible="False"
+                                                    Opacity="0" />
+                                            <Border x:Name="CardBorder"
+                                                    Padding="{TemplateBinding Padding}"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                    CornerRadius="8">
+                                                <Grid>
+                                                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                                      TextElement.Foreground="{TemplateBinding Foreground}" />
+                                                    <materialDesign:PackIcon x:Name="SelectedBadgeIcon"
+                                                                             Width="16" Height="16"
+                                                                             HorizontalAlignment="Right"
+                                                                             VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                                             Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                                             Kind="Check"
+                                                                             Visibility="Collapsed" />
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
                                         <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
+                                            <MultiTrigger>
+                                                <MultiTrigger.Conditions>
+                                                    <Condition Property="IsMouseOver" Value="True" />
+                                                    <Condition Property="IsChecked" Value="False" />
+                                                </MultiTrigger.Conditions>
                                                 <Setter TargetName="CardBorder" Property="Background"
                                                         Value="{DynamicResource App.Brush.Hover}" />
-                                            </Trigger>
-                                            <Trigger Property="Tag" Value="Selected">
+                                            </MultiTrigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter Property="Foreground"
+                                                        Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                                                 <Setter TargetName="CardBorder" Property="Background"
                                                         Value="{DynamicResource App.Brush.Accent.Subtle}" />
                                                 <Setter TargetName="CardBorder" Property="BorderBrush"
                                                         Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                                                 <Setter TargetName="SelectedBadgeIcon" Property="Visibility"
                                                         Value="Visible" />
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter TargetName="FocusRing" Property="Opacity" Value="0.85" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -863,84 +880,54 @@
                                         <ColumnDefinition Width="12" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Button Grid.Column="0"
-                                            Command="{Binding SelectAppearanceModeCommand}"
-                                            CommandParameter="{x:Static settings:AppearanceMode.System}">
-                                        <Button.Style>
-                                            <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding SelectedAppearanceMode}"
-                                                                 Value="{x:Static settings:AppearanceMode.System}">
-                                                        <Setter Property="Tag" Value="Selected" />
-                                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
+                                    <RadioButton Grid.Column="0"
+                                                 GroupName="AppearanceModeGroup"
+                                                 IsChecked="{Binding IsAppearanceSystem, Mode=TwoWay}"
+                                                 Style="{StaticResource SelectableOptionCardStyle}">
                                         <StackPanel Margin="0,0,20,0">
                                             <materialDesign:PackIcon Width="22" Height="22"
-                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                                      Kind="Monitor" />
                                             <TextBlock Margin="0,10,0,0" FontSize="14" FontWeight="SemiBold"
-                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                        Text="跟随系统" />
                                             <TextBlock Margin="0,3,0,0" FontSize="12"
                                                        Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
                                                        Text="随系统自动切换" TextWrapping="Wrap" />
                                         </StackPanel>
-                                    </Button>
-                                    <Button Grid.Column="2"
-                                            Command="{Binding SelectAppearanceModeCommand}"
-                                            CommandParameter="{x:Static settings:AppearanceMode.Light}">
-                                        <Button.Style>
-                                            <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding SelectedAppearanceMode}"
-                                                                 Value="{x:Static settings:AppearanceMode.Light}">
-                                                        <Setter Property="Tag" Value="Selected" />
-                                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
+                                    </RadioButton>
+                                    <RadioButton Grid.Column="2"
+                                                 GroupName="AppearanceModeGroup"
+                                                 IsChecked="{Binding IsAppearanceLight, Mode=TwoWay}"
+                                                 Style="{StaticResource SelectableOptionCardStyle}">
                                         <StackPanel Margin="0,0,20,0">
                                             <materialDesign:PackIcon Width="22" Height="22"
-                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                                      Kind="WhiteBalanceSunny" />
                                             <TextBlock Margin="0,10,0,0" FontSize="14" FontWeight="SemiBold"
-                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                        Text="浅色" />
                                             <TextBlock Margin="0,3,0,0" FontSize="12"
                                                        Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
                                                        Text="明亮清爽" TextWrapping="Wrap" />
                                         </StackPanel>
-                                    </Button>
-                                    <Button Grid.Column="4"
-                                            Command="{Binding SelectAppearanceModeCommand}"
-                                            CommandParameter="{x:Static settings:AppearanceMode.Dark}">
-                                        <Button.Style>
-                                            <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding SelectedAppearanceMode}"
-                                                                 Value="{x:Static settings:AppearanceMode.Dark}">
-                                                        <Setter Property="Tag" Value="Selected" />
-                                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
+                                    </RadioButton>
+                                    <RadioButton Grid.Column="4"
+                                                 GroupName="AppearanceModeGroup"
+                                                 IsChecked="{Binding IsAppearanceDark, Mode=TwoWay}"
+                                                 Style="{StaticResource SelectableOptionCardStyle}">
                                         <StackPanel Margin="0,0,20,0">
                                             <materialDesign:PackIcon Width="22" Height="22"
-                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                                      Kind="WeatherNight" />
                                             <TextBlock Margin="0,10,0,0" FontSize="14" FontWeight="SemiBold"
-                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                        Text="深色" />
                                             <TextBlock Margin="0,3,0,0" FontSize="12"
                                                        Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
                                                        Text="默认暗色" TextWrapping="Wrap" />
                                         </StackPanel>
-                                    </Button>
+                                    </RadioButton>
                                 </Grid>
                             </materialDesign:Card>
 
@@ -955,75 +942,45 @@
                                             <ColumnDefinition Width="12" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Button Grid.Column="0"
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding SelectThemeAccentCommand}"
-                                                CommandParameter="{x:Static settings:ThemeAccent.Orange}">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding SelectedThemeAccent}"
-                                                                     Value="{x:Static settings:ThemeAccent.Orange}">
-                                                            <Setter Property="Tag" Value="Selected" />
-                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
+                                        <RadioButton Grid.Column="0"
+                                                     GroupName="ThemeAccentGroup"
+                                                     VerticalContentAlignment="Center"
+                                                     IsChecked="{Binding IsAccentOrange, Mode=TwoWay}"
+                                                     Style="{StaticResource SelectableOptionCardStyle}">
                                             <StackPanel Margin="0,0,22,0" Orientation="Horizontal">
-                                                <!-- 强调色选择器预览色点：原版橙 -->
-                                                <Ellipse Width="20" Height="20" VerticalAlignment="Center" Fill="#FF9800" />
+                                                <Ellipse Width="20" Height="20" VerticalAlignment="Center"
+                                                         Fill="{DynamicResource App.Brush.AccentSwatch.Orange}" />
                                                 <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
-                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                            Text="原版橙" />
                                             </StackPanel>
-                                        </Button>
-                                        <Button Grid.Column="2"
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding SelectThemeAccentCommand}"
-                                                CommandParameter="{x:Static settings:ThemeAccent.Blue}">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding SelectedThemeAccent}"
-                                                                     Value="{x:Static settings:ThemeAccent.Blue}">
-                                                            <Setter Property="Tag" Value="Selected" />
-                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
+                                        </RadioButton>
+                                        <RadioButton Grid.Column="2"
+                                                     GroupName="ThemeAccentGroup"
+                                                     VerticalContentAlignment="Center"
+                                                     IsChecked="{Binding IsAccentBlue, Mode=TwoWay}"
+                                                     Style="{StaticResource SelectableOptionCardStyle}">
                                             <StackPanel Margin="0,0,22,0" Orientation="Horizontal">
-                                                <!-- 强调色选择器预览色点：深海蓝 -->
-                                                <Ellipse Width="20" Height="20" VerticalAlignment="Center" Fill="#2196F3" />
+                                                <Ellipse Width="20" Height="20" VerticalAlignment="Center"
+                                                         Fill="{DynamicResource App.Brush.AccentSwatch.Blue}" />
                                                 <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
-                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                            Text="深海蓝" />
                                             </StackPanel>
-                                        </Button>
-                                        <Button Grid.Column="4"
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding SelectThemeAccentCommand}"
-                                                CommandParameter="{x:Static settings:ThemeAccent.Purple}">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource SelectableOptionCardStyle}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding SelectedThemeAccent}"
-                                                                     Value="{x:Static settings:ThemeAccent.Purple}">
-                                                            <Setter Property="Tag" Value="Selected" />
-                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
+                                        </RadioButton>
+                                        <RadioButton Grid.Column="4"
+                                                     GroupName="ThemeAccentGroup"
+                                                     VerticalContentAlignment="Center"
+                                                     IsChecked="{Binding IsAccentPurple, Mode=TwoWay}"
+                                                     Style="{StaticResource SelectableOptionCardStyle}">
                                             <StackPanel Margin="0,0,22,0" Orientation="Horizontal">
-                                                <!-- 强调色选择器预览色点：星辰紫 -->
-                                                <Ellipse Width="20" Height="20" VerticalAlignment="Center" Fill="#9C27B0" />
+                                                <Ellipse Width="20" Height="20" VerticalAlignment="Center"
+                                                         Fill="{DynamicResource App.Brush.AccentSwatch.Purple}" />
                                                 <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
-                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                            Text="星辰紫" />
                                             </StackPanel>
-                                        </Button>
+                                        </RadioButton>
                                     </Grid>
                                     <TextBlock Margin="0,12,0,0" Style="{StaticResource SettingDescriptionStyle}"
                                                Text="强调色仅影响主按钮、聚焦与选中高亮，不会改变新闻状态徽标与渠道标识颜色。" />

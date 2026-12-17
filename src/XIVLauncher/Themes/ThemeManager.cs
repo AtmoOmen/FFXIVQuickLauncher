@@ -231,7 +231,7 @@ public static class ThemeManager
         (isDark, accent) switch
         {
             (true, ThemeAccent.Orange)  => Color.FromRgb(0xFF, 0x98, 0x00),
-            (false, ThemeAccent.Orange) => Color.FromRgb(0xC2, 0x41, 0x0C),
+            (false, ThemeAccent.Orange) => Color.FromRgb(0xB8, 0x3D, 0x0A),
             (true, ThemeAccent.Blue)    => Color.FromRgb(0x42, 0xA5, 0xF5),
             (false, ThemeAccent.Blue)   => Color.FromRgb(0x15, 0x65, 0xC0),
             (true, ThemeAccent.Purple)  => Color.FromRgb(0xBA, 0x68, 0xC8),
@@ -252,16 +252,19 @@ public static class ThemeManager
 
         var subtleAlpha = isDark ?
                               (byte)0x1E :
-                              (byte)0x1A;
+                              (byte)0x16;
         var borderAlpha = isDark ?
                               (byte)0x70 :
                               (byte)0x66;
 
         var nextDictionary = new ResourceDictionary
         {
-            ["App.Color.Accent.Primary"] = primaryColor,
-            ["App.Brush.Accent.Subtle"]  = FreezeBrush(Color.FromArgb(subtleAlpha, primaryColor.R, primaryColor.G, primaryColor.B)),
-            ["App.Brush.Accent.Border"]  = FreezeBrush(Color.FromArgb(borderAlpha, primaryColor.R, primaryColor.G, primaryColor.B))
+            ["App.Color.Accent.Primary"]     = primaryColor,
+            ["App.Brush.Accent.Subtle"]      = FreezeBrush(Color.FromArgb(subtleAlpha, primaryColor.R, primaryColor.G, primaryColor.B)),
+            ["App.Brush.Accent.Border"]      = FreezeBrush(Color.FromArgb(borderAlpha, primaryColor.R, primaryColor.G, primaryColor.B)),
+            ["App.Brush.AccentSwatch.Orange"] = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Orange)),
+            ["App.Brush.AccentSwatch.Blue"]   = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Blue)),
+            ["App.Brush.AccentSwatch.Purple"] = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Purple))
         };
 
         mergedDictionaries.Add(nextDictionary);

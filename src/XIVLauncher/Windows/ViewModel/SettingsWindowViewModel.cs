@@ -131,6 +131,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     public partial string CommitLabelText { get; set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAppearanceSystem), nameof(IsAppearanceLight), nameof(IsAppearanceDark))]
     public partial AppearanceMode SelectedAppearanceMode { get; set; } = AppearanceMode.Dark;
 
     partial void OnSelectedAppearanceModeChanged
@@ -143,6 +144,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentPurple))]
     public partial ThemeAccent SelectedThemeAccent { get; set; } = ThemeAccent.Orange;
 
     partial void OnSelectedThemeAccentChanged
@@ -152,6 +154,66 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     {
         if (!isReloading)
             ThemeManager.Apply(SelectedAppearanceMode, value);
+    }
+
+    public bool IsAppearanceSystem
+    {
+        get => SelectedAppearanceMode == AppearanceMode.System;
+        set
+        {
+            if (value)
+                SelectedAppearanceMode = AppearanceMode.System;
+        }
+    }
+
+    public bool IsAppearanceLight
+    {
+        get => SelectedAppearanceMode == AppearanceMode.Light;
+        set
+        {
+            if (value)
+                SelectedAppearanceMode = AppearanceMode.Light;
+        }
+    }
+
+    public bool IsAppearanceDark
+    {
+        get => SelectedAppearanceMode == AppearanceMode.Dark;
+        set
+        {
+            if (value)
+                SelectedAppearanceMode = AppearanceMode.Dark;
+        }
+    }
+
+    public bool IsAccentOrange
+    {
+        get => SelectedThemeAccent == ThemeAccent.Orange;
+        set
+        {
+            if (value)
+                SelectedThemeAccent = ThemeAccent.Orange;
+        }
+    }
+
+    public bool IsAccentBlue
+    {
+        get => SelectedThemeAccent == ThemeAccent.Blue;
+        set
+        {
+            if (value)
+                SelectedThemeAccent = ThemeAccent.Blue;
+        }
+    }
+
+    public bool IsAccentPurple
+    {
+        get => SelectedThemeAccent == ThemeAccent.Purple;
+        set
+        {
+            if (value)
+                SelectedThemeAccent = ThemeAccent.Purple;
+        }
     }
 
     private const int BYTES_TO_MB = 1048576;
@@ -258,20 +320,6 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     [RelayCommand]
     private void OpenAdvancedSettings() =>
         dialogService.ShowAdvancedSettings();
-
-    [RelayCommand]
-    private void SelectAppearanceMode
-    (
-        AppearanceMode mode
-    ) =>
-        SelectedAppearanceMode = mode;
-
-    [RelayCommand]
-    private void SelectThemeAccent
-    (
-        ThemeAccent accent
-    ) =>
-        SelectedThemeAccent = accent;
 
     public void OpenLicense() =>
         externalLaunchService.OpenPath(Path.Combine(appPaths.ResourcesPath, "LICENSE.txt"));

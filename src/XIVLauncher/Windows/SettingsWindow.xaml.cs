@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -39,24 +40,40 @@ public partial class SettingsWindow
         if (isSaving)
             return;
 
-        isSaving = true;
+        isSaving  = true;
+        IsEnabled = false;
         try
         {
             if (!await ViewModel.SaveToSettingsAsync())
                 return;
 
-            isSaved = true;
+            isSaved  = true;
+            isSaving = false;
             Close();
         }
         catch (Exception ex)
         {
             Log.Error(ex, "保存设置失败");
+            isSaving  = false;
+            IsEnabled = true;
             await dialogService.ShowWarningAsync($"保存设置失败：{ex.Message}", owner: this);
         }
         finally
         {
-            isSaving = false;
+            isSaving  = false;
+            IsEnabled = true;
         }
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (isSaving)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        base.OnClosing(e);
     }
 
     protected override void OnClosed(EventArgs e)
