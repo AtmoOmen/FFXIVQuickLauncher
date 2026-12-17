@@ -30,6 +30,7 @@
                     Margin="0,0,0,12">
             <ComboBox x:Name="LoginTypeSelection"
                       Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                      ItemContainerStyle="{StaticResource AppComboBoxItemStyle}"
                       materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                       materialDesign:HintAssist.Hint="登录方式"
                       materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Card.Background}"
@@ -62,10 +63,10 @@
                                     <TextBlock Text="{Binding Name}"
                                                FontSize="11"
                                                Opacity="0.5"
-                                               Margin="8,0,8,0"
+                                               Margin="16,0,8,0"
                                                VerticalAlignment="Center" />
                                     <Separator Grid.Column="1"
-                                               Margin="0,0,8,0"
+                                               Margin="0,0,14,0"
                                                Background="{DynamicResource App.Brush.Divider}"
                                                VerticalAlignment="Center" />
                                 </Grid>

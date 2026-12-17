@@ -234,6 +234,7 @@
                                               materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Surface}"
                                               materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                                               Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                              ItemContainerStyle="{StaticResource AppComboBoxItemStyle}"
                                               DisplayMemberPath="DisplayName"
                                               IsEnabled="{Binding CanSelectPreset}"
                                               ItemsSource="{Binding Presets}"

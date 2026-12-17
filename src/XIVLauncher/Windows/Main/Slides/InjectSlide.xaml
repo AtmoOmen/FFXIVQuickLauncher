@@ -18,6 +18,7 @@
         <StackPanel>
             <ComboBox x:Name="ProcessSelection"
                       Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                      ItemContainerStyle="{StaticResource AppComboBoxItemStyle}"
                       materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                       materialDesign:HintAssist.Hint="{Binding InjectPage.ProcessSelectionHint}"
                       materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Card.Background}"

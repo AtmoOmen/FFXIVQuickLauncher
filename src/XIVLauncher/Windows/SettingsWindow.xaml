@@ -230,6 +230,7 @@
         <Style x:Key="ThemeComboBoxStyle" TargetType="ComboBox"
                BasedOn="{StaticResource MaterialDesignComboBox}">
             <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource AppComboBoxItemStyle}" />
             <Setter Property="materialDesign:TextFieldAssist.UnderlineBrush"
                     Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
         </Style>
@@ -565,7 +566,7 @@
                                                   SelectedItem="{Binding SelectedCredTypeOption}">
                                             <ComboBox.ItemContainerStyle>
                                                 <Style TargetType="ComboBoxItem"
-                                                       BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                                       BasedOn="{StaticResource AppComboBoxItemStyle}">
                                                     <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
                                                 </Style>
                                             </ComboBox.ItemContainerStyle>
