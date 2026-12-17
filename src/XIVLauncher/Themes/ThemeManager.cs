@@ -24,9 +24,13 @@ public static class ThemeManager
     private static readonly Uri DARK_THEME_URI  = new("pack://application:,,,/XIVLauncherCN;component/Themes/Dark.xaml", UriKind.Absolute);
     private static readonly Uri LIGHT_THEME_URI = new("pack://application:,,,/XIVLauncherCN;component/Themes/Light.xaml", UriKind.Absolute);
 
+    private static readonly Color DefaultCustomSwatchColor = Color.FromRgb(0x26, 0xA6, 0x9A);
+
     private static readonly PaletteHelper PaletteHelper = new();
 
-    private static readonly Dictionary<(bool IsDark, ThemeAccent Accent), BitmapSource> LogoCache = [];
+    private static readonly Dictionary<(bool IsDark, ThemeAccent Accent), BitmapSource> PresetLogoCache = [];
+
+    private static (bool IsDark, Color Color, BitmapSource Bitmap)? lastCustomLogo;
 
     private static ResourceDictionary? accentDictionary;
     private static Dispatcher?         uiDispatcher;
@@ -34,15 +38,18 @@ public static class ThemeManager
     private static volatile bool       isShuttingDown;
     private static bool                hasAppliedTheme;
 
-    private static volatile AppearanceMode currentMode   = AppearanceMode.Dark;
-    private static volatile bool           isDarkTheme   = true;
-    private static volatile ThemeAccent    currentAccent = ThemeAccent.Orange;
+    private static volatile AppearanceMode currentMode              = AppearanceMode.Dark;
+    private static volatile bool           isDarkTheme              = true;
+    private static volatile ThemeAccent    currentAccent            = ThemeAccent.Orange;
+    private static volatile string?        currentCustomAccentColor;
 
     public static AppearanceMode CurrentMode => currentMode;
 
     public static bool IsDarkTheme => isDarkTheme;
 
     public static ThemeAccent CurrentAccent => currentAccent;
+
+    public static string? CurrentCustomAccentColor => currentCustomAccentColor;
 
     public static Color CurrentAccentColor { get; private set; } = Color.FromRgb(0xFF, 0x98, 0x00);
 
@@ -52,16 +59,27 @@ public static class ThemeManager
 
     public static void Apply
     (
-        AppearanceMode mode   = AppearanceMode.Dark,
-        ThemeAccent    accent = ThemeAccent.Orange
+        AppearanceMode mode              = AppearanceMode.Dark,
+        ThemeAccent    accent            = ThemeAccent.Orange,
+        string?        customAccentColor = null
     )
     {
-        var isDark = ResolveIsDark(mode);
+        var normalizedCustomColor = UISettings.TryNormalizeColorCode(customAccentColor, out var parsedHex) ?
+                                        parsedHex :
+                                        null;
+        var isDark            = ResolveIsDark(mode);
+        var primaryColor      = ResolveAccentColor(isDark, accent, normalizedCustomColor);
+        var customSwatchColor = TryParseColor(normalizedCustomColor, out var parsedSwatch) ?
+                                    parsedSwatch :
+                                    DefaultCustomSwatchColor;
 
-        if (hasAppliedTheme && currentMode == mode && isDarkTheme == isDark && currentAccent == accent)
+        if (hasAppliedTheme                                                                 &&
+            currentMode  == mode                                                            &&
+            isDarkTheme  == isDark                                                          &&
+            currentAccent == accent                                                         &&
+            CurrentAccentColor == primaryColor                                              &&
+            string.Equals(currentCustomAccentColor, normalizedCustomColor, StringComparison.Ordinal))
             return;
-
-        var primaryColor = ResolveAccentColor(isDark, accent);
 
         if (!isShuttingDown && WpfApplication.Current != null)
         {
@@ -82,7 +100,9 @@ public static class ThemeManager
             theme.SetPrimaryColor(primaryColor);
             theme.SetSecondaryColor(primaryColor);
 
-            if (!isDark)
+            if (accent == ThemeAccent.Custom)
+                theme.PrimaryMid = new ColorPair(primaryColor, GetContrastingForeground(primaryColor));
+            else if (!isDark)
                 theme.PrimaryMid = new ColorPair(primaryColor, Colors.White);
 
             PaletteHelper.SetTheme(theme);
@@ -90,17 +110,18 @@ public static class ThemeManager
             var logo = GetOrCreateLogo(isDark, accent, primaryColor);
             CurrentLogo = logo;
 
-            ApplyAccentDictionary(isDark, primaryColor, logo);
+            ApplyAccentDictionary(isDark, primaryColor, customSwatchColor, logo);
 
             foreach (var window in WpfApplication.Current.Windows.OfType<ChromeWindow>())
                 window.ApplyImmersiveDarkMode(isDark);
         }
 
-        hasAppliedTheme    = true;
-        currentMode        = mode;
-        isDarkTheme        = isDark;
-        currentAccent      = accent;
-        CurrentAccentColor = primaryColor;
+        hasAppliedTheme          = true;
+        currentMode              = mode;
+        isDarkTheme              = isDark;
+        currentAccent            = accent;
+        currentCustomAccentColor = normalizedCustomColor;
+        CurrentAccentColor       = primaryColor;
 
         ThemeChanged?.Invoke(null, EventArgs.Empty);
     }
@@ -129,7 +150,11 @@ public static class ThemeManager
             var primaryColor  = CurrentAccentColor;
             var logo          = CurrentLogo ?? GetOrCreateLogo(isDark, accent, primaryColor);
             var iconDirectory = Path.Combine(roamingPath, "themeIcons");
-            var filePrefix    = $"launcher-{(isDark ? "dark" : "light")}-{accent.ToString().ToLowerInvariant()}";
+            var modeSegment   = isDark ? "dark" : "light";
+            var accentSegment = accent == ThemeAccent.Custom ?
+                                    $"custom-{primaryColor.R:x2}{primaryColor.G:x2}{primaryColor.B:x2}" :
+                                    accent.ToString().ToLowerInvariant();
+            var filePrefix = $"launcher-{modeSegment}-{accentSegment}";
 
             return IconFileHelper.SaveIconFile(logo, iconDirectory, filePrefix, cleanupOldFiles: false);
         }
@@ -191,7 +216,7 @@ public static class ThemeManager
                 var nextIsDark = ResolveIsDark(AppearanceMode.System);
 
                 if (nextIsDark != isDarkTheme)
-                    Apply(currentMode, currentAccent);
+                    Apply(currentMode, currentAccent, currentCustomAccentColor);
             }
         );
     }
@@ -257,12 +282,39 @@ public static class ThemeManager
             mergedDictionaries.Add(newDictionary);
     }
 
+    public static bool TryParseColor
+    (
+        string?   colorCode,
+        out Color color
+    )
+    {
+        color = default;
+
+        if (!UISettings.TryNormalizeColorCode(colorCode, out var normalized))
+            return false;
+
+        var bytes = Convert.FromHexString(normalized.AsSpan(1));
+        color = Color.FromRgb(bytes[0], bytes[1], bytes[2]);
+        return true;
+    }
+
+    public static string FormatColorCode
+    (
+        Color color
+    ) =>
+        $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+
     private static Color ResolveAccentColor
     (
         bool        isDark,
-        ThemeAccent accent
-    ) =>
-        (isDark, accent) switch
+        ThemeAccent accent,
+        string?     customAccentColor
+    )
+    {
+        if (accent == ThemeAccent.Custom && TryParseColor(customAccentColor, out var parsedCustom))
+            return parsedCustom;
+
+        return (isDark, accent) switch
         {
             (true, ThemeAccent.Orange)  => Color.FromRgb(0xFF, 0x98, 0x00),
             (false, ThemeAccent.Orange) => Color.FromRgb(0xB8, 0x3D, 0x0A),
@@ -272,6 +324,37 @@ public static class ThemeManager
             (false, ThemeAccent.Purple) => Color.FromRgb(0x6D, 0x28, 0xD9),
             _                           => Color.FromRgb(0xFF, 0x98, 0x00)
         };
+    }
+
+    private static Color ResolveAccentColor
+    (
+        bool        isDark,
+        ThemeAccent accent
+    ) =>
+        ResolveAccentColor(isDark, accent, null);
+
+    private static Color GetContrastingForeground
+    (
+        Color background
+    )
+    {
+        var r = LinearizeChannel(background.R);
+        var g = LinearizeChannel(background.G);
+        var b = LinearizeChannel(background.B);
+
+        var luminance = (0.2126 * r) + (0.7152 * g) + (0.0722 * b);
+        return luminance > 0.35 ?
+                   Color.FromRgb(0x1F, 0x1F, 0x1F) :
+                   Colors.White;
+
+        static double LinearizeChannel(byte channel)
+        {
+            var srgb = channel / 255.0;
+            return srgb <= 0.03928 ?
+                       srgb / 12.92 :
+                       Math.Pow((srgb + 0.055) / 1.055, 2.4);
+        }
+    }
 
     private static BitmapSource GetOrCreateLogo
     (
@@ -280,11 +363,21 @@ public static class ThemeManager
         Color       primaryColor
     )
     {
-        if (LogoCache.TryGetValue((isDark, accent), out var cached))
-            return cached;
+        if (accent == ThemeAccent.Custom)
+        {
+            if (lastCustomLogo is { } cached && cached.IsDark == isDark && cached.Color == primaryColor)
+                return cached.Bitmap;
+
+            var customLogo = ThemeLogoGenerator.Generate(primaryColor, isDark);
+            lastCustomLogo = (isDark, primaryColor, customLogo);
+            return customLogo;
+        }
+
+        if (PresetLogoCache.TryGetValue((isDark, accent), out var presetCached))
+            return presetCached;
 
         var generated = ThemeLogoGenerator.Generate(primaryColor, isDark);
-        LogoCache[(isDark, accent)] = generated;
+        PresetLogoCache[(isDark, accent)] = generated;
 
         return generated;
     }
@@ -293,6 +386,7 @@ public static class ThemeManager
     (
         bool         isDark,
         Color        primaryColor,
+        Color        customSwatchColor,
         BitmapSource logo
     )
     {
@@ -315,6 +409,7 @@ public static class ThemeManager
             ["App.Brush.AccentSwatch.Orange"] = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Orange)),
             ["App.Brush.AccentSwatch.Blue"]   = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Blue)),
             ["App.Brush.AccentSwatch.Purple"] = FreezeBrush(ResolveAccentColor(isDark, ThemeAccent.Purple)),
+            ["App.Brush.AccentSwatch.Custom"] = FreezeBrush(customSwatchColor),
             ["App.Image.Logo"]                = logo
         };
 

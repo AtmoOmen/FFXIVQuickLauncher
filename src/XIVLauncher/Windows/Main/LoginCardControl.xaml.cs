@@ -81,8 +81,39 @@ public partial class LoginCardControl
     (
         object?   sender,
         EventArgs e
-    ) =>
+    )
+    {
         appearancePopupClosedAt = DateTime.Now;
+        ViewModel?.CommitPendingCustomAccent();
+    }
+
+    private void CustomAccentColorPicker_OnCommit
+    (
+        object          sender,
+        RoutedEventArgs e
+    ) =>
+        ViewModel?.CommitPendingCustomAccent();
+
+    private void CustomAccentHexTextBox_OnKeyDown
+    (
+        object       sender,
+        KeyEventArgs e
+    )
+    {
+        if (e.Key != Key.Enter)
+            return;
+
+        ViewModel?.CommitCustomAccentHexInput();
+        Keyboard.ClearFocus();
+        e.Handled = true;
+    }
+
+    private void CustomAccentHexTextBox_OnLostFocus
+    (
+        object          sender,
+        RoutedEventArgs e
+    ) =>
+        ViewModel?.CommitCustomAccentHexInput();
 
     private void GameMaintenanceButton_OnClick
     (

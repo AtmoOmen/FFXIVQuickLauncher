@@ -70,7 +70,7 @@ internal sealed class StartupHost
         var appPaths      = AppPaths.Create(commandLineOptions.RoamingPath);
         var settingsStore = InitializeLogging(appPaths);
         var uiSettings    = settingsStore.Settings.UI;
-        dispatcher.Invoke(() => ThemeManager.Apply(uiSettings.AppearanceMode, uiSettings.Accent));
+        dispatcher.Invoke(() => ThemeManager.Apply(uiSettings.AppearanceMode, uiSettings.Accent, uiSettings.CustomAccentColor));
 
         var patchPaths    = appPaths.WithPatchPath(settingsStore.Settings.Game.PatchPath);
 

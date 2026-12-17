@@ -230,6 +230,13 @@ public sealed class JsonSettingsStore
         if (!Enum.IsDefined(settings.UI.Accent))
             settings.UI.Accent = ThemeAccent.Orange;
 
+        settings.UI.CustomAccentColor = UISettings.TryNormalizeColorCode(settings.UI.CustomAccentColor, out var normalizedCustomColor) ?
+                                            normalizedCustomColor :
+                                            null;
+
+        if (settings.UI.Accent == ThemeAccent.Custom && settings.UI.CustomAccentColor == null)
+            settings.UI.Accent = ThemeAccent.Orange;
+
         return settings;
     }
 

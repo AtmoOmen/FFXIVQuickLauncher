@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Serilog;
@@ -51,6 +52,8 @@ internal partial class MainWindowViewModel : ObservableObject
 
     private LoginCardType injectModeSourceCard = LoginCardType.MainPage;
     private bool          isInitializingTheme;
+    private bool          isSyncingCustomAccent;
+    private bool          hasPendingCustomAccentSave;
 
     public MainWindowViewModel
     (
@@ -936,12 +939,15 @@ internal partial class MainWindowViewModel : ObservableObject
         AppearanceMode value
     )
     {
-        if (!isInitializingTheme)
-            ApplyAndSaveTheme(value, SelectedThemeAccent);
+        if (isInitializingTheme)
+            return;
+
+        hasPendingCustomAccentSave = false;
+        ApplyAndSaveTheme(value, SelectedThemeAccent, GetEffectiveCustomAccentColorForApply());
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentPurple))]
+    [NotifyPropertyChangedFor(nameof(IsAccentOrange), nameof(IsAccentBlue), nameof(IsAccentPurple), nameof(IsAccentCustom))]
     public partial ThemeAccent SelectedThemeAccent { get; set; } = ThemeAccent.Orange;
 
     partial void OnSelectedThemeAccentChanged
@@ -949,8 +955,93 @@ internal partial class MainWindowViewModel : ObservableObject
         ThemeAccent value
     )
     {
-        if (!isInitializingTheme)
-            ApplyAndSaveTheme(SelectedAppearanceMode, value);
+        if (isInitializingTheme)
+            return;
+
+        hasPendingCustomAccentSave = false;
+        ApplyAndSaveTheme(SelectedAppearanceMode, value, GetEffectiveCustomAccentColorForApply());
+    }
+
+    [ObservableProperty]
+    public partial Color CustomAccentColorValue { get; set; } = Color.FromRgb(0x26, 0xA6, 0x9A);
+
+    partial void OnCustomAccentColorValueChanged
+    (
+        Color value
+    )
+    {
+        if (isInitializingTheme || isSyncingCustomAccent)
+            return;
+
+        var hex = ThemeManager.FormatColorCode(value);
+
+        isSyncingCustomAccent = true;
+        try
+        {
+            CustomAccentHexText = hex;
+        }
+        finally
+        {
+            isSyncingCustomAccent = false;
+        }
+
+        if (SelectedThemeAccent != ThemeAccent.Custom)
+        {
+            isInitializingTheme = true;
+            try
+            {
+                SelectedThemeAccent = ThemeAccent.Custom;
+            }
+            finally
+            {
+                isInitializingTheme = false;
+            }
+        }
+
+        ThemeManager.Apply(SelectedAppearanceMode, ThemeAccent.Custom, hex);
+        hasPendingCustomAccentSave = true;
+    }
+
+    [ObservableProperty]
+    public partial string CustomAccentHexText { get; set; } = "#26A69A";
+
+    partial void OnCustomAccentHexTextChanged
+    (
+        string value
+    )
+    {
+        if (isInitializingTheme || isSyncingCustomAccent)
+            return;
+
+        if (!UISettings.TryNormalizeColorCode(value, out var normalized, allowShort: false) ||
+            !ThemeManager.TryParseColor(normalized, out var parsed))
+            return;
+
+        isSyncingCustomAccent = true;
+        try
+        {
+            CustomAccentColorValue = parsed;
+        }
+        finally
+        {
+            isSyncingCustomAccent = false;
+        }
+
+        if (SelectedThemeAccent != ThemeAccent.Custom)
+        {
+            isInitializingTheme = true;
+            try
+            {
+                SelectedThemeAccent = ThemeAccent.Custom;
+            }
+            finally
+            {
+                isInitializingTheme = false;
+            }
+        }
+
+        ThemeManager.Apply(SelectedAppearanceMode, ThemeAccent.Custom, normalized);
+        hasPendingCustomAccentSave = true;
     }
 
     public bool IsAppearanceSystem
@@ -1013,6 +1104,78 @@ internal partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    public bool IsAccentCustom
+    {
+        get => SelectedThemeAccent == ThemeAccent.Custom;
+        set
+        {
+            if (value)
+                SelectCustomAccent();
+        }
+    }
+
+    public void CommitCustomAccentHexInput()
+    {
+        if (UISettings.TryNormalizeColorCode(CustomAccentHexText, out var normalized) &&
+            ThemeManager.TryParseColor(normalized, out var parsed))
+        {
+            var needsCommit = hasPendingCustomAccentSave ||
+                              SelectedThemeAccent != ThemeAccent.Custom ||
+                              !string.Equals(settingsStore.Settings.UI.CustomAccentColor, normalized, StringComparison.Ordinal);
+
+            isSyncingCustomAccent = true;
+            try
+            {
+                CustomAccentColorValue = parsed;
+                CustomAccentHexText    = normalized;
+            }
+            finally
+            {
+                isSyncingCustomAccent = false;
+            }
+
+            if (SelectedThemeAccent != ThemeAccent.Custom)
+            {
+                isInitializingTheme = true;
+                try
+                {
+                    SelectedThemeAccent = ThemeAccent.Custom;
+                }
+                finally
+                {
+                    isInitializingTheme = false;
+                }
+            }
+
+            if (needsCommit)
+            {
+                hasPendingCustomAccentSave = false;
+                ApplyAndSaveTheme(SelectedAppearanceMode, ThemeAccent.Custom, normalized);
+            }
+
+            return;
+        }
+
+        isSyncingCustomAccent = true;
+        try
+        {
+            CustomAccentHexText = ThemeManager.FormatColorCode(CustomAccentColorValue);
+        }
+        finally
+        {
+            isSyncingCustomAccent = false;
+        }
+    }
+
+    public void CommitPendingCustomAccent()
+    {
+        if (!hasPendingCustomAccentSave)
+            return;
+
+        hasPendingCustomAccentSave = false;
+        ApplyAndSaveTheme(SelectedAppearanceMode, SelectedThemeAccent, ThemeManager.FormatColorCode(CustomAccentColorValue));
+    }
+
     #endregion
 
     #region 私有辅助
@@ -1033,25 +1196,66 @@ internal partial class MainWindowViewModel : ObservableObject
     {
         var ui = settingsStore.Settings.UI;
 
-        isInitializingTheme = true;
+        isInitializingTheme   = true;
+        isSyncingCustomAccent = true;
         try
         {
             SelectedAppearanceMode = ui.AppearanceMode;
             SelectedThemeAccent    = ui.Accent;
+
+            if (ThemeManager.TryParseColor(ui.CustomAccentColor, out var savedCustom))
+            {
+                CustomAccentColorValue = savedCustom;
+                CustomAccentHexText    = ThemeManager.FormatColorCode(savedCustom);
+            }
+            else
+            {
+                CustomAccentColorValue = Color.FromRgb(0x26, 0xA6, 0x9A);
+                CustomAccentHexText    = "#26A69A";
+            }
+
+            hasPendingCustomAccentSave = false;
         }
         finally
         {
-            isInitializingTheme = false;
+            isSyncingCustomAccent = false;
+            isInitializingTheme   = false;
         }
     }
+
+    private void SelectCustomAccent()
+    {
+        if (string.IsNullOrWhiteSpace(settingsStore.Settings.UI.CustomAccentColor))
+        {
+            var initialColor = ThemeManager.CurrentAccentColor;
+            isSyncingCustomAccent = true;
+            try
+            {
+                CustomAccentColorValue = initialColor;
+                CustomAccentHexText    = ThemeManager.FormatColorCode(initialColor);
+            }
+            finally
+            {
+                isSyncingCustomAccent = false;
+            }
+        }
+
+        SelectedThemeAccent = ThemeAccent.Custom;
+    }
+
+    private string? GetEffectiveCustomAccentColorForApply() =>
+        SelectedThemeAccent == ThemeAccent.Custom ?
+            ThemeManager.FormatColorCode(CustomAccentColorValue) :
+            settingsStore.Settings.UI.CustomAccentColor;
 
     private void ApplyAndSaveTheme
     (
         AppearanceMode mode,
-        ThemeAccent    accent
+        ThemeAccent    accent,
+        string?        customAccentColor
     )
     {
-        ThemeManager.Apply(mode, accent);
+        ThemeManager.Apply(mode, accent, customAccentColor);
 
         try
         {
@@ -1060,6 +1264,10 @@ internal partial class MainWindowViewModel : ObservableObject
                 {
                     settings.UI.AppearanceMode = mode;
                     settings.UI.Accent         = accent;
+
+                    if (accent == ThemeAccent.Custom &&
+                        UISettings.TryNormalizeColorCode(customAccentColor, out var normalized))
+                        settings.UI.CustomAccentColor = normalized;
                 }
             );
         }
@@ -1069,7 +1277,7 @@ internal partial class MainWindowViewModel : ObservableObject
 
             var saved = settingsStore.Settings.UI;
             InitializeThemeSelection();
-            ThemeManager.Apply(saved.AppearanceMode, saved.Accent);
+            ThemeManager.Apply(saved.AppearanceMode, saved.Accent, saved.CustomAccentColor);
         }
     }
 

@@ -52,7 +52,7 @@ public sealed class NewsDisplayItem
     public bool HasBadge => BadgeKind != NewsBadgeKind.None;
 
     /// <summary>
-    ///     人工置顶的公告, 日期使用强调色
+    ///     人工置顶的公告, 日期使用主题色
     /// </summary>
     public bool IsHighlighted { get; }
 

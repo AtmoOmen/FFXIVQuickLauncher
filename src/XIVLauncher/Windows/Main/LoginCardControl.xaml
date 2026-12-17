@@ -112,12 +112,12 @@
                            AllowsTransparency="True"
                            Placement="Bottom"
                            PlacementTarget="{Binding ElementName=AppearanceButton}"
-                           HorizontalOffset="-184"
+                           HorizontalOffset="-212"
                            VerticalOffset="6"
                            PopupAnimation="Fade"
                            StaysOpen="False"
                            Closed="AppearancePopup_OnClosed">
-                        <materialDesign:Card Width="248"
+                        <materialDesign:Card Width="276"
                                              Background="{DynamicResource MaterialDesign.Brush.Background}"
                                              BorderBrush="{DynamicResource App.Brush.BorderStrong}"
                                              BorderThickness="1"
@@ -263,6 +263,8 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="6" />
                                         <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
 
                                     <RadioButton Grid.Column="0"
@@ -309,7 +311,77 @@
                                                        Text="星辰紫" />
                                         </StackPanel>
                                     </RadioButton>
+
+                                    <RadioButton Grid.Column="6"
+                                                 GroupName="QuickThemeAccentGroup"
+                                                 IsChecked="{Binding IsAccentCustom, Mode=TwoWay}"
+                                                 Style="{StaticResource AppearanceOptionCardStyle}">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Ellipse Width="14" Height="14"
+                                                     HorizontalAlignment="Center"
+                                                     Stroke="{DynamicResource App.Brush.BorderStrong}"
+                                                     StrokeThickness="1"
+                                                     Fill="{DynamicResource App.Brush.AccentSwatch.Custom}" />
+                                            <TextBlock Margin="0,4,0,0" FontSize="11" FontWeight="Medium"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                       Text="自定义" />
+                                        </StackPanel>
+                                    </RadioButton>
                                 </Grid>
+
+                                <Border Margin="0,10,0,0"
+                                        Padding="8"
+                                        Background="{DynamicResource App.Brush.Surface}"
+                                        BorderBrush="{DynamicResource App.Brush.Border}"
+                                        BorderThickness="1"
+                                        CornerRadius="{StaticResource App.Radius.Item}"
+                                        Visibility="{Binding IsAccentCustom, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel>
+                                        <materialDesign:ColorPicker x:Name="CustomAccentColorPicker"
+                                                                    Height="148"
+                                                                    HueSliderPosition="Bottom"
+                                                                    Color="{Binding CustomAccentColorValue, Mode=TwoWay}"
+                                                                    PreviewMouseLeftButtonUp="CustomAccentColorPicker_OnCommit"
+                                                                    LostMouseCapture="CustomAccentColorPicker_OnCommit" />
+
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0"
+                                                    Width="28"
+                                                    Height="28"
+                                                    Margin="0,0,8,0"
+                                                    Background="{DynamicResource App.Brush.AccentSwatch.Custom}"
+                                                    BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="{StaticResource App.Radius.Badge}" />
+
+                                            <Border Grid.Column="1"
+                                                    Height="28"
+                                                    Background="{DynamicResource MaterialDesign.Brush.Background}"
+                                                    BorderBrush="{DynamicResource App.Brush.BorderStrong}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="{StaticResource App.Radius.Control}">
+                                                <TextBox x:Name="CustomAccentHexTextBox"
+                                                         Padding="8,0"
+                                                         VerticalContentAlignment="Center"
+                                                         Background="Transparent"
+                                                         BorderThickness="0"
+                                                         FontFamily="Consolas"
+                                                         FontSize="12"
+                                                         Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                                                         MaxLength="7"
+                                                         Text="{Binding CustomAccentHexText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         KeyDown="CustomAccentHexTextBox_OnKeyDown"
+                                                         LostFocus="CustomAccentHexTextBox_OnLostFocus" />
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </materialDesign:Card>
                     </Popup>
