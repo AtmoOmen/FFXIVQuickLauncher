@@ -73,8 +73,7 @@
                          Grid.Row="2"
                          Margin="0,16,0,0"
                          materialDesign:HintAssist.Hint="{Binding Placeholder}"
-                         materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
-                         Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                         Style="{StaticResource AppOutlinedTextBoxStyle}"
                          Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}" />
 
                 <StackPanel Grid.Row="3"

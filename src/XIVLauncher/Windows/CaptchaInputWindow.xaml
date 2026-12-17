@@ -106,9 +106,8 @@
                                  Margin="0,0,12,0"
                                  Padding="16,14"
                                  FontSize="16"
-                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                 Style="{StaticResource AppOutlinedTextBoxStyle}"
                                  materialDesign:HintAssist.Hint="输入验证码"
-                                 materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                                  VerticalContentAlignment="Center" />
 
                         <Button x:Name="RefreshButton"

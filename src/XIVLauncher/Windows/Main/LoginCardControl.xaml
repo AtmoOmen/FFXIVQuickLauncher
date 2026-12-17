@@ -101,13 +101,23 @@
                     </Button>
 
                     <Button x:Name="AppearanceButton"
-                            Style="{StaticResource HeaderUtilityButtonStyle}"
                             Margin="2,0,0,0"
                             Focusable="True"
                             ToolTip="外观"
                             PreviewMouseDown="AppearanceButton_OnPreviewMouseDown"
                             PreviewKeyDown="AppearanceButton_OnPreviewKeyDown"
                             Click="AppearanceButton_OnClick">
+                        <Button.Style>
+                            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource HeaderUtilityButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOpen, ElementName=AppearancePopup}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource App.Brush.Accent.Subtle}" />
+                                        <Setter Property="Opacity" Value="1" />
+                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
                         <Button.FocusVisualStyle>
                             <Style>
                                 <Setter Property="Control.Template">

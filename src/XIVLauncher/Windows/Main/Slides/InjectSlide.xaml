@@ -17,11 +17,10 @@
     <Grid Margin="24,0,24,0" VerticalAlignment="Center">
         <StackPanel>
             <ComboBox x:Name="ProcessSelection"
-                      Style="{StaticResource MaterialDesignOutlinedComboBox}"
-                      ItemContainerStyle="{StaticResource AppComboBoxItemStyle}"
-                      materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
+                      Style="{StaticResource AppOutlinedComboBoxStyle}"
                       materialDesign:HintAssist.Hint="{Binding InjectPage.ProcessSelectionHint}"
                       materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Card.Background}"
+                      materialDesign:HintAssist.HintPaddingBrush="{DynamicResource MaterialDesign.Brush.Card.Background}"
                       ItemsSource="{Binding InjectPage.FFXIVProcesses}"
                       SelectedItem="{Binding InjectPage.SelectedProcess}"
                       Margin="0,0,0,20">

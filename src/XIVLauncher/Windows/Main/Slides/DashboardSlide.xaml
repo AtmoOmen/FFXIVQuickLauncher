@@ -365,6 +365,10 @@
                                         <Setter TargetName="Bd" Property="Background"
                                                 Value="{DynamicResource App.Brush.OnAccent.Pressed}" />
                                     </Trigger>
+                                    <DataTrigger Binding="{Binding IsOpen, ElementName=LaunchOptionsContextMenu}" Value="True">
+                                        <Setter TargetName="Bd" Property="Background"
+                                                Value="{DynamicResource App.Brush.OnAccent.Pressed}" />
+                                    </DataTrigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Button.Template>
@@ -441,6 +445,10 @@
                                         <Setter TargetName="Bd" Property="Background"
                                                 Value="{DynamicResource App.Brush.OnAccent.Pressed}" />
                                     </Trigger>
+                                    <DataTrigger Binding="{Binding IsOpen, ElementName=LaunchOptionsContextMenu}" Value="True">
+                                        <Setter TargetName="Bd" Property="Background"
+                                                Value="{DynamicResource App.Brush.OnAccent.Pressed}" />
+                                    </DataTrigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Button.Template>
@@ -581,9 +589,18 @@
 
                 <Button x:Name="OfficialAccountsButton"
                         Grid.Row="2" Grid.Column="4"
-                        Style="{StaticResource DashboardServiceTileStyle}"
                         ToolTip="关注《最终幻想XIV》官方社交媒体账号"
                         Click="OfficialAccountsButton_OnClick">
+                    <Button.Style>
+                        <Style TargetType="{x:Type Button}" BasedOn="{StaticResource DashboardServiceTileStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsOpen, ElementName=OfficialAccountsPopup}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource App.Brush.Accent.Subtle}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
                     <Grid>
                         <materialDesign:PackIcon Kind="MenuUp"
                                                  Width="12"

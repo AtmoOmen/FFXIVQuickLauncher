@@ -115,8 +115,7 @@
                     <TextBlock Text="备注" FontSize="14" FontWeight="Bold" Margin="0,0,0,8" />
                     <TextBox Text="{Binding UserDefinedName, UpdateSourceTrigger=PropertyChanged}"
                              materialDesign:HintAssist.Hint="留空时将显示原始账号名"
-                             materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
-                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             Style="{StaticResource AppOutlinedTextBoxStyle}"
                              Margin="0,0,0,24" />
 
                     <TextBlock Text="头像" FontSize="14" FontWeight="Bold" Margin="0,0,0,8" />
