@@ -81,6 +81,7 @@
                 <Setter Property="IsReadOnly" Value="True" />
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
                 <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius" Value="{StaticResource App.Radius.Control}" />
+                <Setter Property="materialDesign:HintAssist.Background" Value="{DynamicResource MaterialDesign.Brush.Surface}" />
             </Style>
 
             <Style x:Key="RotationDaysTextBoxStyle" TargetType="TextBox"
@@ -230,6 +231,7 @@
 
                                     <ComboBox Grid.Column="0"
                                               materialDesign:HintAssist.Hint="选择预设"
+                                              materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Surface}"
                                               materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                                               Style="{StaticResource MaterialDesignOutlinedComboBox}"
                                               DisplayMemberPath="DisplayName"
@@ -240,6 +242,7 @@
 
                                     <TextBox Grid.Column="2"
                                              materialDesign:HintAssist.Hint="显示名称"
+                                             materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Surface}"
                                              materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                                              Style="{StaticResource MaterialDesignOutlinedTextBox}"
                                              IsEnabled="{Binding CanSelectPreset}"
@@ -297,6 +300,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0" materialDesign:HintAssist.Hint="设备 ID (Device ID)"
+                                             materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Surface}"
                                              materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                                              Style="{StaticResource MaterialDesignOutlinedTextBox}"
                                              Text="{Binding DeviceID, UpdateSourceTrigger=LostFocus}" />
@@ -317,6 +321,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0" materialDesign:HintAssist.Hint="MAC 地址 (MAC Address)"
+                                             materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Surface}"
                                              materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                                              Style="{StaticResource MaterialDesignOutlinedTextBox}"
                                              Text="{Binding MacAddress, UpdateSourceTrigger=LostFocus}" />
@@ -375,6 +380,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0" materialDesign:HintAssist.Hint="主机名 (Host Name)"
+                                             materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Surface}"
                                              materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                                              Style="{StaticResource MaterialDesignOutlinedTextBox}"
                                              Text="{Binding HostName, UpdateSourceTrigger=LostFocus}" />

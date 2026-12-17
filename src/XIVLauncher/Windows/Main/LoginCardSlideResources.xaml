@@ -5,10 +5,10 @@
     <!-- 菜单样式 -->
     <Style x:Key="LoginActionContextMenuStyle"
            TargetType="{x:Type ContextMenu}"
-           BasedOn="{StaticResource MaterialDesignContextMenu}" />
+           BasedOn="{StaticResource {x:Type ContextMenu}}" />
     <Style x:Key="LoginActionMenuItemStyle"
            TargetType="{x:Type MenuItem}"
-           BasedOn="{StaticResource MaterialDesignMenuItem}" />
+           BasedOn="{StaticResource ContextMenuItemStyle}" />
 
     <!-- 顶栏工具按钮 -->
     <Style x:Key="HeaderUtilityButtonStyle"

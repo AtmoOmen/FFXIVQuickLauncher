@@ -308,11 +308,10 @@
 
                 <ListView.ContextMenu>
                     <ContextMenu Language="zh-CN"
-                                 Closed="AccountListViewContextMenu_OnClosed"
-                                 Style="{StaticResource MaterialDesignContextMenu}">
+                                 Closed="AccountListViewContextMenu_OnClosed">
                         <ContextMenu.Resources>
                             <Style TargetType="{x:Type MenuItem}"
-                                   BasedOn="{StaticResource MaterialDesignMenuItem}">
+                                   BasedOn="{StaticResource ContextMenuItemStyle}">
                                 <Setter Property="Height" Value="36" />
                                 <Setter Property="Foreground"
                                         Value="{DynamicResource MaterialDesign.Brush.Foreground}" />

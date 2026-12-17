@@ -565,7 +565,7 @@
                                                   SelectedItem="{Binding SelectedCredTypeOption}">
                                             <ComboBox.ItemContainerStyle>
                                                 <Style TargetType="ComboBoxItem"
-                                                       BasedOn="{StaticResource MaterialDesignComboBoxItemStyle}">
+                                                       BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                     <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
                                                 </Style>
                                             </ComboBox.ItemContainerStyle>
@@ -665,12 +665,7 @@
                                                       PreviewMouseRightButtonDown="CompanionAppListView_OnPreviewMouseRightButtonDown"
                                                       SelectedItem="{Binding SelectedCompanionAppEntry}">
                                                 <ListView.ContextMenu>
-                                                    <ContextMenu StaysOpen="True"
-                                                                 Style="{StaticResource MaterialDesignContextMenu}">
-                                                        <ContextMenu.Resources>
-                                                            <Style TargetType="{x:Type MenuItem}"
-                                                                   BasedOn="{StaticResource MaterialDesignMenuItem}" />
-                                                        </ContextMenu.Resources>
+                                                    <ContextMenu StaysOpen="True">
                                                         <MenuItem Command="{Binding RemoveSelectedCompanionAppCommand}"
                                                                   Header="移除" />
                                                     </ContextMenu>

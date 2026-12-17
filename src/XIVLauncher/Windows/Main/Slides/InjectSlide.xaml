@@ -20,6 +20,7 @@
                       Style="{StaticResource MaterialDesignOutlinedComboBox}"
                       materialDesign:TextFieldAssist.TextFieldCornerRadius="{StaticResource App.Radius.Control}"
                       materialDesign:HintAssist.Hint="{Binding InjectPage.ProcessSelectionHint}"
+                      materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Card.Background}"
                       ItemsSource="{Binding InjectPage.FFXIVProcesses}"
                       SelectedItem="{Binding InjectPage.SelectedProcess}"
                       Margin="0,0,0,20">
