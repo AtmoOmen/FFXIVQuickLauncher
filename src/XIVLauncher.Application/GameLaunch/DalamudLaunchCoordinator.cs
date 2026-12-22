@@ -37,17 +37,27 @@ public sealed class DalamudLaunchCoordinator
         try
         {
             dalamudService.EnsureCompatibility();
-            return new DalamudCompatibilityOutcome(true, null);
+            return new DalamudCompatibilityOutcome(true, null, DalamudCompatibilityFailureKind.None);
         }
         catch (IDalamudCompatibilityCheck.NoRedistsException ex)
         {
             Log.Error(ex, "[Dalamud] 未找到 Dalamud 所需的 Redists");
-            return new DalamudCompatibilityOutcome(false, "Dalamud 需要安装 Microsoft Visual C++ 2015-2019 Redistributable, 请前往微软官网下载并安装");
+            return new DalamudCompatibilityOutcome
+            (
+                false,
+                "Dalamud 需要安装 Microsoft Visual C++ 2015-2022 Redistributable, 请前往微软官网下载并安装",
+                DalamudCompatibilityFailureKind.MissingRedists
+            );
         }
         catch (IDalamudCompatibilityCheck.ArchitectureNotSupportedException ex)
         {
             Log.Error(ex, "[Dalamud] 不受支持的本地环境架构");
-            return new DalamudCompatibilityOutcome(false, "Dalamud 仅支持 64 位 Windows\n若本机为 ARM 架构, 请检查是否已为 XIVLauncher 启用 64 位模拟器");
+            return new DalamudCompatibilityOutcome
+            (
+                false,
+                "Dalamud 仅支持 64 位 Windows\n若本机为 ARM 架构, 请检查是否已为 XIVLauncher 启用 64 位模拟器",
+                DalamudCompatibilityFailureKind.UnsupportedArchitecture
+            );
         }
     }
 

@@ -5,7 +5,8 @@ namespace XIVLauncher.Windows.Presenters;
 
 internal sealed class WPFGameInjectionPresenter
 (
-    IDialogService dialogService
+    IDialogService         dialogService,
+    IExternalLaunchService externalLaunchService
 ) : IGameInjectionPresenter
 {
     public Task ShowMessageAsync
@@ -20,6 +21,13 @@ internal sealed class WPFGameInjectionPresenter
             GameLaunchMessageKind.Error   => dialogService.ShowErrorAsync(message, title),
             _                             => dialogService.ShowInfoAsync(message, title)
         };
+
+    public Task ShowMissingRedistsWarningAsync
+    (
+        string title,
+        string message
+    ) =>
+        DalamudRedistsDialog.ShowMissingRedistsWarningAsync(dialogService, externalLaunchService, title, message);
 
     public Task ShowWarningAsync
     (

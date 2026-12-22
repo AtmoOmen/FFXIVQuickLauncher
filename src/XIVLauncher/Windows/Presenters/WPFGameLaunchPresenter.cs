@@ -9,9 +9,10 @@ namespace XIVLauncher.Windows.Presenters;
 
 internal sealed class WPFGameLaunchPresenter
 (
-    IUIDispatcher       dispatcher,
-    IDialogService      dialogService,
-    IDiagnosticsService diagnosticsService
+    IUIDispatcher          dispatcher,
+    IDialogService         dialogService,
+    IDiagnosticsService    diagnosticsService,
+    IExternalLaunchService externalLaunchService
 ) : IGameLaunchPresenter
 {
     public MainWindowViewModel? Host { get; set; }
@@ -28,6 +29,13 @@ internal sealed class WPFGameLaunchPresenter
             GameLaunchMessageKind.Error   => dialogService.ShowErrorAsync(message, title),
             _                             => dialogService.ShowInfoAsync(message, title)
         };
+
+    public Task ShowMissingRedistsWarningAsync
+    (
+        string title,
+        string message
+    ) =>
+        DalamudRedistsDialog.ShowMissingRedistsWarningAsync(dialogService, externalLaunchService, title, message);
 
     public Task<bool> ConfirmGamePatchInstallAsync() =>
         dialogService.ConfirmAsync

@@ -9,6 +9,12 @@ public interface IGameLaunchPresenter
         GameLaunchMessageKind kind
     );
 
+    Task ShowMissingRedistsWarningAsync
+    (
+        string title,
+        string message
+    );
+
     Task<bool> ConfirmGamePatchInstallAsync();
 
     Task<bool> ConfirmContinueWithoutDalamudAsync

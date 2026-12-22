@@ -9,6 +9,12 @@ public interface IGameInjectionPresenter
         GameLaunchMessageKind kind
     );
 
+    Task ShowMissingRedistsWarningAsync
+    (
+        string title,
+        string message
+    );
+
     Task ShowWarningAsync
     (
         string message

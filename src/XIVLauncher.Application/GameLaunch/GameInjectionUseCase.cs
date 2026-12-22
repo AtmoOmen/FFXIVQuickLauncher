@@ -61,12 +61,23 @@ public sealed class GameInjectionUseCase
         {
             if (!string.IsNullOrEmpty(compatibilityOutcome.ErrorMessage))
             {
-                await presenter.ShowMessageAsync
-                (
-                    AppBranding.LAUNCHER_TITLE,
-                    compatibilityOutcome.ErrorMessage,
-                    GameLaunchMessageKind.Warning
-                ).ConfigureAwait(false);
+                if (compatibilityOutcome.FailureKind == DalamudCompatibilityFailureKind.MissingRedists)
+                {
+                    await presenter.ShowMissingRedistsWarningAsync
+                    (
+                        AppBranding.LAUNCHER_TITLE,
+                        compatibilityOutcome.ErrorMessage
+                    ).ConfigureAwait(false);
+                }
+                else
+                {
+                    await presenter.ShowMessageAsync
+                    (
+                        AppBranding.LAUNCHER_TITLE,
+                        compatibilityOutcome.ErrorMessage,
+                        GameLaunchMessageKind.Warning
+                    ).ConfigureAwait(false);
+                }
             }
 
             return false;
