@@ -42,7 +42,7 @@ public sealed class GamePatchMetadataClient : IDisposable
         Log.Information("[V3Patch] 正在构建更新计划, 当前游戏版本 {CurrentGameVersion}, 强制更新 {ForceUpdate}", normalizedGameVersion, forceUpdate);
         var targetArea                  = GetTargetArea(remoteVersion);
         var minimumSupportedDataVersion = ResolveMinimumSupportedDataVersion(targetArea);
-        var (currentVersion, _)         = ResolveLocalVersion(normalizedGameVersion, remoteVersion);
+        var (currentVersion, _) = ResolveLocalVersion(normalizedGameVersion, remoteVersion);
 
         if (string.IsNullOrWhiteSpace(currentVersion))
             throw new UnsupportedGameVersionException(CreateUnsupportedVersionMessage(normalizedGameVersion, minimumSupportedDataVersion));
@@ -240,8 +240,12 @@ public sealed class GamePatchMetadataClient : IDisposable
             return (string.Empty, string.Empty);
 
         var matchedPackage = remoteVersion.Packages.FirstOrDefault(package => IsMatchingGameVersion(package.VersionView, normalizedGameVersion));
-        return matchedPackage != null ?
-                   (matchedPackage.To, NormalizeVersionView(matchedPackage.VersionView)) :
+        if (matchedPackage != null)
+            return (matchedPackage.To, NormalizeVersionView(matchedPackage.VersionView));
+
+        var matchedArea = remoteVersion.Areas.FirstOrDefault(area => IsMatchingGameVersion(area.View, normalizedGameVersion));
+        return matchedArea != null ?
+                   (matchedArea.Must, NormalizeVersionView(matchedArea.View)) :
                    (string.Empty, normalizedGameVersion);
     }
 

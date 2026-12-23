@@ -15,8 +15,14 @@
 #define XDELTA_BRIDGE_SOURCE_BLOCK_SIZE (1U << 20)
 #define XDELTA_BRIDGE_MD5_SIZE 16
 #define XDELTA_BRIDGE_OUTPUT_BUFFER_SIZE (4U << 20)
+#define XDELTA_BRIDGE_JOURNAL_BUFFER_SIZE (1U << 20)
 #define XDELTA_BRIDGE_MIN_IN_PLACE_FILE_SIZE (1ULL << 20)
-#define XDELTA_BRIDGE_MAX_IN_PLACE_CHANGED_BYTES (32ULL << 20)
+#define XDELTA_BRIDGE_MAX_IN_PLACE_CHANGED_BYTES (256ULL << 20)
+#define XDELTA_BRIDGE_FREE_SPACE_RESERVE (16ULL << 20)
+
+#define XDELTA_JOURNAL_MAGIC_PENDING 0x504C414E524A4458ULL
+#define XDELTA_JOURNAL_MAGIC_READY   0x314C414E524A4458ULL
+#define XDELTA_JOURNAL_SUFFIX        L".xdjournal.tmp"
 
 #define XDELTA_FLAG_ALLOW_IN_PLACE (1U << 0)
 #define XDELTA_FLAG_COMPUTE_MD5 (1U << 1)
@@ -63,6 +69,28 @@ typedef struct {
     uint64_t size;
     uint64_t position;
 } xdelta_bridge_cursor;
+
+typedef struct {
+    HANDLE         handle;
+    HANDLE         mapping;
+    const uint8_t* mapped_view;
+    xoff_t         file_size;
+    uint8_t*       block;
+    xoff_t         cached_blkno;
+    int            cached_valid;
+} xdelta_bridge_source_reader;
+
+typedef struct {
+    uint64_t magic;
+    uint64_t orig_size;
+    uint64_t target_size;
+    uint64_t record_count;
+} xdelta_journal_header;
+
+typedef struct {
+    uint64_t offset;
+    uint64_t length;
+} xdelta_journal_record_header;
 
 typedef struct {
     xoff_t offset;
@@ -204,6 +232,430 @@ static int seek_end_of_file(HANDLE handle, xoff_t size)
     }
 
     return SetEndOfFile(handle) ? 0 : EIO;
+}
+
+static void clear_readonly_attribute(const wchar_t* path)
+{
+    DWORD attrs;
+
+    if (path == NULL) {
+        return;
+    }
+
+    attrs = GetFileAttributesW(path);
+    if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_READONLY) != 0) {
+        SetFileAttributesW(path, attrs & ~FILE_ATTRIBUTE_READONLY);
+    }
+}
+
+static void source_reader_init(xdelta_bridge_source_reader* reader, HANDLE handle, xoff_t file_size)
+{
+    memset(reader, 0, sizeof(*reader));
+    reader->handle = handle;
+    reader->file_size = file_size;
+
+    if (handle != INVALID_HANDLE_VALUE && file_size > 0) {
+        HANDLE mapping = CreateFileMappingW(handle, NULL, PAGE_READONLY, 0, 0, NULL);
+
+        if (mapping != NULL) {
+            const uint8_t* view = (const uint8_t*)MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0);
+
+            if (view != NULL) {
+                reader->mapping = mapping;
+                reader->mapped_view = view;
+            } else {
+                CloseHandle(mapping);
+            }
+        }
+    }
+}
+
+static void source_reader_destroy(xdelta_bridge_source_reader* reader)
+{
+    if (reader->mapped_view != NULL) {
+        UnmapViewOfFile(reader->mapped_view);
+        reader->mapped_view = NULL;
+    }
+
+    if (reader->mapping != NULL) {
+        CloseHandle(reader->mapping);
+        reader->mapping = NULL;
+    }
+
+    if (reader->block != NULL) {
+        free(reader->block);
+        reader->block = NULL;
+    }
+
+    reader->cached_valid = 0;
+}
+
+static int source_reader_read(xdelta_bridge_source_reader* reader, xoff_t offset, uint8_t* dst, size_t size)
+{
+    size_t remaining = size;
+    size_t dst_offset = 0;
+    xoff_t cur_offset = offset;
+
+    if (size == 0) {
+        return 0;
+    }
+
+    if (reader->mapped_view != NULL) {
+        memcpy(dst, reader->mapped_view + (size_t)offset, size);
+        return 0;
+    }
+
+    if (reader->block == NULL) {
+        reader->block = (uint8_t*)malloc(XDELTA_BRIDGE_SOURCE_BLOCK_SIZE);
+        if (reader->block == NULL) {
+            return EIO;
+        }
+    }
+
+    while (remaining > 0) {
+        xoff_t blkno = cur_offset / (xoff_t)XDELTA_BRIDGE_SOURCE_BLOCK_SIZE;
+        size_t in_block = (size_t)(cur_offset % (xoff_t)XDELTA_BRIDGE_SOURCE_BLOCK_SIZE);
+        xoff_t blk_start = blkno * (xoff_t)XDELTA_BRIDGE_SOURCE_BLOCK_SIZE;
+        xoff_t blk_avail = reader->file_size - blk_start;
+        size_t blk_len = (size_t)(blk_avail > (xoff_t)XDELTA_BRIDGE_SOURCE_BLOCK_SIZE ? XDELTA_BRIDGE_SOURCE_BLOCK_SIZE : blk_avail);
+        size_t chunk;
+
+        if (!reader->cached_valid || reader->cached_blkno != blkno) {
+            if (read_at(reader->handle, blk_start, reader->block, blk_len) != 0) {
+                return EIO;
+            }
+
+            reader->cached_blkno = blkno;
+            reader->cached_valid = 1;
+        }
+
+        if (in_block >= blk_len) {
+            return EIO;
+        }
+
+        chunk = xd3_min(remaining, blk_len - in_block);
+        memcpy(dst + dst_offset, reader->block + in_block, chunk);
+        dst_offset += chunk;
+        cur_offset += (xoff_t)chunk;
+        remaining -= chunk;
+    }
+
+    return 0;
+}
+
+static wchar_t* build_journal_path(const wchar_t* target_path_wide)
+{
+    size_t base_len = wcslen(target_path_wide);
+    size_t suffix_len = wcslen(XDELTA_JOURNAL_SUFFIX);
+    wchar_t* journal_path = (wchar_t*)malloc((base_len + suffix_len + 1) * sizeof(wchar_t));
+
+    if (journal_path == NULL) {
+        return NULL;
+    }
+
+    memcpy(journal_path, target_path_wide, base_len * sizeof(wchar_t));
+    memcpy(journal_path + base_len, XDELTA_JOURNAL_SUFFIX, (suffix_len + 1) * sizeof(wchar_t));
+    return journal_path;
+}
+
+static int read_exact(HANDLE handle, uint8_t* data, size_t size)
+{
+    size_t read_total = 0;
+
+    while (read_total < size) {
+        DWORD chunk = (DWORD)xd3_min(size - read_total, (size_t)0x40000000U);
+        DWORD read = 0;
+
+        if (!ReadFile(handle, data + read_total, chunk, &read, NULL) || read == 0) {
+            return EIO;
+        }
+
+        read_total += read;
+    }
+
+    return 0;
+}
+
+static int recover_journal_if_present(const wchar_t* target_path_wide)
+{
+    wchar_t* journal_path;
+    HANDLE journal_handle = INVALID_HANDLE_VALUE;
+    HANDLE target_handle = INVALID_HANDLE_VALUE;
+    xdelta_journal_header header;
+    uint8_t* buffer = NULL;
+    uint64_t index;
+    int result = 0;
+
+    journal_path = build_journal_path(target_path_wide);
+    if (journal_path == NULL) {
+        return EIO;
+    }
+
+    if (GetFileAttributesW(journal_path) == INVALID_FILE_ATTRIBUTES) {
+        free(journal_path);
+        return 0;
+    }
+
+    journal_handle = CreateFileW(journal_path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    if (journal_handle == INVALID_HANDLE_VALUE) {
+        free(journal_path);
+        return EIO;
+    }
+
+    memset(&header, 0, sizeof(header));
+    if (read_exact(journal_handle, (uint8_t*)&header, sizeof(header)) != 0 || header.magic != XDELTA_JOURNAL_MAGIC_READY) {
+        CloseHandle(journal_handle);
+        DeleteFileW(journal_path);
+        free(journal_path);
+        return 0;
+    }
+
+    clear_readonly_attribute(target_path_wide);
+
+    target_handle = CreateFileW(target_path_wide, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (target_handle == INVALID_HANDLE_VALUE) {
+        result = EIO;
+        goto cleanup;
+    }
+
+    buffer = (uint8_t*)malloc(XDELTA_BRIDGE_JOURNAL_BUFFER_SIZE);
+    if (buffer == NULL) {
+        result = EIO;
+        goto cleanup;
+    }
+
+    for (index = 0; index < header.record_count; index++) {
+        xdelta_journal_record_header rec;
+        LARGE_INTEGER position;
+        uint64_t remaining;
+
+        if (read_exact(journal_handle, (uint8_t*)&rec, sizeof(rec)) != 0) {
+            result = EIO;
+            goto cleanup;
+        }
+
+        position.QuadPart = (LONGLONG)rec.offset;
+        if (!SetFilePointerEx(target_handle, position, NULL, FILE_BEGIN)) {
+            result = EIO;
+            goto cleanup;
+        }
+
+        remaining = rec.length;
+        while (remaining > 0) {
+            size_t chunk = (size_t)xd3_min(remaining, (uint64_t)XDELTA_BRIDGE_JOURNAL_BUFFER_SIZE);
+
+            if (read_exact(journal_handle, buffer, chunk) != 0 || write_all(target_handle, buffer, chunk) != 0) {
+                result = EIO;
+                goto cleanup;
+            }
+
+            remaining -= chunk;
+        }
+    }
+
+    if (seek_end_of_file(target_handle, (xoff_t)header.orig_size) != 0 || !FlushFileBuffers(target_handle)) {
+        result = EIO;
+        goto cleanup;
+    }
+
+cleanup:
+    free(buffer);
+
+    if (target_handle != INVALID_HANDLE_VALUE) {
+        CloseHandle(target_handle);
+    }
+
+    if (journal_handle != INVALID_HANDLE_VALUE) {
+        CloseHandle(journal_handle);
+    }
+
+    if (result == 0) {
+        DeleteFileW(journal_path);
+    }
+
+    free(journal_path);
+    return result;
+}
+
+static int write_undo_journal
+(
+    const wchar_t*                   target_path_wide,
+    const wchar_t*                   journal_path_wide,
+    xoff_t                           orig_size,
+    uint64_t                         target_size,
+    const xdelta_bridge_change_list* changes
+)
+{
+    HANDLE target_handle = INVALID_HANDLE_VALUE;
+    HANDLE journal_handle = INVALID_HANDLE_VALUE;
+    uint8_t* buffer = NULL;
+    xdelta_journal_header header;
+    uint32_t index;
+    uint64_t record_count = 0;
+    LARGE_INTEGER zero_pos;
+    int result = 0;
+
+    for (index = 0; index < changes->count; index++) {
+        if ((uint64_t)changes->items[index].offset < (uint64_t)orig_size && changes->items[index].length > 0) {
+            record_count++;
+        }
+    }
+
+    target_handle = CreateFileW(target_path_wide, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (target_handle == INVALID_HANDLE_VALUE) {
+        return EIO;
+    }
+
+    journal_handle = CreateFileW(journal_path_wide, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    if (journal_handle == INVALID_HANDLE_VALUE) {
+        CloseHandle(target_handle);
+        return EIO;
+    }
+
+    buffer = (uint8_t*)malloc(XDELTA_BRIDGE_JOURNAL_BUFFER_SIZE);
+    if (buffer == NULL) {
+        result = EIO;
+        goto cleanup;
+    }
+
+    header.magic = XDELTA_JOURNAL_MAGIC_PENDING;
+    header.orig_size = (uint64_t)orig_size;
+    header.target_size = target_size;
+    header.record_count = record_count;
+
+    if (write_all(journal_handle, (const uint8_t*)&header, sizeof(header)) != 0) {
+        result = EIO;
+        goto cleanup;
+    }
+
+    for (index = 0; index < changes->count; index++) {
+        const xdelta_bridge_change* change = &changes->items[index];
+        uint64_t start = (uint64_t)change->offset;
+        uint64_t clamped_len;
+        uint64_t remaining;
+        xoff_t read_pos;
+        xdelta_journal_record_header rec;
+
+        if (start >= (uint64_t)orig_size || change->length == 0) {
+            continue;
+        }
+
+        clamped_len = xd3_min((uint64_t)change->length, (uint64_t)orig_size - start);
+        rec.offset = start;
+        rec.length = clamped_len;
+
+        if (write_all(journal_handle, (const uint8_t*)&rec, sizeof(rec)) != 0) {
+            result = EIO;
+            goto cleanup;
+        }
+
+        read_pos = (xoff_t)start;
+        remaining = clamped_len;
+
+        while (remaining > 0) {
+            size_t chunk = (size_t)xd3_min(remaining, (uint64_t)XDELTA_BRIDGE_JOURNAL_BUFFER_SIZE);
+
+            if (read_at(target_handle, read_pos, buffer, chunk) != 0 || write_all(journal_handle, buffer, chunk) != 0) {
+                result = EIO;
+                goto cleanup;
+            }
+
+            read_pos += (xoff_t)chunk;
+            remaining -= chunk;
+        }
+    }
+
+    if (!FlushFileBuffers(journal_handle)) {
+        result = EIO;
+        goto cleanup;
+    }
+
+    zero_pos.QuadPart = 0;
+    header.magic = XDELTA_JOURNAL_MAGIC_READY;
+
+    if (!SetFilePointerEx(journal_handle, zero_pos, NULL, FILE_BEGIN) ||
+        write_all(journal_handle, (const uint8_t*)&header.magic, sizeof(header.magic)) != 0 ||
+        !FlushFileBuffers(journal_handle)) {
+        result = EIO;
+        goto cleanup;
+    }
+
+cleanup:
+    free(buffer);
+
+    if (journal_handle != INVALID_HANDLE_VALUE) {
+        CloseHandle(journal_handle);
+    }
+
+    if (target_handle != INVALID_HANDLE_VALUE) {
+        CloseHandle(target_handle);
+    }
+
+    if (result != 0) {
+        DeleteFileW(journal_path_wide);
+    }
+
+    return result;
+}
+
+static int check_in_place_disk_space
+(
+    const wchar_t*                   target_path_wide,
+    xoff_t                           source_size,
+    uint64_t                         target_size,
+    const xdelta_bridge_change_list* changes
+)
+{
+    uint64_t journal_bytes = sizeof(xdelta_journal_header);
+    uint64_t growth_bytes = target_size > (uint64_t)source_size ? (target_size - (uint64_t)source_size) : 0;
+    uint64_t required_bytes;
+    uint32_t index;
+    const wchar_t* last_slash;
+    const wchar_t* last_backslash;
+    const wchar_t* sep;
+    wchar_t* dir_path = NULL;
+    ULARGE_INTEGER free_bytes;
+
+    for (index = 0; index < changes->count; index++) {
+        uint64_t start = (uint64_t)changes->items[index].offset;
+
+        if (start < (uint64_t)source_size && changes->items[index].length > 0) {
+            uint64_t clamped = xd3_min((uint64_t)changes->items[index].length, (uint64_t)source_size - start);
+            journal_bytes += sizeof(xdelta_journal_record_header) + clamped;
+        }
+    }
+
+    required_bytes = journal_bytes + growth_bytes + XDELTA_BRIDGE_FREE_SPACE_RESERVE;
+
+    last_slash = wcsrchr(target_path_wide, L'/');
+    last_backslash = wcsrchr(target_path_wide, L'\\');
+    sep = last_backslash > last_slash ? last_backslash : last_slash;
+
+    if (sep != NULL) {
+        size_t dir_len = (size_t)(sep - target_path_wide) + 1;
+        dir_path = (wchar_t*)malloc((dir_len + 1) * sizeof(wchar_t));
+        if (dir_path == NULL) {
+            return EIO;
+        }
+
+        memcpy(dir_path, target_path_wide, dir_len * sizeof(wchar_t));
+        dir_path[dir_len] = L'\0';
+    }
+
+    free_bytes.QuadPart = 0;
+    if (GetDiskFreeSpaceExW(dir_path != NULL ? dir_path : target_path_wide, &free_bytes, NULL, NULL)) {
+        free(dir_path);
+
+        if (free_bytes.QuadPart < required_bytes) {
+            set_last_error_message("insufficient disk space for in-place patch");
+            return ENOSPC;
+        }
+
+        return 0;
+    }
+
+    free(dir_path);
+    return 0;
 }
 
 static void xdelta_bridge_md5_end(xdelta_bridge_md5* ctx)
@@ -442,23 +894,87 @@ static int decode_address(xdelta_bridge_cursor* cursor, uint64_t here, uint8_t m
     return 0;
 }
 
-static int decode_window
+static int is_single_copy_identity_window
 (
-    const uint8_t* data_section,
-    uint64_t       data_length,
     const uint8_t* inst_section,
     uint64_t       inst_length,
     const uint8_t* addr_section,
     uint64_t       addr_length,
     uint8_t        win_indicator,
+    uint64_t       data_length,
     xoff_t         src_pos,
     xoff_t         src_size,
-    xoff_t         source_size,
     xoff_t         dst_offset,
-    HANDLE         source_handle,
-    uint8_t*       out,
-    xoff_t         target_size,
-    int*           is_identity
+    xoff_t         target_size
+)
+{
+    const xdelta_bridge_instruction* table;
+    const xdelta_bridge_instruction* entry;
+    xdelta_bridge_cursor inst_cursor;
+    xdelta_bridge_cursor addr_cursor;
+    uint64_t copy_size;
+    uint64_t copy_addr;
+
+    if ((win_indicator & VCD_SOURCE) == 0 ||
+        data_length != 0 ||
+        src_size != target_size ||
+        src_pos != dst_offset ||
+        inst_length == 0 ||
+        addr_length == 0) {
+        return 0;
+    }
+
+    table = get_code_table();
+    entry = &table[inst_section[0]];
+
+    if (entry->type1 != XDELTA_INSTR_COPY || entry->type2 != XDELTA_INSTR_NOOP || entry->mode1 != 0) {
+        return 0;
+    }
+
+    inst_cursor.data = inst_section;
+    inst_cursor.size = inst_length;
+    inst_cursor.position = 1;
+
+    if (entry->size1 != 0) {
+        copy_size = entry->size1;
+    } else {
+        if (cursor_read_varint(&inst_cursor, &copy_size) != 0) {
+            return 0;
+        }
+    }
+
+    if (inst_cursor.position != inst_length || copy_size != (uint64_t)target_size) {
+        return 0;
+    }
+
+    addr_cursor.data = addr_section;
+    addr_cursor.size = addr_length;
+    addr_cursor.position = 0;
+
+    if (cursor_read_varint(&addr_cursor, &copy_addr) != 0) {
+        return 0;
+    }
+
+    return addr_cursor.position == addr_length && copy_addr == 0;
+}
+
+static int decode_window
+(
+    const uint8_t*               data_section,
+    uint64_t                     data_length,
+    const uint8_t*               inst_section,
+    uint64_t                     inst_length,
+    const uint8_t*               addr_section,
+    uint64_t                     addr_length,
+    uint8_t                      win_indicator,
+    xoff_t                       src_pos,
+    xoff_t                       src_size,
+    xoff_t                       source_size,
+    xoff_t                       dst_offset,
+    xdelta_bridge_source_reader* source_reader,
+    uint8_t*                     out,
+    xoff_t                       target_size,
+    int*                         is_identity
 )
 {
     xdelta_bridge_cursor data_cursor;
@@ -587,7 +1103,7 @@ static int decode_window
                     }
 
                     if (out != NULL) {
-                        if (read_at(source_handle, absolute_source, out + produced, (size_t)src_part) != 0) {
+                        if (source_reader_read(source_reader, absolute_source, out + produced, (size_t)src_part) != 0) {
                             return EIO;
                         }
 
@@ -683,17 +1199,17 @@ static int append_change(xdelta_bridge_change_list* list, xoff_t offset, uint32_
 
 static int analyze_in_place
 (
-    const uint8_t*              delta_data,
-    size_t                      delta_size,
-    HANDLE                      source_handle,
-    xoff_t                      source_size,
-    xdelta_bridge_change_list*  changes,
-    xdelta_apply_stats*         stats
+    const uint8_t*               delta_data,
+    size_t                       delta_size,
+    xdelta_bridge_source_reader* source_reader,
+    xdelta_bridge_change_list*   changes,
+    xdelta_apply_stats*          stats
 )
 {
     xdelta_bridge_cursor cursor;
     uint8_t header_indicator;
     xoff_t dst_offset = 0;
+    xoff_t source_size = source_reader->file_size;
 
     cursor.data = delta_data;
     cursor.size = delta_size;
@@ -820,27 +1336,43 @@ static int analyze_in_place
             return XD3_UNIMPLEMENTED;
         }
 
-        ret = decode_window
-        (
-            data_section,
-            data_length,
-            inst_section,
-            inst_length,
-            addr_section,
-            addr_length,
-            win_indicator,
-            (xoff_t)src_pos,
-            (xoff_t)src_size,
-            source_size,
-            dst_offset,
-            source_handle,
-            NULL,
-            (xoff_t)target_size,
-            &is_identity
-        );
+        if (is_single_copy_identity_window
+            (
+                inst_section,
+                inst_length,
+                addr_section,
+                addr_length,
+                win_indicator,
+                data_length,
+                (xoff_t)src_pos,
+                (xoff_t)src_size,
+                dst_offset,
+                (xoff_t)target_size
+            )) {
+            is_identity = 1;
+        } else {
+            ret = decode_window
+            (
+                data_section,
+                data_length,
+                inst_section,
+                inst_length,
+                addr_section,
+                addr_length,
+                win_indicator,
+                (xoff_t)src_pos,
+                (xoff_t)src_size,
+                source_size,
+                dst_offset,
+                source_reader,
+                NULL,
+                (xoff_t)target_size,
+                &is_identity
+            );
 
-        if (ret != 0) {
-            return ret;
+            if (ret != 0) {
+                return ret;
+            }
         }
 
         stats->total_windows++;
@@ -865,7 +1397,7 @@ static int analyze_in_place
                 (xoff_t)src_size,
                 source_size,
                 dst_offset,
-                source_handle,
+                source_reader,
                 buffer,
                 (xoff_t)target_size,
                 &is_identity
@@ -920,10 +1452,14 @@ static int analyze_in_place
     return 0;
 }
 
-static int apply_changes(HANDLE handle, xoff_t final_size, const xdelta_bridge_change_list* changes, uint64_t written_total, xdelta_progress_callback progress_cb, void* user_data)
+static int apply_changes(HANDLE handle, xoff_t source_size, xoff_t final_size, const xdelta_bridge_change_list* changes, uint64_t written_total, xdelta_progress_callback progress_cb, void* user_data)
 {
     uint32_t index;
     uint64_t processed = 0;
+
+    if (final_size > source_size && seek_end_of_file(handle, final_size) != 0) {
+        return EIO;
+    }
 
     for (index = 0; index < changes->count; index++) {
         const xdelta_bridge_change* change = &changes->items[index];
@@ -950,7 +1486,7 @@ static int apply_changes(HANDLE handle, xoff_t final_size, const xdelta_bridge_c
         return EIO;
     }
 
-    return 0;
+    return FlushFileBuffers(handle) ? 0 : EIO;
 }
 
 static int decode_delta_memory_to_file
@@ -1215,6 +1751,12 @@ int xdelta_apply_patch_utf8
         }
     }
 
+    if (recover_journal_if_present(target_path_wide) != 0) {
+        set_last_error_message("failed to recover interrupted in-place patch journal");
+        result = EIO;
+        goto done;
+    }
+
     if (allow_in_place && !compute_md5 && source_path_wide != NULL && _wcsicmp(source_path_wide, target_path_wide) == 0) {
         xdelta_bridge_change_list changes;
 
@@ -1223,7 +1765,7 @@ int xdelta_apply_patch_utf8
         source_handle = CreateFileW
         (
             source_path_wide,
-            GENERIC_READ | GENERIC_WRITE,
+            GENERIC_READ,
             FILE_SHARE_READ,
             NULL,
             OPEN_EXISTING,
@@ -1234,32 +1776,87 @@ int xdelta_apply_patch_utf8
         if (source_handle != INVALID_HANDLE_VALUE &&
             get_file_size64(source_handle, &source_size) == 0 &&
             (uint64_t)source_size >= XDELTA_BRIDGE_MIN_IN_PLACE_FILE_SIZE) {
+            xdelta_bridge_source_reader source_reader;
             xdelta_apply_stats analysis_stats;
             int analysis;
 
             memset(&analysis_stats, 0, sizeof(analysis_stats));
-            analysis = analyze_in_place(delta_data, delta_size, source_handle, source_size, &changes, &analysis_stats);
+            source_reader_init(&source_reader, source_handle, source_size);
+            analysis = analyze_in_place(delta_data, delta_size, &source_reader, &changes, &analysis_stats);
+            source_reader_destroy(&source_reader);
+
+            CloseHandle(source_handle);
+            source_handle = INVALID_HANDLE_VALUE;
 
             if (analysis == 0) {
-                *stats_out = analysis_stats;
-                result = apply_changes(source_handle, (xoff_t)analysis_stats.total_target_bytes, &changes, analysis_stats.written_bytes, progress_cb, user_data);
+                wchar_t* journal_path_wide = NULL;
+                int space_check;
 
-                if (result != 0) {
-                    set_last_error_message("failed to apply in-place windows");
+                if (changes.count == 0 && analysis_stats.total_target_bytes == (uint64_t)source_size) {
+                    *stats_out = analysis_stats;
+                    free_change_list(&changes);
+                    goto done;
                 }
 
+                space_check = check_in_place_disk_space(target_path_wide, source_size, analysis_stats.total_target_bytes, &changes);
+                if (space_check != 0) {
+                    free_change_list(&changes);
+                    result = space_check;
+                    goto done;
+                }
+
+                journal_path_wide = build_journal_path(target_path_wide);
+                if (journal_path_wide != NULL &&
+                    write_undo_journal(target_path_wide, journal_path_wide, source_size, analysis_stats.total_target_bytes, &changes) == 0) {
+                    clear_readonly_attribute(target_path_wide);
+
+                    source_handle = CreateFileW
+                    (
+                        target_path_wide,
+                        GENERIC_READ | GENERIC_WRITE,
+                        0,
+                        NULL,
+                        OPEN_EXISTING,
+                        FILE_ATTRIBUTE_NORMAL,
+                        NULL
+                    );
+
+                    if (source_handle != INVALID_HANDLE_VALUE) {
+                        *stats_out = analysis_stats;
+                        result = apply_changes(source_handle, source_size, (xoff_t)analysis_stats.total_target_bytes, &changes, analysis_stats.written_bytes, progress_cb, user_data);
+
+                        CloseHandle(source_handle);
+                        source_handle = INVALID_HANDLE_VALUE;
+
+                        if (result == 0) {
+                            DeleteFileW(journal_path_wide);
+                        } else if (recover_journal_if_present(target_path_wide) == 0) {
+                            set_last_error_message("failed to apply in-place windows (rolled back)");
+                        } else {
+                            set_last_error_message("failed to apply in-place windows and rollback failed");
+                        }
+
+                        free(journal_path_wide);
+                        free_change_list(&changes);
+                        goto done;
+                    }
+
+                    DeleteFileW(journal_path_wide);
+                }
+
+                free(journal_path_wide);
                 free_change_list(&changes);
-                goto done;
+                memset(stats_out, 0, sizeof(*stats_out));
+            } else {
+                free_change_list(&changes);
+
+                if (analysis != XDELTA_RESULT_FALLBACK && analysis != XD3_UNIMPLEMENTED && analysis != XD3_INVALID_INPUT && analysis != XD3_TOOFARBACK) {
+                    result = analysis;
+                    goto done;
+                }
+
+                memset(stats_out, 0, sizeof(*stats_out));
             }
-
-            free_change_list(&changes);
-
-            if (analysis != XDELTA_RESULT_FALLBACK && analysis != XD3_UNIMPLEMENTED && analysis != XD3_INVALID_INPUT && analysis != XD3_TOOFARBACK) {
-                result = analysis;
-                goto done;
-            }
-
-            memset(stats_out, 0, sizeof(*stats_out));
         }
 
         if (source_handle != INVALID_HANDLE_VALUE) {

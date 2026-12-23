@@ -83,8 +83,18 @@ internal sealed class NativeXdeltaBridge : IDisposable
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
 
-        if (!allowInPlace && expectedSize > 0)
-            EnsureFreeSpace(targetPath, expectedSize);
+        if (expectedSize > 0)
+        {
+            var requiredSpace = allowInPlace switch
+            {
+                true when File.Exists(targetPath) => Math.Max(0, expectedSize - new FileInfo(targetPath).Length),
+                false                             => expectedSize,
+                _                                 => 0
+            };
+
+            if (requiredSpace > 0)
+                EnsureFreeSpace(targetPath, requiredSpace);
+        }
 
         try
         {
@@ -120,7 +130,10 @@ internal sealed class NativeXdeltaBridge : IDisposable
         }
 
         if (stats.UsedInPlace == 0)
+        {
+            ClearReadOnlyAttribute(targetPath);
             File.Move(tempPath, targetPath, true);
+        }
 
         var appliedInfo = new FileInfo(targetPath);
 
@@ -166,6 +179,20 @@ internal sealed class NativeXdeltaBridge : IDisposable
 
         if (available < expectedSize + FREE_SPACE_RESERVE_BYTES)
             throw new IOException($"磁盘空间不足, 需要 {expectedSize + FREE_SPACE_RESERVE_BYTES} 字节, 可用 {available} 字节, 路径 {root}");
+    }
+
+    private static void ClearReadOnlyAttribute
+    (
+        string path
+    )
+    {
+        if (!File.Exists(path))
+            return;
+
+        var attributes = File.GetAttributes(path);
+
+        if ((attributes & FileAttributes.ReadOnly) != 0)
+            File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
     }
 
     private static void SafeDelete
