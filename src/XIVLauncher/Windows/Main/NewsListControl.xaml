@@ -138,10 +138,6 @@
                 <DataTrigger Binding="{Binding IsFirst}" Value="True">
                     <Setter TargetName="HeaderRoot" Property="Margin" Value="4,2,4,3" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding IsAnnouncement}" Value="False">
-                    <Setter TargetName="HeaderBar" Property="Background"
-                            Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
-                </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
 

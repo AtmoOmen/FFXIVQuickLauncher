@@ -117,10 +117,9 @@ public partial class NewsListControl
             (
                 new NewsSectionHeader
                 {
-                    Title          = "公告",
-                    Subtitle       = "NEWS",
-                    IsAnnouncement = true,
-                    IsFirst        = true
+                    Title    = "公告",
+                    Subtitle = "NEWS",
+                    IsFirst  = true
                 }
             );
 
@@ -136,10 +135,9 @@ public partial class NewsListControl
         (
             new NewsSectionHeader
             {
-                Title          = "资讯",
-                Subtitle       = "TOPICS",
-                IsAnnouncement = false,
-                IsFirst        = announcements.Count == 0
+                Title    = "资讯",
+                Subtitle = "TOPICS",
+                IsFirst  = announcements.Count == 0
             }
         );
 

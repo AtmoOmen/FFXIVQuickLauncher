@@ -9,7 +9,5 @@ public sealed class NewsSectionHeader
 
     public required string Subtitle { get; init; }
 
-    public required bool IsAnnouncement { get; init; }
-
     public required bool IsFirst { get; init; }
 }
