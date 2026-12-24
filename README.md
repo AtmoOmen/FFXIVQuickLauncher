@@ -1,6 +1,6 @@
 <div align="center">
   <h1>XIVLauncherCN (Soil)</h1>
-  <img src="src/XIVLauncher/Resources/logo.png" alt="XIVLauncherCN (Soil) Logo" width="180" />
+  <img src="https://info.atmoomen.top/assets/home/soil-logo.png" alt="XIVLauncherCN (Soil) Logo" width="180" />
 
 
   <p>
