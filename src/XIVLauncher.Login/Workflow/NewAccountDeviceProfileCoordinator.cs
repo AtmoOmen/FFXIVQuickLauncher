@@ -13,6 +13,18 @@ internal sealed class NewAccountDeviceProfileCoordinator
 {
     public DeviceProfilePreparation? Prepare(LoginWorkflowRequest request, ResolvedLoginState resolvedLoginState)
     {
+        if (request.IsTemporaryAccount)
+        {
+            var temporaryDeviceProfile = accountService.ResolveDeviceProfile(resolvedLoginState.Username, resolvedLoginState.AccountType);
+            return new DeviceProfilePreparation
+            (
+                temporaryDeviceProfile,
+                null,
+                false,
+                false
+            );
+        }
+
         var requiresNewAccountDeviceProfileSetup    = request.RequireDeviceProfileSetupForNewLogin && resolvedLoginState.SavedAccount       == null;
         var shouldRequestTemporaryQuickLoginSession = requiresNewAccountDeviceProfileSetup         && resolvedLoginState.RequestedLoginType == LoginType.QRCode;
         var loginQuickLoginEnabled                  = resolvedLoginState.QuickLoginEnabled || shouldRequestTemporaryQuickLoginSession;

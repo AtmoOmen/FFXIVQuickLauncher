@@ -10,6 +10,8 @@ public sealed record GameLaunchOptions
 
     public required GameServerEndpoint ServerEndpoint { get; init; }
 
+    public string? AreaID { get; init; }
+
     public required string AdditionalArguments { get; init; }
 
     public required DirectoryInfo GamePath { get; init; }

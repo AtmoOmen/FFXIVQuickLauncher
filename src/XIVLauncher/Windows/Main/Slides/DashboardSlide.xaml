@@ -68,10 +68,12 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{DynamicResource App.Brush.Hover}" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{DynamicResource App.Brush.Pressed}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -106,10 +108,12 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{DynamicResource App.Brush.Hover}" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{DynamicResource App.Brush.Pressed}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -120,6 +124,18 @@
                                        TextTrimming="CharacterEllipsis"
                                        MaxWidth="226" />
                         </Button>
+
+                        <Border HorizontalAlignment="Center"
+                                Margin="0,4,0,0"
+                                CornerRadius="{StaticResource App.Radius.Badge}"
+                                Padding="8,2"
+                                Background="{DynamicResource App.Brush.Accent.Subtle}"
+                                Visibility="{Binding DashboardPage.IsTemporarySession, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding DashboardPage.TemporarySessionBadgeText}"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
+                        </Border>
                     </StackPanel>
 
                     <Border Height="1" Background="{DynamicResource App.Brush.Divider}" />
@@ -142,7 +158,8 @@
                                 VerticalAlignment="Stretch"
                                 Focusable="False"
                                 Cursor="Hand"
-                                ToolTip="编辑账号信息"
+                                ToolTip="{Binding DashboardPage.AccountProfileToolTip}"
+                                ToolTipService.ShowOnDisabled="True"
                                 Command="{Binding DashboardPage.OpenAccountProfileCommand}">
                             <Button.Template>
                                 <ControlTemplate TargetType="{x:Type Button}">
@@ -166,7 +183,8 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{DynamicResource App.Brush.Hover}" />
                                             <Setter TargetName="Icon" Property="Foreground"
                                                     Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                                             <Setter TargetName="Icon" Property="Opacity" Value="1" />
@@ -175,7 +193,11 @@
                                             <Setter TargetName="Label" Property="Opacity" Value="1" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{DynamicResource App.Brush.Pressed}" />
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Opacity" Value="0.45" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -197,7 +219,8 @@
                                 VerticalAlignment="Stretch"
                                 Focusable="False"
                                 Cursor="Hand"
-                                ToolTip="查看设备信息"
+                                ToolTip="{Binding DashboardPage.DeviceProfileToolTip}"
+                                ToolTipService.ShowOnDisabled="True"
                                 Command="{Binding DashboardPage.OpenDeviceProfileCommand}">
                             <Button.Template>
                                 <ControlTemplate TargetType="{x:Type Button}">
@@ -221,7 +244,8 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{DynamicResource App.Brush.Hover}" />
                                             <Setter TargetName="Icon" Property="Foreground"
                                                     Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                                             <Setter TargetName="Icon" Property="Opacity" Value="1" />
@@ -230,7 +254,11 @@
                                             <Setter TargetName="Label" Property="Opacity" Value="1" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{DynamicResource App.Brush.Pressed}" />
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Opacity" Value="0.45" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -276,7 +304,8 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{DynamicResource App.Brush.Hover}" />
                                             <Setter TargetName="Icon" Property="Foreground"
                                                     Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                                             <Setter TargetName="Icon" Property="Opacity" Value="1" />
@@ -285,7 +314,8 @@
                                             <Setter TargetName="Label" Property="Opacity" Value="1" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
+                                            <Setter TargetName="Bd" Property="Background"
+                                                    Value="{DynamicResource App.Brush.Pressed}" />
                                         </Trigger>
                                         <Trigger Property="IsEnabled" Value="False">
                                             <Setter Property="Opacity" Value="0.45" />
@@ -365,7 +395,8 @@
                                         <Setter TargetName="Bd" Property="Background"
                                                 Value="{DynamicResource App.Brush.OnAccent.Pressed}" />
                                     </Trigger>
-                                    <DataTrigger Binding="{Binding IsOpen, ElementName=LaunchOptionsContextMenu}" Value="True">
+                                    <DataTrigger Binding="{Binding IsOpen, ElementName=LaunchOptionsContextMenu}"
+                                                 Value="True">
                                         <Setter TargetName="Bd" Property="Background"
                                                 Value="{DynamicResource App.Brush.OnAccent.Pressed}" />
                                     </DataTrigger>
@@ -445,7 +476,8 @@
                                         <Setter TargetName="Bd" Property="Background"
                                                 Value="{DynamicResource App.Brush.OnAccent.Pressed}" />
                                     </Trigger>
-                                    <DataTrigger Binding="{Binding IsOpen, ElementName=LaunchOptionsContextMenu}" Value="True">
+                                    <DataTrigger Binding="{Binding IsOpen, ElementName=LaunchOptionsContextMenu}"
+                                                 Value="True">
                                         <Setter TargetName="Bd" Property="Background"
                                                 Value="{DynamicResource App.Brush.OnAccent.Pressed}" />
                                     </DataTrigger>
@@ -596,7 +628,8 @@
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsOpen, ElementName=OfficialAccountsPopup}" Value="True">
                                     <Setter Property="Background" Value="{DynamicResource App.Brush.Accent.Subtle}" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                    <Setter Property="BorderBrush"
+                                            Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -642,119 +675,119 @@
                                              BorderThickness="1"
                                              UniformCornerRadius="{StaticResource App.RadiusValue.Card}"
                                              materialDesign:ElevationAssist.Elevation="{StaticResource App.Elevation.Popup}">
-                        <StackPanel Margin="6">
-                            <TextBlock Text="官方账号"
-                                       Style="{StaticResource DashboardSectionLabelStyle}"
-                                       Margin="10,4,10,4" />
+                            <StackPanel Margin="6">
+                                <TextBlock Text="官方账号"
+                                           Style="{StaticResource DashboardSectionLabelStyle}"
+                                           Margin="10,4,10,4" />
 
-                            <Button Style="{StaticResource SocialSiteMenuButtonStyle}"
-                                    Command="{Binding DashboardPage.OpenExternalSiteCommand}"
-                                    CommandParameter="{x:Static constant:Links.SDO_DOUYIN_URL}"
-                                    Click="SocialSiteMenuItem_OnClick">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <mahIcon:PackIconSimpleIcons Grid.Column="0"
-                                                                 Width="14"
-                                                                 Height="14"
-                                                                 Kind="TikTok"
-                                                                 Margin="0,0,8,0"
+                                <Button Style="{StaticResource SocialSiteMenuButtonStyle}"
+                                        Command="{Binding DashboardPage.OpenExternalSiteCommand}"
+                                        CommandParameter="{x:Static constant:Links.SDO_DOUYIN_URL}"
+                                        Click="SocialSiteMenuItem_OnClick">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <mahIcon:PackIconSimpleIcons Grid.Column="0"
+                                                                     Width="14"
+                                                                     Height="14"
+                                                                     Kind="TikTok"
+                                                                     Margin="0,0,8,0"
+                                                                     VerticalAlignment="Center"
+                                                                     Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                        <TextBlock Grid.Column="1" Text="抖音" VerticalAlignment="Center" />
+                                        <materialDesign:PackIcon Grid.Column="2"
+                                                                 Kind="OpenInNew"
+                                                                 Width="11"
+                                                                 Height="11"
                                                                  VerticalAlignment="Center"
-                                                                 Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                    <TextBlock Grid.Column="1" Text="抖音" VerticalAlignment="Center" />
-                                    <materialDesign:PackIcon Grid.Column="2"
-                                                             Kind="OpenInNew"
-                                                             Width="11"
-                                                             Height="11"
-                                                             VerticalAlignment="Center"
-                                                             Opacity="0.35" />
-                                </Grid>
-                            </Button>
+                                                                 Opacity="0.35" />
+                                    </Grid>
+                                </Button>
 
-                            <Button Style="{StaticResource SocialSiteMenuButtonStyle}"
-                                    Command="{Binding DashboardPage.OpenExternalSiteCommand}"
-                                    CommandParameter="{x:Static constant:Links.SDO_XIAOHONGSHU_URL}"
-                                    Click="SocialSiteMenuItem_OnClick">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <mahIcon:PackIconSimpleIcons Grid.Column="0"
-                                                                 Width="14"
-                                                                 Height="14"
-                                                                 Kind="Xiaohongshu"
-                                                                 Margin="0,0,8,0"
+                                <Button Style="{StaticResource SocialSiteMenuButtonStyle}"
+                                        Command="{Binding DashboardPage.OpenExternalSiteCommand}"
+                                        CommandParameter="{x:Static constant:Links.SDO_XIAOHONGSHU_URL}"
+                                        Click="SocialSiteMenuItem_OnClick">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <mahIcon:PackIconSimpleIcons Grid.Column="0"
+                                                                     Width="14"
+                                                                     Height="14"
+                                                                     Kind="Xiaohongshu"
+                                                                     Margin="0,0,8,0"
+                                                                     VerticalAlignment="Center"
+                                                                     Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                        <TextBlock Grid.Column="1" Text="小红书" VerticalAlignment="Center" />
+                                        <materialDesign:PackIcon Grid.Column="2"
+                                                                 Kind="OpenInNew"
+                                                                 Width="11"
+                                                                 Height="11"
                                                                  VerticalAlignment="Center"
-                                                                 Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                    <TextBlock Grid.Column="1" Text="小红书" VerticalAlignment="Center" />
-                                    <materialDesign:PackIcon Grid.Column="2"
-                                                             Kind="OpenInNew"
-                                                             Width="11"
-                                                             Height="11"
-                                                             VerticalAlignment="Center"
-                                                             Opacity="0.35" />
-                                </Grid>
-                            </Button>
+                                                                 Opacity="0.35" />
+                                    </Grid>
+                                </Button>
 
-                            <Button Style="{StaticResource SocialSiteMenuButtonStyle}"
-                                    Command="{Binding DashboardPage.OpenExternalSiteCommand}"
-                                    CommandParameter="{x:Static constant:Links.SDO_WEIBO_URL}"
-                                    Click="SocialSiteMenuItem_OnClick">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <mahIcon:PackIconSimpleIcons Grid.Column="0"
-                                                                 Width="14"
-                                                                 Height="14"
-                                                                 Kind="SinaWeibo"
-                                                                 Margin="0,0,8,0"
+                                <Button Style="{StaticResource SocialSiteMenuButtonStyle}"
+                                        Command="{Binding DashboardPage.OpenExternalSiteCommand}"
+                                        CommandParameter="{x:Static constant:Links.SDO_WEIBO_URL}"
+                                        Click="SocialSiteMenuItem_OnClick">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <mahIcon:PackIconSimpleIcons Grid.Column="0"
+                                                                     Width="14"
+                                                                     Height="14"
+                                                                     Kind="SinaWeibo"
+                                                                     Margin="0,0,8,0"
+                                                                     VerticalAlignment="Center"
+                                                                     Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                        <TextBlock Grid.Column="1" Text="微博" VerticalAlignment="Center" />
+                                        <materialDesign:PackIcon Grid.Column="2"
+                                                                 Kind="OpenInNew"
+                                                                 Width="11"
+                                                                 Height="11"
                                                                  VerticalAlignment="Center"
-                                                                 Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                    <TextBlock Grid.Column="1" Text="微博" VerticalAlignment="Center" />
-                                    <materialDesign:PackIcon Grid.Column="2"
-                                                             Kind="OpenInNew"
-                                                             Width="11"
-                                                             Height="11"
-                                                             VerticalAlignment="Center"
-                                                             Opacity="0.35" />
-                                </Grid>
-                            </Button>
+                                                                 Opacity="0.35" />
+                                    </Grid>
+                                </Button>
 
-                            <Button Style="{StaticResource SocialSiteMenuButtonStyle}"
-                                    Command="{Binding DashboardPage.OpenExternalSiteCommand}"
-                                    CommandParameter="{x:Static constant:Links.SDO_BILIBILI_URL}"
-                                    Click="SocialSiteMenuItem_OnClick">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <mahIcon:PackIconSimpleIcons Grid.Column="0"
-                                                                 Width="14"
-                                                                 Height="14"
-                                                                 Kind="Bilibili"
-                                                                 Margin="0,0,8,0"
+                                <Button Style="{StaticResource SocialSiteMenuButtonStyle}"
+                                        Command="{Binding DashboardPage.OpenExternalSiteCommand}"
+                                        CommandParameter="{x:Static constant:Links.SDO_BILIBILI_URL}"
+                                        Click="SocialSiteMenuItem_OnClick">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <mahIcon:PackIconSimpleIcons Grid.Column="0"
+                                                                     Width="14"
+                                                                     Height="14"
+                                                                     Kind="Bilibili"
+                                                                     Margin="0,0,8,0"
+                                                                     VerticalAlignment="Center"
+                                                                     Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                        <TextBlock Grid.Column="1" Text="哔哩哔哩" VerticalAlignment="Center" />
+                                        <materialDesign:PackIcon Grid.Column="2"
+                                                                 Kind="OpenInNew"
+                                                                 Width="11"
+                                                                 Height="11"
                                                                  VerticalAlignment="Center"
-                                                                 Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                    <TextBlock Grid.Column="1" Text="哔哩哔哩" VerticalAlignment="Center" />
-                                    <materialDesign:PackIcon Grid.Column="2"
-                                                             Kind="OpenInNew"
-                                                             Width="11"
-                                                             Height="11"
-                                                             VerticalAlignment="Center"
-                                                             Opacity="0.35" />
-                                </Grid>
-                            </Button>
-                        </StackPanel>
+                                                                 Opacity="0.35" />
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
                         </materialDesign:Card>
                     </Grid>
                 </Popup>

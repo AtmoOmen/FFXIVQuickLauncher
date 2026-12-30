@@ -12,6 +12,12 @@ public sealed class LoginRequest
 
     public required bool QuickLoginEnabled { get; init; }
 
+    public bool IsTemporaryAccount { get; init; }
+
+    public string? AreaID { get; init; }
+
+    public string? AreaName { get; init; }
+
     public required bool ReadWeGameInfo { get; init; }
 
     public required LoginAfterAction Action { get; init; }

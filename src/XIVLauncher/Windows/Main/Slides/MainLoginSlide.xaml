@@ -178,13 +178,22 @@
 
             <WrapPanel Orientation="Horizontal"
                        HorizontalAlignment="Left"
-                       Margin="2,0,0,16">
+                       Margin="2,0,0,12">
                 <CheckBox x:Name="FastLoginCheckBox"
                           Content="{Binding LoginPage.FastLoginText}"
                           IsChecked="{Binding LoginPage.IsFastLogin}"
                           IsEnabled="{Binding LoginPage.IsFastLoginEnabled}"
                           Visibility="{Binding LoginPage.IsFastLoginVisible, Converter={StaticResource BoolToVis}}"
-                          ToolTip="勾选后, 登录成功会保存账号信息, 下次可免密快速登录"
+                          ToolTip="{Binding LoginPage.FastLoginToolTip}"
+                          ToolTipService.ShowOnDisabled="True"
+                          FontSize="12"
+                          Opacity="0.88"
+                          Margin="0,0,16,0" />
+                <CheckBox x:Name="TemporaryAccountCheckBox"
+                          Content="临时账号"
+                          IsChecked="{Binding LoginPage.IsTemporaryAccount}"
+                          Visibility="{Binding LoginPage.IsTemporaryAccountVisible, Converter={StaticResource BoolToVis}}"
+                          ToolTip="用于 G 买卖自助验货临时账号，此时不会保存账号信息，请同时指定临时账号对应的大区。"
                           FontSize="12"
                           Opacity="0.88"
                           Margin="0,0,16,0" />
@@ -196,6 +205,57 @@
                           Opacity="0.88"
                           IsChecked="{Binding LoginPage.IsReadWegameInfo}" />
             </WrapPanel>
+
+            <Grid Margin="0,0,0,14"
+                  Visibility="{Binding LoginPage.IsTemporaryAreaSelectionVisible, Converter={StaticResource BoolToVis}}">
+                <ComboBox x:Name="TemporaryAreaSelection"
+                          Style="{StaticResource AppOutlinedComboBoxStyle}"
+                          materialDesign:HintAssist.Hint="{Binding LoginPage.TemporaryAreaHint}"
+                          materialDesign:HintAssist.Background="{DynamicResource MaterialDesign.Brush.Card.Background}"
+                          materialDesign:HintAssist.HintPaddingBrush="{DynamicResource MaterialDesign.Brush.Card.Background}"
+                          Padding="12,12"
+                          ItemsSource="{Binding LoginPage.TemporaryAreas}"
+                          SelectedItem="{Binding LoginPage.SelectedTemporaryArea}"
+                          DisplayMemberPath="AreaName"
+                          IsEnabled="{Binding LoginPage.IsTemporaryAreaSelectionEnabled}"
+                          Visibility="{Binding LoginPage.IsTemporaryAreaComboBoxVisible, Converter={StaticResource BoolToVis}}" />
+
+                <Border CornerRadius="{StaticResource App.Radius.Control}"
+                        Background="{DynamicResource App.Brush.Surface}"
+                        BorderBrush="{DynamicResource App.Brush.Border}"
+                        BorderThickness="1"
+                        Padding="12,8"
+                        Visibility="{Binding LoginPage.HasTemporaryAreasLoadFailed, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <materialDesign:PackIcon Grid.Column="0"
+                                                 Kind="AlertCircleOutline"
+                                                 Width="16"
+                                                 Height="16"
+                                                 Margin="0,0,8,0"
+                                                 VerticalAlignment="Center"
+                                                 Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
+                        <TextBlock Grid.Column="1"
+                                   Text="获取大区列表失败"
+                                   FontSize="12"
+                                   Opacity="0.86"
+                                   VerticalAlignment="Center" />
+                        <Button Grid.Column="2"
+                                Content="重试"
+                                Style="{StaticResource MaterialDesignFlatButton}"
+                                Command="{Binding LoginPage.RetryLoadTemporaryAreasCommand}"
+                                Height="26"
+                                Padding="8,0"
+                                FontSize="12"
+                                VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </Grid>
 
             <Button x:Name="LoginButton"
                     Content="登录"

@@ -66,6 +66,83 @@ public sealed partial class LoginPageViewModel : ObservableObject
     public partial bool IsFastLoginEnabled { get; private set; } = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTemporaryAreaSelectionVisible))]
+    public partial bool IsTemporaryAccount { get; set; }
+
+    partial void OnIsTemporaryAccountChanged(bool value)
+    {
+        if (isApplyingLoginType)
+            return;
+
+        if (value)
+        {
+            fastLoginBeforeTemporaryAccount = IsFastLogin;
+            IsFastLogin                     = false;
+            IsFastLoginEnabled              = false;
+            FastLoginToolTip                = TEMPORARY_ACCOUNT_FAST_LOGIN_TOOLTIP;
+            UsernameHint                    = "临时账号";
+            UsernameToolTip                 = "输入临时账号";
+            PasswordHint                    = "临时密码";
+            SelectedTemporaryArea           = null;
+
+            _ = EnsureTemporaryAreasLoadedAsync();
+        }
+        else
+        {
+            IsFastLogin           = fastLoginBeforeTemporaryAccount;
+            IsFastLoginEnabled    = true;
+            FastLoginToolTip      = DEFAULT_FAST_LOGIN_TOOLTIP;
+            UsernameHint          = "盛趣账号";
+            UsernameToolTip       = "输入盛趣账号";
+            PasswordHint          = "密码";
+            SelectedTemporaryArea = null;
+        }
+
+        RefreshAccountStatus();
+        RefreshStartLoginState();
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTemporaryAreaSelectionVisible))]
+    public partial bool IsTemporaryAccountVisible { get; private set; }
+
+    public bool IsTemporaryAreaSelectionVisible => IsTemporaryAccountVisible && IsTemporaryAccount;
+
+    [ObservableProperty]
+    public partial GameServerEndpoint[] TemporaryAreas { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial GameServerEndpoint? SelectedTemporaryArea { get; set; }
+
+    partial void OnSelectedTemporaryAreaChanged(GameServerEndpoint? value)
+    {
+        if (!isApplyingLoginType)
+            RefreshStartLoginState();
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTemporaryAreaSelectionEnabled))]
+    [NotifyPropertyChangedFor(nameof(TemporaryAreaHint))]
+    [NotifyCanExecuteChangedFor(nameof(RetryLoadTemporaryAreasCommand))]
+    public partial bool IsLoadingTemporaryAreas { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTemporaryAreaComboBoxVisible))]
+    [NotifyPropertyChangedFor(nameof(IsTemporaryAreaSelectionEnabled))]
+    public partial bool HasTemporaryAreasLoadFailed { get; private set; }
+
+    public bool IsTemporaryAreaComboBoxVisible => !HasTemporaryAreasLoadFailed;
+
+    public bool IsTemporaryAreaSelectionEnabled => !IsLoadingTemporaryAreas && !HasTemporaryAreasLoadFailed;
+
+    public string TemporaryAreaHint => IsLoadingTemporaryAreas ?
+                                           "正在获取大区列表…" :
+                                           "原大区";
+
+    [ObservableProperty]
+    public partial string FastLoginToolTip { get; private set; } = DEFAULT_FAST_LOGIN_TOOLTIP;
+
+    [ObservableProperty]
     public partial bool IsReadWegameInfo { get; set; }
 
     partial void OnIsReadWegameInfoChanged(bool value)
@@ -186,12 +263,18 @@ public sealed partial class LoginPageViewModel : ObservableObject
     private LoginTypeOption loginTypeOption = null!;
 
     private bool isApplyingLoginType;
+    private bool fastLoginBeforeTemporaryAccount;
+    private int  temporaryAreaLoadVersion;
 
     private bool IsLoginInputComplete => loginTypeOption.LoginType switch
     {
         LoginType.QRCode => true,
         LoginType.WeGame => !string.IsNullOrWhiteSpace(Username) || !string.IsNullOrWhiteSpace(Password) || IsReadWegameInfo || IsFastLogin,
-        _                => !string.IsNullOrWhiteSpace(Username) && (!IsPasswordVisible || !string.IsNullOrWhiteSpace(Password))
+        LoginType.Static when IsTemporaryAccount => !string.IsNullOrWhiteSpace(Username) &&
+                                                    !string.IsNullOrWhiteSpace(Password) &&
+                                                    !IsLoadingTemporaryAreas             &&
+                                                    SelectedTemporaryArea != null,
+        _ => !string.IsNullOrWhiteSpace(Username) && (!IsPasswordVisible || !string.IsNullOrWhiteSpace(Password))
     };
 
     [RelayCommand(CanExecute = nameof(CanStartLoginExecute))]
@@ -227,6 +310,13 @@ public sealed partial class LoginPageViewModel : ObservableObject
     private void BackToMainPage() =>
         requestBackToMainPageAction();
 
+    [RelayCommand(CanExecute = nameof(CanRetryLoadTemporaryAreas))]
+    private Task RetryLoadTemporaryAreas() =>
+        EnsureTemporaryAreasLoadedAsync(true);
+
+    private bool CanRetryLoadTemporaryAreas() =>
+        !IsLoadingTemporaryAreas;
+
     [RelayCommand(CanExecute = nameof(CanExecuteWhenNotBusy))]
     private void FakeStart() =>
         requestFakeStartAction();
@@ -243,16 +333,20 @@ public sealed partial class LoginPageViewModel : ObservableObject
 
         try
         {
-            IsUsernameVisible       = true;
-            IsPasswordVisible       = false;
-            IsFastLoginVisible      = true;
-            IsReadWegameInfoVisible = false;
-            FastLoginText           = "记住账号";
-            UsernameHint            = "盛趣账号";
-            UsernameToolTip         = "输入盛趣账号";
-            PasswordHint            = "密码";
-            ReadWeGameInfoText      = "重新获取账号信息";
-            ReadWeGameInfoToolTip   = "勾选后将启动 WeGame 并读取当前启动账号信息";
+            IsUsernameVisible         = true;
+            IsPasswordVisible         = false;
+            IsFastLoginVisible        = true;
+            IsTemporaryAccountVisible = false;
+            IsTemporaryAccount        = false;
+            SelectedTemporaryArea     = null;
+            IsReadWegameInfoVisible   = false;
+            FastLoginText             = "记住账号";
+            FastLoginToolTip          = DEFAULT_FAST_LOGIN_TOOLTIP;
+            UsernameHint              = "盛趣账号";
+            UsernameToolTip           = "输入盛趣账号";
+            PasswordHint              = "密码";
+            ReadWeGameInfoText        = "重新获取账号信息";
+            ReadWeGameInfoToolTip     = "勾选后将启动 WeGame 并读取当前启动账号信息";
 
             switch (loginType)
             {
@@ -266,9 +360,10 @@ public sealed partial class LoginPageViewModel : ObservableObject
                     break;
 
                 case LoginType.Static:
-                    IsPasswordVisible  = true;
-                    IsFastLoginEnabled = true;
-                    FastLoginText      = "快速登录";
+                    IsPasswordVisible         = true;
+                    IsFastLoginEnabled        = true;
+                    IsTemporaryAccountVisible = true;
+                    FastLoginText             = "记住账号";
                     break;
 
                 case LoginType.WeGame:
@@ -295,8 +390,60 @@ public sealed partial class LoginPageViewModel : ObservableObject
         RefreshStartLoginState();
     }
 
+    private async Task EnsureTemporaryAreasLoadedAsync
+    (
+        bool forceReload = false
+    )
+    {
+        if (!forceReload && TemporaryAreas.Length > 0)
+        {
+            HasTemporaryAreasLoadFailed = false;
+            return;
+        }
+
+        var loadVersion = Interlocked.Increment(ref temporaryAreaLoadVersion);
+        IsLoadingTemporaryAreas     = true;
+        HasTemporaryAreasLoadFailed = false;
+        RefreshStartLoginState();
+
+        try
+        {
+            var areas = await GameServerEndpoint.ResolveAllAsync();
+
+            if (loadVersion != temporaryAreaLoadVersion)
+                return;
+
+            TemporaryAreas              = areas;
+            HasTemporaryAreasLoadFailed = false;
+        }
+        catch (Exception ex)
+        {
+            if (loadVersion != temporaryAreaLoadVersion)
+                return;
+
+            Log.Warning(ex, "[LoginPage] 获取临时账号大区列表失败");
+            TemporaryAreas              = [];
+            SelectedTemporaryArea       = null;
+            HasTemporaryAreasLoadFailed = true;
+        }
+        finally
+        {
+            if (loadVersion == temporaryAreaLoadVersion)
+            {
+                IsLoadingTemporaryAreas = false;
+                RefreshStartLoginState();
+            }
+        }
+    }
+
     private void RefreshAccountStatus()
     {
+        if (IsTemporaryAccount)
+        {
+            IsNewAccountBadgeVisible = false;
+            return;
+        }
+
         var loginType = loginTypeOption.LoginType;
         var accountType = loginType == LoginType.WeGame ?
                               XIVAccountType.WeGame :
@@ -312,4 +459,11 @@ public sealed partial class LoginPageViewModel : ObservableObject
         OnPropertyChanged(nameof(CanStartLogin));
         StartLoginCommand.NotifyCanExecuteChanged();
     }
+
+    #region 常量
+
+    private const string DEFAULT_FAST_LOGIN_TOOLTIP           = "勾选后，登录成功会保存账号信息，下次可免密快速登录。";
+    private const string TEMPORARY_ACCOUNT_FAST_LOGIN_TOOLTIP = "临时账号不保存登录信息。";
+
+    #endregion
 }

@@ -39,6 +39,24 @@ public sealed partial class DashboardViewModel
     public partial bool HasAccountRemark { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccountProfileToolTip))]
+    [NotifyPropertyChangedFor(nameof(DeviceProfileToolTip))]
+    [NotifyCanExecuteChangedFor(nameof(OpenAccountProfileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenDeviceProfileCommand))]
+    public partial bool IsTemporarySession { get; set; }
+
+    [ObservableProperty]
+    public partial string TemporarySessionBadgeText { get; set; } = string.Empty;
+
+    public string AccountProfileToolTip => IsTemporarySession ?
+                                               "临时账号不支持编辑账号信息。" :
+                                               "编辑账号信息";
+
+    public string DeviceProfileToolTip => IsTemporarySession ?
+                                              "临时账号不支持修改设备信息。" :
+                                              "查看设备信息";
+
+    [ObservableProperty]
     public partial ImageSource ProfileImage { get; set; } = AccountSwitcherEntry.GetDefaultProfileImage();
 
     [ObservableProperty]
@@ -80,6 +98,9 @@ public sealed partial class DashboardViewModel
     private bool CanSwitchAccount() =>
         !IsSwitchingAccount && !isBusyFunc();
 
+    private bool CanManageAccount() =>
+        CanSwitchAccount() && !IsTemporarySession;
+
     public void RefreshCommandStates()
     {
         StartGameCommand.NotifyCanExecuteChanged();
@@ -91,11 +112,11 @@ public sealed partial class DashboardViewModel
         SwitchAccountCommand.NotifyCanExecuteChanged();
     }
 
-    [RelayCommand(CanExecute = nameof(CanSwitchAccount))]
+    [RelayCommand(CanExecute = nameof(CanManageAccount))]
     private void OpenDeviceProfile() =>
         requestOpenDeviceProfileAction();
 
-    [RelayCommand(CanExecute = nameof(CanSwitchAccount))]
+    [RelayCommand(CanExecute = nameof(CanManageAccount))]
     private void OpenAccountProfile() =>
         requestOpenAccountProfileAction();
 

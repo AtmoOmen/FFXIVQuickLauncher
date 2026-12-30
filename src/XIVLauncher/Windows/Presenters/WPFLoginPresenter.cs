@@ -43,6 +43,15 @@ internal sealed class WPFLoginPresenter
     public bool IsFastLogin =>
         RequireHost().LoginPage.IsFastLogin;
 
+    public bool IsTemporaryAccount =>
+        RequireHost().LoginPage.IsTemporaryAccount;
+
+    public string? SelectedTemporaryAreaID =>
+        RequireHost().LoginPage.SelectedTemporaryArea?.AreaID;
+
+    public string? SelectedTemporaryAreaName =>
+        RequireHost().LoginPage.SelectedTemporaryArea?.AreaName;
+
     public bool IsReadWeGameInfo =>
         RequireHost().LoginPage.IsReadWegameInfo;
 

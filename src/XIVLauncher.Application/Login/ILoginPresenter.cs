@@ -21,6 +21,12 @@ public interface ILoginPresenter
 
     bool IsFastLogin { get; }
 
+    bool IsTemporaryAccount { get; }
+
+    string? SelectedTemporaryAreaID { get; }
+
+    string? SelectedTemporaryAreaName { get; }
+
     bool IsReadWeGameInfo { get; }
 
     GameLaunchContext? CurrentGameLaunchContext { get; set; }

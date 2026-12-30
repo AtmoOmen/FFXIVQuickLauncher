@@ -14,6 +14,12 @@ public sealed class LoginWorkflowRequest
 
     public required bool QuickLoginEnabled { get; init; }
 
+    public bool IsTemporaryAccount { get; init; }
+
+    public string? AreaID { get; init; }
+
+    public string? AreaName { get; init; }
+
     public required bool ForceWeGameTokenRecapture { get; init; }
 
     public required CancellationTokenSource LoginCancellationTokenSource { get; init; }

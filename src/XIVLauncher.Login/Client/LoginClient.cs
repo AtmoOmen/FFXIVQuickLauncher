@@ -14,7 +14,7 @@ public sealed class LoginClient : ILoginClient
         CancellationToken cancellationToken = default
     )
     {
-        using var context  = new LoginChannelContext(request.DeviceProfile);
+        using var context  = new LoginChannelContext(request.DeviceProfile, request.AreaID);
         var       channels = DiscoverChannels(context);
 
         if (!channels.TryGetValue(loginType, out var channel))

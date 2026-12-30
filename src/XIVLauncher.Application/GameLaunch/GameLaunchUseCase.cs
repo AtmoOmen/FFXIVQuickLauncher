@@ -92,7 +92,7 @@ public sealed class GameLaunchUseCase
 
         try
         {
-            serverEndpoint = await GameServerEndpoint.ResolveAsync(cancellationToken).ConfigureAwait(false);
+            serverEndpoint = await GameServerEndpoint.ResolveAsync(context.AreaID, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -192,6 +192,7 @@ public sealed class GameLaunchUseCase
                     SessionID           = loginResult.OAuthLogin!.SessionID,
                     SndaID              = loginResult.OAuthLogin!.SndaID,
                     ServerEndpoint      = serverEndpoint,
+                    AreaID              = context.AreaID,
                     AdditionalArguments = settingsStore.Settings.Game.AdditionalLaunchArgs,
                     GamePath            = gamePath,
                     EncryptArguments    = settingsStore.Settings.Game.EncryptArgumentsV2,

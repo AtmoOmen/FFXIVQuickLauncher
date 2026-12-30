@@ -98,7 +98,7 @@ public sealed class LoginWorkflowService
         var isAccountPersisted = false;
         var isNewAccount       = false;
 
-        if (loginResult.State == LoginState.Ok)
+        if (loginResult.State == LoginState.Ok && !request.IsTemporaryAccount)
         {
             var existedBefore = accountService.FindAccount(loginResult.OAuthLogin?.InputUserID, resolvedLoginState.AccountType) != null;
 
@@ -113,7 +113,18 @@ public sealed class LoginWorkflowService
 
         return new LoginWorkflowResult
         {
-            GameLaunchContext  = new GameLaunchContext(loginResult, resolvedLoginState.AccountType),
+            GameLaunchContext = new GameLaunchContext
+            (
+                loginResult,
+                resolvedLoginState.AccountType,
+                request.IsTemporaryAccount ?
+                    request.AreaID :
+                    null,
+                request.IsTemporaryAccount ?
+                    request.AreaName :
+                    null,
+                request.IsTemporaryAccount
+            ),
             IsAccountPersisted = isAccountPersisted,
             IsNewAccount       = isNewAccount
         };
@@ -152,7 +163,10 @@ public sealed class LoginWorkflowService
                 },
                 request.Interaction.ShowLoginMessage,
                 request.Interaction.PromptTextInput,
-                request.Interaction.PromptCaptchaInput
+                request.Interaction.PromptCaptchaInput,
+                request.IsTemporaryAccount ?
+                    request.AreaID :
+                    null
             ),
             request.LoginCancellationTokenSource.Token
         );

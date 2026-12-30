@@ -15,11 +15,13 @@ internal sealed class SavedAccountLoginResolver
 {
     public async Task<ResolvedLoginState?> ResolveAsync(LoginWorkflowRequest request)
     {
-        var username              = request.Username;
-        var finalLoginType        = request.LoginType;
-        var secret                = string.Empty;
-        var quickLoginEnabled     = request.QuickLoginEnabled;
-        var savedAccount          = FindSavedAccount(request.LoginType, username);
+        var username          = request.Username;
+        var finalLoginType    = request.LoginType;
+        var secret            = string.Empty;
+        var quickLoginEnabled = request is { IsTemporaryAccount: false, QuickLoginEnabled: true };
+        var savedAccount = request.IsTemporaryAccount ?
+                               null :
+                               FindSavedAccount(request.LoginType, username);
         var accountType           = ResolveAccountType(request.LoginType, savedAccount);
         var hasUnavailableSecrets = credentialService.HasUnavailableSecrets(savedAccount);
         var usedSavedCredential   = false;
@@ -29,7 +31,7 @@ internal sealed class SavedAccountLoginResolver
             case LoginType.Static:
                 if (!string.IsNullOrEmpty(request.Password))
                     secret = request.Password;
-                else if (!hasUnavailableSecrets && savedAccount?.SdoPassword is { Length: > 0 } savedPassword)
+                else if (!request.IsTemporaryAccount && !hasUnavailableSecrets && savedAccount?.SdoPassword is { Length: > 0 } savedPassword)
                     secret = await credentialService.Decrypt(savedPassword) ?? string.Empty;
 
                 if (string.IsNullOrWhiteSpace(username))
@@ -41,6 +43,12 @@ internal sealed class SavedAccountLoginResolver
                 if (string.IsNullOrWhiteSpace(secret))
                 {
                     request.Interaction.ShowError("错误: 静态登录密码 不能为空");
+                    return null;
+                }
+
+                if (request.IsTemporaryAccount && string.IsNullOrWhiteSpace(request.AreaID))
+                {
+                    request.Interaction.ShowError("错误：请选择临时账号所属原大区。");
                     return null;
                 }
 

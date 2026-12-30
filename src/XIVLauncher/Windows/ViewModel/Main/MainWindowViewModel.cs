@@ -361,8 +361,9 @@ internal partial class MainWindowViewModel : ObservableObject
 
             var hasUnavailableSecrets = credentialService.HasUnavailableSecrets(account);
 
-            LoginPage.IsFastLogin = account.QuickLoginEnabled;
-            LoginPage.Password    = string.Empty;
+            LoginPage.IsTemporaryAccount = false;
+            LoginPage.IsFastLogin        = account.QuickLoginEnabled;
+            LoginPage.Password           = string.Empty;
             LoginPasswordDisplayRequested?.Invoke(string.Empty);
 
             switch (account.AccountType)
@@ -484,9 +485,10 @@ internal partial class MainWindowViewModel : ObservableObject
     private XIVAccount? ResolveDashboardAccount()
     {
         var context = CurrentGameLaunchContext;
-        return context == null ?
-                   null :
-                   accountService.FindAccount(context.LoginResult.OAuthLogin?.InputUserID, context.AccountType);
+        if (context == null || context.IsTemporarySession)
+            return null;
+
+        return accountService.FindAccount(context.LoginResult.OAuthLogin?.InputUserID, context.AccountType);
     }
 
     private void RefreshDashboardAccountInfo
@@ -495,12 +497,25 @@ internal partial class MainWindowViewModel : ObservableObject
         string?     fallbackAccountName
     )
     {
+        var context            = CurrentGameLaunchContext;
+        var isTemporarySession = context?.IsTemporarySession == true;
         var accountName = string.IsNullOrWhiteSpace(account?.UserName) ?
                               fallbackAccountName ?? string.Empty :
                               account.UserName;
-        var hasRemark = !string.IsNullOrWhiteSpace(account?.UserDefinedName);
+        var hasRemark = !isTemporarySession && !string.IsNullOrWhiteSpace(account?.UserDefinedName);
 
-        DashboardPage.AccountName = accountName;
+        var temporaryBadgeText = string.Empty;
+
+        if (isTemporarySession)
+        {
+            temporaryBadgeText = string.IsNullOrWhiteSpace(context?.AreaName) ?
+                                     "临时账号" :
+                                     $"临时账号 · {context.AreaName}";
+        }
+
+        DashboardPage.IsTemporarySession        = isTemporarySession;
+        DashboardPage.TemporarySessionBadgeText = temporaryBadgeText;
+        DashboardPage.AccountName               = accountName;
         DashboardPage.AccountDisplayName = hasRemark ?
                                                account!.UserDefinedName :
                                                accountName;

@@ -8,6 +8,7 @@ public sealed class LoginRequest
     public string                                 Account                      { get; init; } = string.Empty;
     public string                                 Secret                       { get; init; } = string.Empty;
     public bool                                   QuickLoginEnabled            { get; init; }
+    public string?                                AreaID                       { get; init; }
     public DeviceProfileSnapshot                  DeviceProfile                { get; init; } = FakeMachineInfo.CreateSnapshot();
     public CancellationTokenSource?               LoginCancellationTokenSource { get; init; }
     public Action<byte[]>?                        ShowQRCode                   { get; init; }
@@ -27,13 +28,15 @@ public sealed class LoginRequest
         Action<string>?                        showVerificationCode,
         Action<string>?                        showLoginMessage,
         Func<string, string, string, string?>? promptTextInput,
-        Func<LoginCaptchaChallenge, string?>?  promptCaptchaInput
+        Func<LoginCaptchaChallenge, string?>?  promptCaptchaInput,
+        string?                                areaID = null
     ) =>
         new()
         {
             Account                      = account,
             Secret                       = secret,
             QuickLoginEnabled            = quickLoginEnabled,
+            AreaID                       = areaID,
             DeviceProfile                = deviceProfile,
             LoginCancellationTokenSource = loginCancellationTokenSource,
             ShowQRCode                   = showQRCode,

@@ -329,11 +329,14 @@ public sealed class LoginUseCase
         if (!await TryResolvePatchPathAsync(request.IsAutomaticLogin).ConfigureAwait(false))
             return;
 
-        var isFastLogin = false;
+        if (!request.IsTemporaryAccount)
+        {
+            var isFastLogin = false;
 
-        presenter.Invoke(() => isFastLogin = presenter.IsFastLogin);
+            presenter.Invoke(() => isFastLogin = presenter.IsFastLogin);
 
-        settingsStore.Update(settings => settings.Game.FastLogin = isFastLogin);
+            settingsStore.Update(settings => settings.Game.FastLogin = isFastLogin);
+        }
 
         var resolvedPassword = string.Empty;
 
@@ -350,7 +353,10 @@ public sealed class LoginUseCase
             LoginType                               = request.LoginType,
             Username                                = request.Username,
             Password                                = resolvedPassword,
-            QuickLoginEnabled                       = request.QuickLoginEnabled,
+            QuickLoginEnabled                       = request is { IsTemporaryAccount: false, QuickLoginEnabled: true },
+            IsTemporaryAccount                      = request.IsTemporaryAccount,
+            AreaID                                  = request.AreaID,
+            AreaName                                = request.AreaName,
             ForceWeGameTokenRecapture               = request is { LoginType: LoginType.WeGame, ReadWeGameInfo: true },
             LoginCancellationTokenSource            = cancellationSource,
             Interaction                             = presenter.CreateWorkflowInteraction(),
@@ -675,16 +681,27 @@ public sealed class LoginUseCase
     (
         LoginType        loginType,
         LoginAfterAction action
-    ) =>
-        new()
+    )
+    {
+        var isTemporaryAccount = loginType == LoginType.Static && presenter.IsTemporaryAccount;
+
+        return new LoginRequest
         {
-            LoginType         = loginType,
-            Username          = presenter.Username,
-            Password          = presenter.Password,
-            QuickLoginEnabled = presenter.IsFastLogin,
-            ReadWeGameInfo    = presenter.IsReadWeGameInfo,
-            Action            = action
+            LoginType          = loginType,
+            Username           = presenter.Username,
+            Password           = presenter.Password,
+            QuickLoginEnabled  = !isTemporaryAccount && presenter.IsFastLogin,
+            IsTemporaryAccount = isTemporaryAccount,
+            AreaID = isTemporaryAccount ?
+                         presenter.SelectedTemporaryAreaID :
+                         null,
+            AreaName = isTemporaryAccount ?
+                           presenter.SelectedTemporaryAreaName :
+                           null,
+            ReadWeGameInfo = presenter.IsReadWeGameInfo,
+            Action         = action
         };
+    }
 
     private bool IsLoginCancellationRequested()
     {

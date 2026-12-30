@@ -16,19 +16,24 @@ public sealed class LoginChannelContext : IDisposable
     private readonly CookieContainer       loginCookies;
     private readonly DeviceProfileSnapshot deviceProfile;
     private readonly string                casCID;
+    private readonly string                areaID;
 
     private int casDomainMode;
     private int disposeState;
 
     public LoginChannelContext
     (
-        DeviceProfileSnapshot deviceProfile
+        DeviceProfileSnapshot deviceProfile,
+        string?               areaID = null
     )
     {
         ArgumentNullException.ThrowIfNull(deviceProfile);
 
         this.deviceProfile = deviceProfile;
-        loginCookies       = new CookieContainer();
+        this.areaID = string.IsNullOrWhiteSpace(areaID) ?
+                          DEFAULT_AREA_ID :
+                          areaID;
+        loginCookies = new CookieContainer();
         var loginHandler = new HttpClientHandler
         {
             UseCookies      = true,
@@ -461,33 +466,30 @@ public sealed class LoginChannelContext : IDisposable
         string                appID
     )
     {
-        var allParas = new List<string>(paras.Count + 20);
-        allParas.AddRange(paras);
-        allParas.AddRange
-        (
-            [
-                "authenSource=1",
-                $"appID={appID}",
-                "areaId=1",
-                $"appIdSite={appID}",
-                "locale=zh_CN",
-                "productId=4",
-                "frameType=1",
-                "endpointOS=1",
-                "version=21",
-                "customSecurityLevel=2",
-                $"deviceId={deviceProfile.DeviceID}",
-                "thirdLoginExtern=0",
-                $"macId={deviceProfile.MacAddress}",
-                "epIp=",
-                $"epName={deviceProfile.HostName}",
-                "extendInfo=",
-                "sdoVersion=",
-                "runTimeId=",
-                "productVersion=",
-                "tag=0"
-            ]
-        );
+        List<string> allParas =
+        [
+            .. paras,
+            "authenSource=1",
+            $"appID={appID}",
+            $"areaId={areaID}",
+            $"appIdSite={appID}",
+            "locale=zh_CN",
+            "productId=4",
+            "frameType=1",
+            "endpointOS=1",
+            "version=21",
+            "customSecurityLevel=2",
+            $"deviceId={deviceProfile.DeviceID}",
+            "thirdLoginExtern=0",
+            $"macId={deviceProfile.MacAddress}",
+            "epIp=",
+            $"epName={deviceProfile.HostName}",
+            "extendInfo=",
+            "sdoVersion=",
+            "runTimeId=",
+            "productVersion=",
+            "tag=0"
+        ];
 
         var casDomain = Volatile.Read(ref casDomainMode) == 0 ?
                             SdoInfos.GLOBAL_CAS_DOMAIN :
@@ -614,4 +616,10 @@ public sealed class LoginChannelContext : IDisposable
                    throw new LoginException(result.ReturnCode, result.Data.FailReason) :
                    result;
     }
+
+    #region 常量
+
+    private const string DEFAULT_AREA_ID = "1";
+
+    #endregion
 }

@@ -15,7 +15,7 @@ public partial class GameLauncher : IGameLauncher
         GameStartRequest request
     );
 
-    public HttpClient     MockHTTPClient { get; } = new(new HttpClientHandler { UseCookies = true });
+    public HttpClient MockHTTPClient { get; } = new(new HttpClientHandler { UseCookies = true });
 
     public FFXIVProcess? LaunchGame
     (
@@ -32,15 +32,20 @@ public partial class GameLauncher : IGameLauncher
         var environment = new Dictionary<string, string>();
 
         var argumentBuilder = new ArgumentBuilder()
-                              .Append("-AppID",                     SdoInfos.APP_ID)
-                              .Append("Dev.LobbyHost01",            options.ServerEndpoint.LobbyHost)
-                              .Append("Dev.LobbyPort01",            "54994")
-                              .Append("Dev.GMServerHost",           options.ServerEndpoint.GMServerHost)
-                              .Append("Dev.SaveDataBankHost",       options.ServerEndpoint.SaveDataBankHost)
-                              .Append("resetConfig",                "0")
-                              .Append("DEV.MaxEntitledExpansionID", "1")
-                              .Append("DEV.TestSID",                options.SessionID)
-                              .Append("XL.SndaId",                  options.SndaID);
+            .Append("-AppID", SdoInfos.APP_ID);
+
+        if (!string.IsNullOrWhiteSpace(options.AreaID))
+            argumentBuilder.Append("-AreaID", options.AreaID);
+
+        argumentBuilder
+            .Append("Dev.LobbyHost01",            options.ServerEndpoint.LobbyHost)
+            .Append("Dev.LobbyPort01",            "54994")
+            .Append("Dev.GMServerHost",           options.ServerEndpoint.GMServerHost)
+            .Append("Dev.SaveDataBankHost",       options.ServerEndpoint.SaveDataBankHost)
+            .Append("resetConfig",                "0")
+            .Append("DEV.MaxEntitledExpansionID", "1")
+            .Append("DEV.TestSID",                options.SessionID)
+            .Append("XL.SndaId",                  options.SndaID);
 
         if (options.SessionBridge is { PipeName.Length: > 0, AccessToken.Length: > 0 } sessionBridge)
         {

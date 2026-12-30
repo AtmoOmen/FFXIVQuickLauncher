@@ -34,7 +34,7 @@ public sealed class LoginSessionService
             context,
             async (oauthLogin, deviceProfile, ct) =>
             {
-                using var loginContext = new LoginChannelContext(deviceProfile);
+                using var loginContext = new LoginChannelContext(deviceProfile, context.AreaID);
                 var       sessionID    = await loginContext.GetSessionIDAsync(oauthLogin.TGT!, oauthLogin.GUID!, ct).ConfigureAwait(false);
 
                 if (string.IsNullOrWhiteSpace(sessionID))
@@ -62,7 +62,7 @@ public sealed class LoginSessionService
             context,
             async (oauthLogin, deviceProfile, ct) =>
             {
-                using var loginContext = new LoginChannelContext(deviceProfile);
+                using var loginContext = new LoginChannelContext(deviceProfile, context.AreaID);
                 return await loginContext.GetWebLoginURIAsync(oauthLogin.TGT!, oauthLogin.GUID!, serviceURL, appID, ct).ConfigureAwait(false);
             },
             cancellationToken
@@ -158,6 +158,12 @@ public sealed class LoginSessionService
         CancellationToken cancellationToken
     )
     {
+        if (context.IsTemporarySession)
+        {
+            Log.Information("[LoginSession] 临时会话不执行静默续期");
+            return false;
+        }
+
         var account = accountService.FindAccount(oauthLogin.InputUserID, context.AccountType);
 
         if (account == null ||
