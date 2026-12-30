@@ -182,9 +182,7 @@ public sealed class GameLaunchUseCase
         FFXIVProcess? launched;
         Process?      crashHandler = null;
 
-        await using (var sessionBridge = dalamudOk ?
-                                             sessionBridgeCoordinator.TryStart(context) :
-                                             null)
+        await using (var sessionBridge = sessionBridgeCoordinator.TryStart(context))
         {
             launched = gameLauncher.LaunchGame
             (
