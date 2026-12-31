@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
 
-    <FontFamily x:Key="AppFontFamily">pack://application:,,,/XIVLauncherCN;component/Resources/Fonts/#HarmonyOS Sans SC</FontFamily>
+    <FontFamily x:Key="AppFontFamily">Segoe UI Variable, Microsoft YaHei UI</FontFamily>
 
     <Style TargetType="{x:Type FrameworkElement}">
         <Setter Property="UseLayoutRounding" Value="True" />
@@ -120,7 +120,8 @@
                             <Setter TargetName="InputGestureTextBlock" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                         <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                            <Setter TargetName="ItemBorder" Property="Background"
+                                    Value="{DynamicResource App.Brush.Hover}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
@@ -204,7 +205,8 @@
         </Setter>
     </Style>
 
-    <Style x:Key="AppComboBoxItemStyle" TargetType="{x:Type ComboBoxItem}" BasedOn="{StaticResource MaterialDesignComboBoxItemStyle}">
+    <Style x:Key="AppComboBoxItemStyle" TargetType="{x:Type ComboBoxItem}"
+           BasedOn="{StaticResource MaterialDesignComboBoxItemStyle}">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
         <Setter Property="TextElement.FontFamily" Value="{StaticResource AppFontFamily}" />
@@ -230,14 +232,16 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource App.Brush.Accent.Subtle}" />
+                            <Setter TargetName="ItemBorder" Property="Background"
+                                    Value="{DynamicResource App.Brush.Accent.Subtle}" />
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsHighlighted" Value="True" />
                                 <Condition Property="IsSelected" Value="False" />
                             </MultiTrigger.Conditions>
-                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                            <Setter TargetName="ItemBorder" Property="Background"
+                                    Value="{DynamicResource App.Brush.Hover}" />
                         </MultiTrigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="GridWrapper" Property="Opacity" Value="0.45" />
@@ -260,7 +264,8 @@
     <Style x:Key="AppOutlinedComboBoxStyle" TargetType="{x:Type ComboBox}"
            BasedOn="{StaticResource MaterialDesignOutlinedComboBox}">
         <Setter Property="ItemContainerStyle" Value="{StaticResource AppComboBoxItemStyle}" />
-        <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius" Value="{StaticResource App.Radius.Control}" />
+        <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius"
+                Value="{StaticResource App.Radius.Control}" />
         <Style.Triggers>
             <MultiTrigger>
                 <MultiTrigger.Conditions>
@@ -275,7 +280,8 @@
 
     <Style x:Key="AppOutlinedTextBoxStyle" TargetType="{x:Type TextBox}"
            BasedOn="{StaticResource MaterialDesignOutlinedTextBox}">
-        <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius" Value="{StaticResource App.Radius.Control}" />
+        <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius"
+                Value="{StaticResource App.Radius.Control}" />
         <Style.Triggers>
             <MultiTrigger>
                 <MultiTrigger.Conditions>
@@ -289,7 +295,8 @@
 
     <Style x:Key="AppOutlinedPasswordBoxStyle" TargetType="{x:Type PasswordBox}"
            BasedOn="{StaticResource MaterialDesignOutlinedPasswordBox}">
-        <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius" Value="{StaticResource App.Radius.Control}" />
+        <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius"
+                Value="{StaticResource App.Radius.Control}" />
         <Style.Triggers>
             <MultiTrigger>
                 <MultiTrigger.Conditions>
@@ -387,7 +394,8 @@
                         <Trigger Property="FrameworkContentElement.Tag" Value="Heading4">
                             <Setter Property="FontSize" Value="14" />
                             <Setter Property="FontWeight" Value="SemiBold" />
-                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
+                            <Setter Property="Foreground"
+                                    Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
                             <Setter Property="Margin" Value="0,12,0,6" />
                         </Trigger>
                         <Trigger Property="FrameworkContentElement.Tag" Value="CodeBlock">
@@ -407,7 +415,8 @@
                             <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
                             <Setter Property="BorderThickness" Value="3,0,0,0" />
                             <Setter Property="Margin" Value="0,0,0,12" />
-                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
+                            <Setter Property="Foreground"
+                                    Value="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
                             <Setter Property="Background" Value="{DynamicResource App.Brush.Surface}" />
                         </Trigger>
                     </Style.Triggers>
