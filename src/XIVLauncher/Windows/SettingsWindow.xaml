@@ -377,12 +377,16 @@
                                                Text="应该包含 game 与 boot 文件夹。如果希望从零下载完整游戏，请仅配置该目录，并指定为任一空文件夹即可。" />
                                     <components:FolderEntry Margin="0,12,0,0" Description="盛趣版本游戏目录"
                                                             Text="{Binding GamePath, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Border Margin="0,10,0,0" Padding="10,8" Background="{DynamicResource App.Brush.Status.DangerSubtle}" CornerRadius="{StaticResource App.Radius.Control}"
+                                    <Border Margin="0,10,0,0" Padding="10,8"
+                                            Background="{DynamicResource App.Brush.Status.DangerSubtle}"
+                                            CornerRadius="{StaticResource App.Radius.Control}"
                                             Visibility="{Binding GamePathWarningVisibility, Converter={StaticResource BoolToVis}}">
                                         <StackPanel Orientation="Horizontal">
                                             <materialDesign:PackIcon Width="18" Height="18" Margin="0,1,8,0"
-                                                                     Foreground="{DynamicResource App.Brush.Status.Danger}" Kind="AlertCircleOutline" />
-                                            <TextBlock Foreground="{DynamicResource App.Brush.Status.Danger}" Text="{Binding GamePathWarningMessage}"
+                                                                     Foreground="{DynamicResource App.Brush.Status.Danger}"
+                                                                     Kind="AlertCircleOutline" />
+                                            <TextBlock Foreground="{DynamicResource App.Brush.Status.Danger}"
+                                                       Text="{Binding GamePathWarningMessage}"
                                                        TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Border>
@@ -702,7 +706,8 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Border Width="42" Height="42" Margin="0,0,16,0" VerticalAlignment="Center"
-                                            Background="{DynamicResource App.Brush.Accent.Subtle}" CornerRadius="{StaticResource App.Radius.Control}">
+                                            Background="{DynamicResource App.Brush.Accent.Subtle}"
+                                            CornerRadius="{StaticResource App.Radius.Control}">
                                         <materialDesign:PackIcon Width="22" Height="22" HorizontalAlignment="Center"
                                                                  VerticalAlignment="Center"
                                                                  Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
@@ -788,7 +793,9 @@
                                                    Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
                                                    MouseUp="VersionLabel_OnMouseUp" Text="{Binding VersionLabelText}"
                                                    ToolTip="查看更新日志" />
-                                        <TextBlock Margin="0,3,0,0" FontFamily="Consolas" FontSize="12"
+                                        <TextBlock Margin="0,3,0,0"
+                                                   FontFamily="{StaticResource AppMonospaceFontFamily}"
+                                                   FontSize="12"
                                                    Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
                                                    Text="{Binding CommitLabelText}" />
                                         <TextBlock Margin="0,14,0,0" Cursor="Hand"

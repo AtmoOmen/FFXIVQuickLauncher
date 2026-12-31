@@ -104,11 +104,13 @@
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Tone}"
                                                  Value="{x:Static dialogs:DialogTone.Warning}">
-                                        <Setter Property="Foreground" Value="{DynamicResource App.Brush.Status.Warning}" />
+                                        <Setter Property="Foreground"
+                                                Value="{DynamicResource App.Brush.Status.Warning}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Tone}"
                                                  Value="{x:Static dialogs:DialogTone.Question}">
-                                        <Setter Property="Foreground" Value="{DynamicResource App.Brush.Status.Question}" />
+                                        <Setter Property="Foreground"
+                                                Value="{DynamicResource App.Brush.Status.Question}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Tone}"
                                                  Value="{x:Static dialogs:DialogTone.Info}">
@@ -157,8 +159,8 @@
                                  MaxHeight="250"
                                  Margin="0,16,0,0"
                                  Padding="12"
-                                 FontFamily="Consolas, Courier New, monospace"
-                                 FontSize="13"
+                                 FontFamily="{StaticResource AppMonospaceFontFamily}"
+                                 FontSize="{StaticResource App.FontSize.Code}"
                                  HorizontalScrollBarVisibility="Auto"
                                  IsReadOnly="True"
                                  Text="{Binding Details, Mode=OneWay}"

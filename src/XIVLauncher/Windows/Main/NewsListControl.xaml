@@ -206,7 +206,7 @@
                                Width="66"
                                Text="{Binding DateText}"
                                FontSize="10.5"
-                               FontFamily="Consolas, Segoe UI"
+                               FontFamily="{StaticResource AppMonospaceFontFamily}"
                                VerticalAlignment="Center"
                                Opacity="0.52" />
 
