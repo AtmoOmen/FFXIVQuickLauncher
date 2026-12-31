@@ -14,25 +14,20 @@ internal class AccountSwitcherEntry
 
     public XIVAccount Account { get; set; } = null!;
 
-    public ImageSource ProfileImage { get; set; } = DefaultImage;
-
-    private static readonly ImageSource DefaultImage = CreateDefaultImage();
+    public ImageSource? ProfileImage { get; set; }
 
     public void UpdateProfileImage() =>
         ProfileImage = GetProfileImage(Account);
 
-    public static ImageSource GetProfileImage
+    public static ImageSource? GetProfileImage
     (
         XIVAccount account
     ) =>
         TryGetCustomProfileImagePath(account, out var imagePath) ?
             LoadProfileImage(imagePath) :
-            DefaultImage;
+            null;
 
-    public static ImageSource GetDefaultProfileImage() =>
-        DefaultImage;
-
-    public static ImageSource LoadProfileImageFromPath
+    public static ImageSource? LoadProfileImageFromPath
     (
         string imagePath
     ) =>
@@ -76,14 +71,7 @@ internal class AccountSwitcherEntry
         return !string.IsNullOrWhiteSpace(imagePath);
     }
 
-    private static BitmapImage CreateDefaultImage()
-    {
-        var defaultImage = new BitmapImage(new Uri("pack://application:,,,/Resources/defaultprofile.png", UriKind.Absolute));
-        defaultImage.Freeze();
-        return defaultImage;
-    }
-
-    private static ImageSource LoadProfileImage
+    private static BitmapFrame? LoadProfileImage
     (
         string imagePath
     )
@@ -92,7 +80,7 @@ internal class AccountSwitcherEntry
         var       decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         var       frame   = decoder.Frames.FirstOrDefault();
         if (frame == null)
-            return DefaultImage;
+            return null;
 
         frame.Freeze();
         return frame;

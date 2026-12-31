@@ -51,7 +51,6 @@ public class DalamudUpdater
     private readonly DirectoryInfo addonDirectory;
     private readonly DirectoryInfo cefRuntimeDirectory;
     private readonly DirectoryInfo assetDirectory;
-    private readonly string        resourcesPath;
 
     private readonly HttpClient httpClient;
 
@@ -61,7 +60,6 @@ public class DalamudUpdater
         DirectoryInfo runtimeDirectory,
         DirectoryInfo cefRuntimeDirectory,
         DirectoryInfo assetDirectory,
-        string        resourcesPath,
         HttpClient?   httpClient = null
     )
     {
@@ -69,7 +67,6 @@ public class DalamudUpdater
         Runtime                  = runtimeDirectory;
         this.cefRuntimeDirectory = cefRuntimeDirectory;
         this.assetDirectory      = assetDirectory;
-        this.resourcesPath       = resourcesPath;
         this.httpClient          = httpClient ?? XLHTTPClientFactory.Create(TimeSpan.FromSeconds(10), 50, DecompressionMethods.All);
 
         if (httpClient == null)
@@ -475,7 +472,7 @@ public class DalamudUpdater
             if (addonPath.Exists)
                 addonPath.Delete(true);
             addonPath.Create();
-            PlatformHelpers.Unzip7ZAsset(downloadPath, addonPath.FullName, resourcesPath);
+            PlatformHelpers.Unzip7ZAsset(downloadPath, addonPath.FullName);
         }
         finally
         {

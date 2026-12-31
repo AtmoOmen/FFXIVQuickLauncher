@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using XIVLauncher.Core.Constants;
 using XIVLauncher.Login.Models;
-using XIVLauncher.Windows.ViewModel.Main.Models;
 
 namespace XIVLauncher.Windows.ViewModel.Main;
 
@@ -57,7 +56,7 @@ public sealed partial class DashboardViewModel
                                               "查看设备信息";
 
     [ObservableProperty]
-    public partial ImageSource ProfileImage { get; set; } = AccountSwitcherEntry.GetDefaultProfileImage();
+    public partial ImageSource? ProfileImage { get; set; }
 
     [ObservableProperty]
     public partial string GameVersion { get; set; } = string.Empty;

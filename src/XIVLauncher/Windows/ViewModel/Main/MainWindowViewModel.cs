@@ -522,7 +522,7 @@ internal partial class MainWindowViewModel : ObservableObject
         DashboardPage.HasAccountRemark = hasRemark;
         DashboardPage.ProfileImage = account != null ?
                                          AccountSwitcherEntry.GetProfileImage(account) :
-                                         AccountSwitcherEntry.GetDefaultProfileImage();
+                                         null;
     }
 
     private void HandleOpenAccountProfile()

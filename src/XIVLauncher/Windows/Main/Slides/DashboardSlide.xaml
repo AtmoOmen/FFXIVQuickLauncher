@@ -34,7 +34,38 @@
                 <StackPanel>
                     <StackPanel Margin="12,16,12,12" HorizontalAlignment="Center">
                         <Grid Width="52" Height="52" HorizontalAlignment="Center">
+                            <Ellipse Fill="{DynamicResource App.Brush.SurfaceSubtle}" />
+                            <materialDesign:PackIcon Kind="Account"
+                                                     Width="28"
+                                                     Height="28"
+                                                     HorizontalAlignment="Center"
+                                                     VerticalAlignment="Center"
+                                                     Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
+                                                     Opacity="0.65">
+                                <materialDesign:PackIcon.Style>
+                                    <Style TargetType="{x:Type materialDesign:PackIcon}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DashboardPage.ProfileImage}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </materialDesign:PackIcon.Style>
+                            </materialDesign:PackIcon>
                             <Ellipse Width="52" Height="52">
+                                <Ellipse.Style>
+                                    <Style TargetType="{x:Type Ellipse}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DashboardPage.ProfileImage}"
+                                                         Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
                                 <Ellipse.Fill>
                                     <ImageBrush ImageSource="{Binding DashboardPage.ProfileImage}"
                                                 Stretch="UniformToFill" />

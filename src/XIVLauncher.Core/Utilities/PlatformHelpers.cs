@@ -13,6 +13,13 @@ namespace XIVLauncher.Core.Utilities;
 public static partial class PlatformHelpers
 {
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+    private const long MAX_LZMA_DICTIONARY_SIZE          = 512L * 1024 * 1024;
+
+    static PlatformHelpers()
+    {
+        DictionarySizeLimits.Lzma  = Math.Max(DictionarySizeLimits.Lzma,  MAX_LZMA_DICTIONARY_SIZE);
+        DictionarySizeLimits.Lzma2 = Math.Max(DictionarySizeLimits.Lzma2, MAX_LZMA_DICTIONARY_SIZE);
+    }
 
     public static void BringProcessForeground(int pid)
     {
@@ -94,44 +101,13 @@ public static partial class PlatformHelpers
     public static bool IsWindowsErrorCancelled(Win32Exception exception) =>
         exception.NativeErrorCode == 1223;
 
-    public static void Unzip7ZAsset(string path, string output, string resourcesPath)
+    public static void Unzip7ZAsset(string path, string output)
     {
         Log.Information("[DUPDATE] 正在解压 7z 包...");
 
-        try
-        {
-            var unzipPath = Path.Combine(resourcesPath, "7zr.exe");
-
-            var psi = new ProcessStartInfo
-            {
-                FileName        = unzipPath,
-                Arguments       = $"x -y -bso0 -bsp0 -o\"{output}\" \"{path}\"",
-                UseShellExecute = false,
-                CreateNoWindow  = true
-            };
-
-            var proc = Process.Start(psi);
-
-            if (proc != null)
-            {
-                proc.WaitForExit();
-
-                if (proc.ExitCode == 0)
-                {
-                    Log.Information("[DUPDATE] 7z 解压完成。");
-                    return;
-                }
-
-                Log.Warning("[DUPDATE] 系统 7z 解压失败，退出码 {ExitCode}，回退到托管解压。", proc.ExitCode);
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "[DUPDATE] 系统 7z 不可用，回退到托管解压。");
-        }
-
         using (var archive = ArchiveFactory.OpenArchive(path))
             archive.WriteToDirectory(output, new ExtractionOptions { ExtractFullPath = true, Overwrite = true });
-        Log.Information("[DUPDATE] 托管解压完成。");
+
+        Log.Information("[DUPDATE] 7z 解压完成。");
     }
 }

@@ -25,7 +25,7 @@ internal sealed partial class AccountProfileWindowViewModel : ObservableObject
     public partial string SelectedFilePath { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial ImageSource PreviewImage { get; set; } = AccountSwitcherEntry.GetDefaultProfileImage();
+    public partial ImageSource? PreviewImage { get; set; }
 
     public bool HasSelectedFile =>
         !string.IsNullOrWhiteSpace(SelectedFilePath);
@@ -73,6 +73,6 @@ internal sealed partial class AccountProfileWindowViewModel : ObservableObject
     public void ClearPreviewImage()
     {
         SelectedFilePath = string.Empty;
-        PreviewImage     = AccountSwitcherEntry.GetDefaultProfileImage();
+        PreviewImage     = null;
     }
 }

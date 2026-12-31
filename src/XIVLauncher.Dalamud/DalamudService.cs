@@ -30,8 +30,7 @@ public sealed class DalamudService : IDalamudService
             hostPaths.AddonDirectory,
             hostPaths.RuntimeDirectory,
             hostPaths.CEFRuntimeDirectory,
-            hostPaths.AssetDirectory,
-            Path.Combine(hostPaths.LauncherDirectory.FullName, "Resources")
+            hostPaths.AssetDirectory
         )
         {
             ProgressSink = progressSink

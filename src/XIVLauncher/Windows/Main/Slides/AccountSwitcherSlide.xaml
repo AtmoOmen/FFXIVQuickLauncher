@@ -35,10 +35,12 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Hover}" />
+                                    <Setter TargetName="Bd" Property="Background"
+                                            Value="{DynamicResource App.Brush.Hover}" />
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource App.Brush.Pressed}" />
+                                    <Setter TargetName="Bd" Property="Background"
+                                            Value="{DynamicResource App.Brush.Pressed}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -432,8 +434,37 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- 圆形头像 -->
-                            <Grid Grid.Column="0" VerticalAlignment="Center" Margin="2,0,0,0">
+                            <Grid Grid.Column="0" VerticalAlignment="Center" Margin="2,0,0,0" Width="36" Height="36">
+                                <Ellipse Fill="{DynamicResource App.Brush.SurfaceSubtle}" />
+                                <materialDesign:PackIcon Kind="Account"
+                                                         Width="20"
+                                                         Height="20"
+                                                         HorizontalAlignment="Center"
+                                                         VerticalAlignment="Center"
+                                                         Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
+                                                         Opacity="0.65">
+                                    <materialDesign:PackIcon.Style>
+                                        <Style TargetType="{x:Type materialDesign:PackIcon}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ProfileImage}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </materialDesign:PackIcon.Style>
+                                </materialDesign:PackIcon>
                                 <Ellipse Width="36" Height="36">
+                                    <Ellipse.Style>
+                                        <Style TargetType="{x:Type Ellipse}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ProfileImage}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
                                     <Ellipse.Fill>
                                         <ImageBrush ImageSource="{Binding ProfileImage}" Stretch="UniformToFill" />
                                     </Ellipse.Fill>
