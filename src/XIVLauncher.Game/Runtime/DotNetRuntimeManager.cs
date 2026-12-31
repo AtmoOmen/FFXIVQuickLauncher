@@ -55,7 +55,8 @@ public static class DotNetRuntimeManager
 
             Log.Information("[Runtime] 正在下载 .NET 运行时 {RuntimeIdentifier} v{Version}", runtimeIdentifier, version);
 
-            using var downloader = new HTTPClientDownloadWithProgress([(dotnetURL, downloadPath), (desktopURL, desktopDownloadPath)]);
+            using var downloader = new HTTPClientDownloadWithProgress
+                ([new DownloadItem(dotnetURL, downloadPath), new DownloadItem(desktopURL, desktopDownloadPath)]);
             if (reportProgress != null)
                 downloader.ProgressChanged += (size, downloaded, progress) => reportProgress(size, downloaded, progress);
 

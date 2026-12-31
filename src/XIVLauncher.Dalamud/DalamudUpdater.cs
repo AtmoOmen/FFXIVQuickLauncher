@@ -468,7 +468,7 @@ public class DalamudUpdater
 
         try
         {
-            await DownloadFiles([(downloadURL, downloadPath)]).ConfigureAwait(false);
+            await DownloadFiles([new DownloadItem(downloadURL, downloadPath)]).ConfigureAwait(false);
             if (addonPath.Exists)
                 addonPath.Delete(true);
             addonPath.Create();
@@ -602,7 +602,7 @@ public class DalamudUpdater
 
     internal async Task DownloadFiles
     (
-        IReadOnlyList<(string Url, string Path)> files
+        IReadOnlyList<DownloadItem> files
     )
     {
         using var downloader = new HTTPClientDownloadWithProgress(files);

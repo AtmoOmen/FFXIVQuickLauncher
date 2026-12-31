@@ -44,7 +44,7 @@ public class XLHttpClientFileDownloader : IFileDownloader
 
         try
         {
-            using var downloader   = new HTTPClientDownloadWithProgress([(url, targetFile)], headers: headers);
+            using var downloader   = new HTTPClientDownloadWithProgress([new DownloadItem(url, targetFile)], headers: headers);
             var       lastProgress = -1;
 
             downloader.ProgressChanged += (_, _, percentage) =>

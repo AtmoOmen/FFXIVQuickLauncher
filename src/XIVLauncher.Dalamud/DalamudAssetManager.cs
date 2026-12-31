@@ -47,7 +47,7 @@ internal static class DalamudAssetManager
             currentDir.Create();
 
         var manifestFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var downloads         = new List<(string Url, string Path)>();
+        var downloads         = new List<DownloadItem>();
 
         foreach (var entry in manifest.Assets)
         {
@@ -96,7 +96,7 @@ internal static class DalamudAssetManager
             // 入列并行下载（按内容哈希拉取）
             var downloadURL = $"{Links.DALAMUD_ASSET_DISTRIBUTE_R2_BLOBS_URL}/{entry.Hash}";
             Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
-            downloads.Add((downloadURL, filePath));
+            downloads.Add(new DownloadItem(downloadURL, filePath, entry.Size));
         }
 
         if (localVer == version && downloads.Count == 0)
@@ -244,7 +244,7 @@ internal static class DalamudAssetManager
             public string Hash { get; set; } = null!;
 
             [JsonPropertyName("Size")]
-            public long Size { get; set; }
+            public long? Size { get; set; }
         }
     }
 }

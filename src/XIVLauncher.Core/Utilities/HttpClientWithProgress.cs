@@ -20,7 +20,7 @@ public sealed class HTTPClientDownloadWithProgress : IDisposable
     private static readonly TimeSpan      RequestTimeout   = TimeSpan.FromSeconds(15);
 
     private readonly HttpClient                   httpClient;
-    private readonly (string URL, string Path)[]  downloads;
+    private readonly DownloadItem[]               downloads;
     private readonly IDictionary<string, string>? headers;
     private readonly long[]                       downloadedSizes;
     private readonly long[]                       totalSizes;
@@ -30,9 +30,9 @@ public sealed class HTTPClientDownloadWithProgress : IDisposable
 
     public HTTPClientDownloadWithProgress
     (
-        IReadOnlyList<(string URL, string Path)> downloads,
-        HttpClient?                              httpClient = null,
-        IDictionary<string, string>?             headers    = null
+        IReadOnlyList<DownloadItem>  downloads,
+        HttpClient?                  httpClient = null,
+        IDictionary<string, string>? headers    = null
     )
     {
         if (downloads.Count == 0)
@@ -42,7 +42,12 @@ public sealed class HTTPClientDownloadWithProgress : IDisposable
         this.httpClient = httpClient ?? SharedHTTPClient;
         this.headers    = headers;
         downloadedSizes = new long[downloads.Count];
-        totalSizes      = [.. Enumerable.Repeat(-1L, downloads.Count)];
+        totalSizes      = new long[downloads.Count];
+
+        for (var i = 0; i < this.downloads.Length; i++)
+            totalSizes[i] = this.downloads[i].ExpectedSize is { } expectedSize and >= 0 ?
+                                expectedSize :
+                                -1L;
     }
 
     public async Task Download
@@ -50,6 +55,9 @@ public sealed class HTTPClientDownloadWithProgress : IDisposable
         CancellationToken cancellationToken = default
     )
     {
+        if (totalSizes.All(size => size >= 0))
+            ReportProgress(true);
+
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetimeCancellation.Token);
         await Parallel.ForEachAsync
         (
@@ -61,6 +69,8 @@ public sealed class HTTPClientDownloadWithProgress : IDisposable
             },
             (index, token) => new ValueTask(DownloadFile(index, token))
         ).ConfigureAwait(false);
+
+        ReportProgress(true);
     }
 
     private async Task DownloadFile
@@ -115,7 +125,9 @@ public sealed class HTTPClientDownloadWithProgress : IDisposable
 
                         lock (progressLock)
                         {
-                            totalSizes[index]      = size;
+                            if (size >= 0)
+                                totalSizes[index] = size;
+
                             downloadedSizes[index] = 0;
                         }
 
@@ -127,7 +139,7 @@ public sealed class HTTPClientDownloadWithProgress : IDisposable
                         if (!partial || expectedLength == size)
                         {
                             await CopyResponse(index, response, file.SafeFileHandle, 0, expectedLength, timeout, cancellationToken).ConfigureAwait(false);
-                            ReportProgress(true);
+                            ReportProgress(false);
                             break;
                         }
 
@@ -166,7 +178,7 @@ public sealed class HTTPClientDownloadWithProgress : IDisposable
                                                     }
                                                 );
                         await Task.WhenAll(workers.Prepend(initialDownload)).ConfigureAwait(false);
-                        ReportProgress(true);
+                        ReportProgress(false);
                         break;
                     }
                     catch (Exception ex) when (!rangesStarted && attempt + 1 < MAX_ATTEMPTS && IsTransient(ex, cancellationToken))
@@ -353,21 +365,27 @@ public sealed class HTTPClientDownloadWithProgress : IDisposable
         bool force
     )
     {
+        long?   total;
+        long    downloaded;
+        double? percent;
+
         lock (progressLock)
         {
             var now = Environment.TickCount64;
             if (!force && now - lastProgressTick < 200)
                 return;
+
             lastProgressTick = now;
-            var downloaded = downloadedSizes.Sum();
-            long? total = totalSizes.All(size => size >= 0) ?
-                              totalSizes.Sum() :
-                              null;
-            double? percent = total > 0 ?
-                                  Math.Round((double)downloaded / total.Value * 100, 2) :
-                                  null;
-            ProgressChanged?.Invoke(total, downloaded, percent);
+            downloaded       = downloadedSizes.Sum();
+            total = totalSizes.All(size => size >= 0) ?
+                        totalSizes.Sum() :
+                        null;
+            percent = total > 0 ?
+                          Math.Round(Math.Clamp((double)downloaded / total.Value * 100, 0, 100), 2) :
+                          null;
         }
+
+        ProgressChanged?.Invoke(total, downloaded, percent);
     }
 
     private HttpRequestMessage CreateRequest

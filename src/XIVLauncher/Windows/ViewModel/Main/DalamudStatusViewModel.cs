@@ -1,7 +1,7 @@
 using System.Globalization;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using XIVLauncher.Core.Utilities;
 using XIVLauncher.Dalamud;
 using WpfApplication = System.Windows.Application;
 
@@ -48,15 +48,17 @@ internal sealed partial class DalamudStatusViewModel : ObservableObject
 
     private void OnStatusChanged(DalamudStatusSnapshot _)
     {
-        var dispatcher = WpfApplication.Current.Dispatcher;
+        var dispatcher = WpfApplication.Current?.Dispatcher;
+        if (dispatcher == null || dispatcher.HasShutdownStarted)
+            return;
 
-        if (dispatcher == Dispatcher.CurrentDispatcher)
+        if (dispatcher.CheckAccess())
         {
             UpdateStatusText();
             return;
         }
 
-        dispatcher.Invoke(UpdateStatusText);
+        dispatcher.BeginInvoke(UpdateStatusText);
     }
 
     private void UpdateStatusText()
@@ -77,11 +79,15 @@ internal sealed partial class DalamudStatusViewModel : ObservableObject
 
     private static string GetLoadingText(DalamudStatusSnapshot snapshot)
     {
-        if (snapshot.LoadingProgress is { } progress)
-            return $"Dalamud 正在加载 {progress.ToString("0.##", CultureInfo.InvariantCulture)}%";
+        var detail = string.IsNullOrWhiteSpace(snapshot.LoadingDetail) ?
+                         "正在加载" :
+                         snapshot.LoadingDetail.TrimEnd('.');
 
-        return string.IsNullOrWhiteSpace(snapshot.LoadingDetail) ?
-                   "Dalamud 正在加载" :
-                   $"Dalamud {snapshot.LoadingDetail.TrimEnd('.')}";
+        if (snapshot.LoadingProgress is { } progress)
+            return $"Dalamud {detail} {progress.ToString("0.##", CultureInfo.InvariantCulture)}%";
+
+        return snapshot.LoadingDownloaded > 0 ?
+                   $"Dalamud {detail} {APIHelper.BytesToString(snapshot.LoadingDownloaded)}" :
+                   $"Dalamud {detail}";
     }
 }

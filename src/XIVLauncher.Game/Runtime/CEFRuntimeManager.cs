@@ -69,7 +69,7 @@ public static class CEFRuntimeManager
 
             Log.Information("[CEFRuntime] 正在下载 CEF 运行时 {PackageId} v{Version}", PACKAGE_ID, version);
 
-            using var downloader = new HTTPClientDownloadWithProgress([(nupkgURL, downloadPath)]);
+            using var downloader = new HTTPClientDownloadWithProgress([new DownloadItem(nupkgURL, downloadPath)]);
             if (reportProgress != null)
                 downloader.ProgressChanged += (size, downloaded, progress) => reportProgress(size, downloaded, progress);
 
